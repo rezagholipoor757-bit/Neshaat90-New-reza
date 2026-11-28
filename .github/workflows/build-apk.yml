@@ -1,4 +1,5 @@
-name: Neshaat90 - Side-by-side Android APK v5
+
+name: Neshaat90 - Android APK v6
 
 on:
   workflow_dispatch:
@@ -29,45 +30,10 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Restore v5 debug signing key
-        id: signing_cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: neshaat90-v5-debug-signing-key-v1
-
-      - name: Verify original signing key
-        shell: bash
-        run: |
-          set -euo pipefail
-
-          if [ "${{ steps.signing_cache.outputs.cache-hit }}" != "true" ]; then
-            echo "ERROR: Original v5 signing key was not restored."
-            exit 1
-          fi
-
-          test -s ~/.android/debug.keystore
-
-          ACTUAL="$(keytool -list -v \
-            -keystore ~/.android/debug.keystore \
-            -storepass android \
-            -alias androiddebugkey |
-            sed -n 's/^[[:space:]]*SHA256: //p' |
-            head -n 1 | tr -d ':')"
-
-          EXPECTED="AFF339FDA36FB1C4050955826B79BCF8C892155B15B61F9A4AED5531B7291F84"
-
-          if [ "$ACTUAL" != "$EXPECTED" ]; then
-            echo "ERROR: Signing key does not match original v5."
-            exit 1
-          fi
-
-          echo "Original v5 signing key verified."
-
       - name: Extract Android project
         run: unzip -q -o neshaat90-source.zip -d .
 
-      - name: Set application ID v5
+      - name: Set application ID v6
         working-directory: Neshaat90_Android_Project
         shell: bash
         run: |
@@ -80,7 +46,7 @@ jobs:
 
           s, count = re.subn(
               r"applicationId\s+['\"][^'\"]+['\"]",
-              "applicationId 'ir.neshaat90.app.v5'",
+              "applicationId 'ir.neshaat90.app.v6'",
               s,
               count=1
           )
@@ -89,12 +55,12 @@ jobs:
               raise SystemExit("ERROR: applicationId not found")
 
           p.write_text(s)
-          print("Application ID set to v5")
+          print("Application ID set to v6")
           PY
 
       - name: Verify application ID
         working-directory: Neshaat90_Android_Project
-        run: grep -F "applicationId 'ir.neshaat90.app.v5'" app/build.gradle
+        run: grep -F "applicationId 'ir.neshaat90.app.v6'" app/build.gradle
 
       - name: Build APK
         working-directory: Neshaat90_Android_Project
@@ -114,15 +80,15 @@ jobs:
 
           "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
 
-          grep -F "package: name='ir.neshaat90.app.v5'" /tmp/apk-badging.txt
+          grep -F "package: name='ir.neshaat90.app.v6'" /tmp/apk-badging.txt
 
           mkdir -p ../verified-output
-          cp "$APK" ../verified-output/Neshaat90-v5.apk
+          cp "$APK" ../verified-output/Neshaat90-v6.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v5-APK-${{ github.run_id }}-${{ github.run_attempt }}
-          path: verified-output/Neshaat90-v5.apk
+          name: Neshaat90-v6-APK-${{ github.run_id }}-${{ github.run_attempt }}
+          path: verified-output/Neshaat90-v6.apk
           if-no-files-found: error
           retention-days: 7
