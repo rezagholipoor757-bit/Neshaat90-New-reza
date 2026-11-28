@@ -1,4 +1,3 @@
-
 name: Neshaat90 - Side-by-side Android APK v5
 
 on:
@@ -14,6 +13,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -30,10 +30,39 @@ jobs:
           gradle-version: '8.9'
 
       - name: Restore v5 debug signing key
+        id: signing_cache
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: neshaat90-v5-debug-signing-key-v1
+
+      - name: Verify original signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ "${{ steps.signing_cache.outputs.cache-hit }}" != "true" ]; then
+            echo "ERROR: Original v5 signing key was not restored."
+            exit 1
+          fi
+
+          test -s ~/.android/debug.keystore
+
+          ACTUAL="$(keytool -list -v \
+            -keystore ~/.android/debug.keystore \
+            -storepass android \
+            -alias androiddebugkey |
+            sed -n 's/^[[:space:]]*SHA256: //p' |
+            head -n 1 | tr -d ':')"
+
+          EXPECTED="AFF339FDA36FB1C4050955826B79BCF8C892155B15B61F9A4AED5531B7291F84"
+
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "ERROR: Signing key does not match original v5."
+            exit 1
+          fi
+
+          echo "Original v5 signing key verified."
 
       - name: Extract Android project
         run: unzip -q -o neshaat90-source.zip -d .
@@ -45,16 +74,20 @@ jobs:
           python3 - <<'PY'
           import re
           from pathlib import Path
+
           p = Path("app/build.gradle")
           s = p.read_text()
+
           s, count = re.subn(
               r"applicationId\s+['\"][^'\"]+['\"]",
               "applicationId 'ir.neshaat90.app.v5'",
               s,
               count=1
           )
+
           if count != 1:
               raise SystemExit("ERROR: applicationId not found")
+
           p.write_text(s)
           print("Application ID set to v5")
           PY
@@ -72,12 +105,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+
           APK='app/build/outputs/apk/debug/app-debug.apk'
           test -s "$APK"
+
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$AAPT"
+
           "$AAPT" dump badging "$APK" | tee /tmp/apk-badging.txt
+
           grep -F "package: name='ir.neshaat90.app.v5'" /tmp/apk-badging.txt
+
           mkdir -p ../verified-output
           cp "$APK" ../verified-output/Neshaat90-v5.apk
 
