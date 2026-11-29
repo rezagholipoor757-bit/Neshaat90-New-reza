@@ -1,11 +1,11 @@
 
-name: Neshaat90 - Build Android APK v9.8
+name: Neshaat90 - Build Android APK v9.9
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v9_8-search-brazil-argentina.zip'
+      - 'neshaat90-source-v9_9-global-fixtures.zip'
       - '.github/workflows/build-apk-v9.yml'
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install Android SDK packages
+      - name: Prepare Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
           SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
@@ -36,9 +36,9 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract source ZIP
+      - name: Extract source
         run: |
-          unzip -q neshaat90-source-v9_8-search-brazil-argentina.zip -d source
+          unzip -q neshaat90-source-v9_9-global-fixtures.zip -d source
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -52,6 +52,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v9_8-APK
+          name: Neshaat90-v9_9-APK
           path: source/Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
