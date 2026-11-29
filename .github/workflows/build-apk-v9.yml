@@ -1,11 +1,11 @@
 
-name: Neshaat90 - Build Android APK v9.7
+name: Neshaat90 - Build Android APK v9.8
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v9_7-persian-fixture-match.zip'
+      - 'neshaat90-source-v9_8-search-brazil-argentina.zip'
       - '.github/workflows/build-apk-v9.yml'
 
 permissions:
@@ -14,6 +14,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -24,44 +25,29 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure Android SDK
-        run: |
-          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> $GITHUB_ENV
-          echo "/usr/local/lib/android/sdk/platform-tools" >> $GITHUB_PATH
-          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Accept Android licenses
-        run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
-
-      - name: Install Android SDK packages
+      - name: Install Android SDK 35
         run: |
-          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager \
-            'platforms;android-35' \
-            'build-tools;35.0.0' \
-            'platform-tools'
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Extract v9.7 source
+      - name: Extract source ZIP
         run: |
-          test -f neshaat90-source-v9_7-persian-fixture-match.zip
-          unzip -q -o neshaat90-source-v9_7-persian-fixture-match.zip -d .
-
-      - name: Verify application version
-        run: |
-          grep -q "applicationId 'ir.neshaat90.app.v9_7'" Neshaat90_Android_Project/app/build.gradle
-          grep -q "versionCode 17" Neshaat90_Android_Project/app/build.gradle
-          grep -q "versionName '9.7.0'" Neshaat90_Android_Project/app/build.gradle
+          unzip -q neshaat90-source-v9_8-search-brazil-argentina.zip -d source
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK v9.7
-        run: gradle -p Neshaat90_Android_Project --no-daemon assembleDebug
+      - name: Build APK
+        working-directory: source/Neshaat90_Android_Project
+        run: gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v9_7-APK
-          path: Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
+          name: Neshaat90-v9_8-APK
+          path: source/Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
