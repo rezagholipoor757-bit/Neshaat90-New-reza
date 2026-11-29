@@ -1,11 +1,11 @@
 
-name: Neshaat90 - Build Android APK v9.6
+name: Neshaat90 - Build Android APK v9.7
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v9_6-market-analysis.zip'
+      - 'neshaat90-source-v9_7-persian-fixture-match.zip'
       - '.github/workflows/build-apk-v9.yml'
 
 permissions:
@@ -40,28 +40,28 @@ jobs:
             'build-tools;35.0.0' \
             'platform-tools'
 
-      - name: Extract v9.6 source
+      - name: Extract v9.7 source
         run: |
-          test -f neshaat90-source-v9_6-market-analysis.zip
-          unzip -q -o neshaat90-source-v9_6-market-analysis.zip -d .
+          test -f neshaat90-source-v9_7-persian-fixture-match.zip
+          unzip -q -o neshaat90-source-v9_7-persian-fixture-match.zip -d .
 
-      - name: Verify v9.6 identity
+      - name: Verify application version
         run: |
-          grep -q "applicationId 'ir.neshaat90.app.v9_6'" Neshaat90_Android_Project/app/build.gradle
-          grep -q "versionCode 16" Neshaat90_Android_Project/app/build.gradle
-          grep -q "versionName '9.6.0'" Neshaat90_Android_Project/app/build.gradle
+          grep -q "applicationId 'ir.neshaat90.app.v9_7'" Neshaat90_Android_Project/app/build.gradle
+          grep -q "versionCode 17" Neshaat90_Android_Project/app/build.gradle
+          grep -q "versionName '9.7.0'" Neshaat90_Android_Project/app/build.gradle
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK v9.6
+      - name: Build APK v9.7
         run: gradle -p Neshaat90_Android_Project --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v9_6-APK
+          name: Neshaat90-v9_7-APK
           path: Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
