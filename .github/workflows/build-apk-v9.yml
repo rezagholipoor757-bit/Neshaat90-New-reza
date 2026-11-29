@@ -1,11 +1,11 @@
 
-name: Neshaat90 - Build Android APK v9.4
+name: Neshaat90 - Build Android APK v9.6
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v9_4-search-engine.zip'
+      - 'neshaat90-source-v9_6-market-analysis.zip'
       - '.github/workflows/build-apk-v9.yml'
 
 permissions:
@@ -34,28 +34,34 @@ jobs:
         run: yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Install Android SDK packages
-        run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
-
-      - name: Extract v9.4 source
-        run: unzip -q -o neshaat90-source-v9_4-search-engine.zip -d .
-
-      - name: Set v9.4 application identity
         run: |
-          sed -i "s/applicationId 'ir.neshaat90.app.v9_3'/applicationId 'ir.neshaat90.app.v9_4'/" Neshaat90_Android_Project/app/build.gradle
-          sed -i "s/versionCode 13/versionCode 14/" Neshaat90_Android_Project/app/build.gradle
-          sed -i "s/versionName '9.3.0'/versionName '9.4.0'/" Neshaat90_Android_Project/app/build.gradle
+          /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager \
+            'platforms;android-35' \
+            'build-tools;35.0.0' \
+            'platform-tools'
+
+      - name: Extract v9.6 source
+        run: |
+          test -f neshaat90-source-v9_6-market-analysis.zip
+          unzip -q -o neshaat90-source-v9_6-market-analysis.zip -d .
+
+      - name: Verify v9.6 identity
+        run: |
+          grep -q "applicationId 'ir.neshaat90.app.v9_6'" Neshaat90_Android_Project/app/build.gradle
+          grep -q "versionCode 16" Neshaat90_Android_Project/app/build.gradle
+          grep -q "versionName '9.6.0'" Neshaat90_Android_Project/app/build.gradle
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK v9.4
+      - name: Build APK v9.6
         run: gradle -p Neshaat90_Android_Project --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v9_4-APK
+          name: Neshaat90-v9_6-APK
           path: Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
