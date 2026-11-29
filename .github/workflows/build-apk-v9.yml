@@ -1,10 +1,11 @@
-name: Neshaat90 - Build Android APK v9
+
+name: Neshaat90 - Build Android APK v9.3
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v9.zip'
+      - 'neshaat90-source-v9_3-side-by-side.zip'
       - '.github/workflows/build-apk-v9.yml'
 
 permissions:
@@ -35,20 +36,20 @@ jobs:
       - name: Install Android SDK packages
         run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
 
-      - name: Extract project source
-        run: unzip -q -o neshaat90-source-v9.zip -d .
+      - name: Extract new project source
+        run: unzip -q -o neshaat90-source-v9_3-side-by-side.zip -d .
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK v9
+      - name: Build APK v9.3
         run: gradle -p Neshaat90_Android_Project --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v9-APK
+          name: Neshaat90-v9_3-APK
           path: Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
