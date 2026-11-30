@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v10_1-no-key-fixtures.zip'
+      - 'neshaat90-source-v10_1-no-key-fixtures(1).zip'
       - '.github/workflows/build-apk-v10_1.yml'
 
 permissions:
@@ -27,7 +27,11 @@ jobs:
 
       - name: Unzip source
         run: |
-          unzip -q -o neshaat90-source-v10_1-no-key-fixtures.zip -d source
+          unzip -q -o 'neshaat90-source-v10_1-no-key-fixtures(1).zip' -d source
+
+      - name: Find Gradle wrapper
+        run: |
+          find source -name gradlew -type f
 
       - name: Build APK
         run: |
