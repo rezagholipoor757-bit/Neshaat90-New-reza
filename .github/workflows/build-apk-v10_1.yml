@@ -25,16 +25,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Unzip source
         run: |
           unzip -q -o neshaat90-source-v10_1-no-key-fixtures.zip -d source
-
-      - name: Locate Gradle project
-        run: |
-          find source -name settings.gradle -o -name settings.gradle.kts
 
       - name: Build APK
         run: |
