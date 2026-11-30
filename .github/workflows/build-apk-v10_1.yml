@@ -25,28 +25,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
       - name: Extract source
         run: |
           unzip -q -o 'neshaat90-source-v10_1-no-key-fixtures(1).zip' -d source
 
-      - name: Locate and build Android project
+      - name: Build APK
         run: |
-          GRADLEW=$(find "$GITHUB_WORKSPACE/source" -type f -name gradlew | head -n 1)
-
-          if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew was not found in the ZIP."
-            find source -maxdepth 4 -type f | head -n 100
-            exit 1
-          fi
-
-          echo "Found Gradle wrapper: $GRADLEW"
-          chmod +x "$GRADLEW"
-          cd "$(dirname "$GRADLEW")"
-          ./gradlew assembleDebug
+          cd source/Neshaat90_Android_Project
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Neshaat90-v10.1-APK
-          path: source/**/build/outputs/apk/debug/*.apk
+          path: source/Neshaat90_Android_Project/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
