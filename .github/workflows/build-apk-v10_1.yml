@@ -1,12 +1,12 @@
 
-name: Neshaat90 - Build Android APK v9.9
+name: Neshaat90 - Build Android APK v10.1
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - 'neshaat90-source-v9_9-global-fixtures.zip'
-      - '.github/workflows/build-apk-v9.yml'
+      - 'neshaat90-source-v10_1-no-key-fixtures.zip'
+      - '.github/workflows/build-apk-v10_1.yml'
 
 permissions:
   contents: read
@@ -19,39 +19,32 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Prepare Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found"
-            exit 1
-          fi
-          yes | "$SDKMANAGER" --licenses || true
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Extract source
+      - name: Unzip source
         run: |
-          unzip -q neshaat90-source-v9_9-global-fixtures.zip -d source
+          unzip -q -o neshaat90-source-v10_1-no-key-fixtures.zip -d source
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Locate Gradle project
+        run: |
+          find source -name settings.gradle -o -name settings.gradle.kts
 
       - name: Build APK
-        working-directory: source/Neshaat90_Android_Project
-        run: gradle assembleDebug
+        run: |
+          cd source
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v9_9-APK
-          path: source/Neshaat90_Android_Project/app/build/outputs/apk/debug/app-debug.apk
+          name: Neshaat90-v10.1-APK
+          path: source/**/build/outputs/apk/debug/*.apk
           if-no-files-found: error
