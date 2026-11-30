@@ -30,9 +30,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check source ZIP
+        run: |
+          test -f 'neshaat90-source-v10_1-no-key-fixtures(1).zip'
+          unzip -t 'neshaat90-source-v10_1-no-key-fixtures(1).zip'
+
       - name: Extract source
         run: |
+          mkdir -p source
           unzip -q -o 'neshaat90-source-v10_1-no-key-fixtures(1).zip' -d source
+          test -f source/Neshaat90_Android_Project/app/build.gradle
 
       - name: Build APK
         run: |
