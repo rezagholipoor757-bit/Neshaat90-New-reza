@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId 'ir.neshaat90.app'
         minSdk 23
-        targetSdk 28
+        targetSdk 35
         versionCode 28
         versionName '10.3.4'
     }
