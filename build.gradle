@@ -1,3 +1,32 @@
 plugins {
-    id 'com.android.application' version '8.7.3' apply false
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ir.neshaat90.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ir.neshaat90.app'
+        minSdk 23
+        targetSdk 28
+        versionCode 28
+        versionName '10.3.4'
+    }
+    signingConfigs {
+        release {
+            def ksPath = System.getenv('KEYSTORE_FILE')
+            if (ksPath) storeFile file(ksPath)
+            storeType 'PKCS12'
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+            keyAlias System.getenv('KEY_ALIAS') ?: ''
+            keyPassword System.getenv('KEY_PASSWORD') ?: ''
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
 }
