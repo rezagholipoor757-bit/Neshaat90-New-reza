@@ -45,7 +45,7 @@ jobs:
 
       - name: Build signed Release APK
         env:
-          KEYSTORE_FILE: app/neshaat90-release.p12
+          KEYSTORE_FILE: neshaat90-release.p12
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
