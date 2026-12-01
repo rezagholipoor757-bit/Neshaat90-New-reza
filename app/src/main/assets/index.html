@@ -317,4 +317,33 @@ function addFreeSelectedFixtures(){
 initFreeFixtures();
 
 init();
-</script></body></html>
+</script></body>
+<script>
+(function(){
+  const key='neshaat_today_enabled';
+  const btn=document.querySelector('#freeFixturesPanel button[onclick="loadAllFreeFixtures(1)"]');
+  if(!btn)return;
+
+  btn.textContent='همه مسابقات امروز (رایگان)';
+  btn.setAttribute('onclick','loadAllFreeFixtures(0)');
+
+  const toggle=document.createElement('button');
+  toggle.className='secondary';
+  toggle.type='button';
+
+  function update(){
+    const on=localStorage.getItem(key)!=='off';
+    btn.disabled=!on;
+    btn.style.opacity=on?'1':'0.4';
+    toggle.textContent=on?'مسابقات امروز: روشن':'مسابقات امروز: خاموش';
+  }
+
+  toggle.onclick=function(){
+    localStorage.setItem(key,localStorage.getItem(key)==='off'?'on':'off');
+    update();
+  };
+
+  btn.parentElement.insertBefore(toggle,btn.nextSibling);
+  update();
+})();
+</script></html>
