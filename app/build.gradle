@@ -11,26 +11,25 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 28
-        versionCode 23
-        versionName '10.2.2'
+        versionCode 28
+        versionName '10.3.4'
     }
 
     signingConfigs {
         release {
-            storeFile file("neshaat90-release.p12")
-            storePassword System.getenv("KEYSTORE_PASSWORD")
-            keyAlias System.getenv("KEY_ALIAS")
-            keyPassword System.getenv("KEY_PASSWORD")
-            storeType "PKCS12"
+            def ksPath = System.getenv('KEYSTORE_FILE')
+            if (ksPath) storeFile file(ksPath)
+            storeType 'PKCS12'
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+            keyAlias System.getenv('KEY_ALIAS') ?: ''
+            keyPassword System.getenv('KEY_PASSWORD') ?: ''
         }
     }
 
     buildTypes {
-        debug {
-            signingConfig signingConfigs.release
-        }
         release {
             signingConfig signingConfigs.release
+            minifyEnabled false
         }
     }
 }
