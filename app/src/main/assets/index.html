@@ -19,7 +19,7 @@ small,.muted{font-size:11px;color:#68766f;line-height:1.8}.grid2{display:grid;gr
 @media(max-width:520px){main{padding:7px}.stat b{font-size:15px}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات، تحلیل پیش‌بینی و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۰.۳ | تحلیل داخلی و مدیریت مسابقات</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات، تحلیل پیش‌بینی و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۰.۴ | تحلیل داخلی و مدیریت مسابقات</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -152,7 +152,7 @@ function toggleAllowed(i,v,on){let a=games[i].allowed.filter(x=>x!==v);if(on)a.p
 function clearGames(){games.forEach(g=>{g.home='';g.away=''});renderGames();save()}
 function download(name,data){if(window.Android&&typeof Android.saveTextFile==='function'){Android.saveTextFile(name,data);return}let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function downloadFixtures(){download('neshaat90-fixtures.json',JSON.stringify(games,null,2))}
-function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.3,games,forms,formSnapshots,radikalBatches,oddsData,actualResults},null,2))}
+function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.4,games,forms,formSnapshots,radikalBatches,oddsData,actualResults},null,2))}
 function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,forms,formSnapshots,radikalBatches},null,2))}
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function choose(pool,w,c,total){let best=-Infinity,arr=[];pool.forEach(v=>{let s=w[v]/100*(total+1)-(c[v]||0)+Math.random()*.12;if(s>best){best=s;arr=[v]}else if(s===best)arr.push(v)});return arr[Math.floor(Math.random()*arr.length)]}
