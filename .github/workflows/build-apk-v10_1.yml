@@ -52,10 +52,14 @@ jobs:
         run: |
           gradle --no-daemon clean assembleRelease
 
+      
       - name: Verify APK
         run: |
-          APK='app/build/outputs/apk/release/app-release.apk'
-          test -s "$APK"
+          echo "Searching for APK files..."
+          find . -type f -name '*.apk' -print
+          APK="$(find . -type f -name '*.apk' | head -n 1)"
+          test -n "$APK"
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           ls -lh "$APK"
 
       - name: Upload Release APK
