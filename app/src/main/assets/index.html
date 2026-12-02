@@ -19,7 +19,7 @@ small,.muted{font-size:11px;color:#68766f;line-height:1.8}.grid2{display:grid;gr
 @media(max-width:520px){main{padding:7px}.stat b{font-size:15px}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۰.۷ | اصلاح یکپارچه وضعیت مسابقات رندوم</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۰.۸ | بهینه‌سازی تولید رندوم</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -108,7 +108,7 @@ function toggleAllowed(i,v,on){let a=games[i].allowed.filter(x=>x!==v);if(on)a.p
 function clearGames(){games.forEach(g=>{g.home='';g.away=''});renderGames();save()}
 function download(name,data){if(window.Android&&typeof Android.saveTextFile==='function'){Android.saveTextFile(name,data);return}let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function downloadFixtures(){download('neshaat90-fixtures.json',JSON.stringify(games,null,2))}
-function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.7,games,forms,formSnapshots,radikalBatches,oddsData,actualResults},null,2))}
+function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.8,games,forms,formSnapshots,radikalBatches,oddsData,actualResults},null,2))}
 function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,forms,formSnapshots,radikalBatches},null,2))}
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function choose(pool,w,c,total){let best=-Infinity,arr=[];pool.forEach(v=>{let s=w[v]/100*(total+1)-(c[v]||0)+Math.random()*.12;if(s>best){best=s;arr=[v]}else if(s===best)arr.push(v)});return arr[Math.floor(Math.random()*arr.length)]}
@@ -116,21 +116,19 @@ function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.len
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
 function randomPlans(ag,min,max){
- const free=ag.filter(g=>!g.locked),states=new Map([['1',{doubles:0,triples:0,cost:1}]]);
+ const free=ag.filter(g=>!g.locked);
+ let states=[{doubles:0,triples:0,cost:1}];
  for(const g of free){
-  const next=new Map(states);
-  for(const st of states.values()){
-   if(g.allowed.length>=2){const cost=st.cost*2;if(Number.isSafeInteger(cost)){const key=cost+'|'+(st.doubles+1)+'|'+st.triples;if(!next.has(key))next.set(key,{doubles:st.doubles+1,triples:st.triples,cost})}}
-   if(g.allowed.length>=3){const cost=st.cost*3;if(Number.isSafeInteger(cost)){const key=cost+'|'+st.doubles+'|'+(st.triples+1);if(!next.has(key))next.set(key,{doubles:st.doubles,triples:st.triples+1,cost})}}
+  const next=states.slice();
+  for(const st of states){
+   if(g.allowed.length>=2){const cost=st.cost*2;if(Number.isSafeInteger(cost))next.push({doubles:st.doubles+1,triples:st.triples,cost})}
+   if(g.allowed.length>=3){const cost=st.cost*3;if(Number.isSafeInteger(cost))next.push({doubles:st.doubles,triples:st.triples+1,cost})}
   }
-  states.clear();for(const [k,v] of next)states.set(k,v);
+  const seen=new Set();states=next.filter(st=>{const k=st.doubles+'|'+st.triples;if(seen.has(k))return false;seen.add(k);return true});
  }
- const unique=new Map();
- for(const st of states.values())if(st.cost>=min&&st.cost<=max){const k=st.doubles+'|'+st.triples;if(!unique.has(k))unique.set(k,st)}
- return [...unique.values()];
+ return states.filter(st=>st.cost>=min&&st.cost<=max);
 }
-function randomMaxPrice(ag){return ag.filter(g=>!boolState(g.locked,false)).reduce((n,g)=>n*Math.max(1,Math.min(3,(Array.isArray(g.allowed)?OUT.filter(v=>g.allowed.includes(v)):OUT).length)),1)}
-function makeRandomCandidate(ag,plans,w){if(!plans.length)return null;const plan=plans[Math.floor(Math.random()*plans.length)],shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};const free=ag.filter(g=>!g.locked),triplePool=shuffle(free.filter(g=>g.allowed.length>=3)),triples=triplePool.slice(0,plan.triples),used=new Set(triples),doublePool=shuffle(free.filter(g=>g.allowed.length>=2&&!used.has(g))),doubles=doublePool.slice(0,plan.doubles);if(doubles.length!==plan.doubles||triples.length!==plan.triples)return null;const sizes=new Map();doubles.forEach(g=>sizes.set(g.index,2));triples.forEach(g=>sizes.set(g.index,3));const picks={};for(const g of ag){if(g.locked){if(!g.allowed.includes(g.fixedPick))return null;picks[g.index]=[g.fixedPick]}else{const k=sizes.get(g.index)||1;picks[g.index]=weightedSubset(g.allowed,k,w);if(picks[g.index].length!==k)return null}}const cost=product(picks,ag.map(g=>g.index));if(cost!==plan.cost)return null;const form=makeForm('Random',picks,ag.map(g=>({...g,allowed:[...g.allowed]})));form.qualityScore=+ag.reduce((sum,g)=>{const p=(g.allowed||OUT).reduce((v,x)=>v+Math.max(0,w[x]||0),0)||100;const covered=(picks[g.index]||[]).reduce((v,x)=>v+Math.max(0,w[x]||0),0);return sum+Math.log(Math.max(.000001,covered/p))},0).toFixed(6);return form}
+function randomMaxPrice(ag){return ag.filter(g=>!g.locked).reduce((n,g)=>n*Math.max(1,Math.min(3,g.allowed.length)),1)}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));return out}
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(const sc of scenarios){let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
@@ -140,7 +138,7 @@ async function generateBestRandom(ag,count,min,max,w,budget){const started=Date.
 async function generateRandom(){
  const ag=active(),countRaw=readNum('formCount'),min=readNum('minForm'),max=readNum('maxForm');let w;try{w=weights()}catch(e){return alert(e.message)}
  if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');if(!Number.isInteger(countRaw)||countRaw<1)return alert('تعداد فرم باید عدد صحیح و حداقل ۱ باشد');if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<1)return alert('حداقل و حداکثر مبلغ را با عدد صحیح و به تومان وارد کن');const count=Math.min(300,countRaw);if(min>max)return alert('حداقل مبلغ از حداکثر بیشتر است');if(ag.some(g=>!g.allowed.length))return alert('برای هر مسابقه فعال حداقل یک انتخاب مجاز لازم است');if(ag.some(g=>g.locked&&!g.allowed.includes(g.fixedPick)))return alert('انتخاب قفل‌شده یکی از مسابقات در گزینه‌های مجاز نیست');
- const budget=readNum('budgetLimit')||0;let made=[],reason='';const availablePlans=randomPlans(ag,min,max);if(!availablePlans.length){const cap=randomMaxPrice(ag);const eligible=ag.filter(g=>!g.locked&&g.allowed.length>1).length;const lockedCount=ag.filter(g=>g.locked).length;const multiCount=ag.filter(g=>!g.locked&&g.allowed.length>1).length;const msg=`با تنظیمات فعلی، قیمت قابل‌ساختی در بازه ${fa(min)} تا ${fa(max)} تومان وجود ندارد. وضعیت خوانده‌شده موتور: ${fa(ag.length)} مسابقه فعال، ${fa(lockedCount)} قفل انتخاب، ${fa(multiCount)} مسابقه آزادِ چندانتخابی؛ حداکثر قیمت محاسبه‌شده ${fa(cap)} تومان است.`;$('randomHint').textContent=msg;return alert(msg)}if($('randomStrategy')?.value==='best'){const r=await generateBestRandom(ag,count,min,max,w,budget);made=r.made;reason=r.reason}else{const plans=availablePlans;const seen=new Set();let tries=0,spent=0;while(made.length<count&&tries<count*15000){tries++;if(tries%250===0)await new Promise(resolve=>setTimeout(resolve,0));const f=makeRandomCandidate(ag,plans,w);if(!f)continue;const key=formKey(f),cost=price(f);if(seen.has(key)||(budget>0&&spent+cost>budget))continue;seen.add(key);made.push(f);spent+=cost}}
+ const budget=readNum('budgetLimit')||0;let made=[],reason='';const availablePlans=randomPlans(ag,min,max);if(!availablePlans.length){const cap=randomMaxPrice(ag);const eligible=ag.filter(g=>!g.locked&&g.allowed.length>1).length;const lockedCount=ag.filter(g=>g.locked).length;const multiCount=ag.filter(g=>!g.locked&&g.allowed.length>1).length;const msg=`با تنظیمات فعلی، قیمت قابل‌ساختی در بازه ${fa(min)} تا ${fa(max)} تومان وجود ندارد. وضعیت خوانده‌شده موتور: ${fa(ag.length)} مسابقه فعال، ${fa(lockedCount)} قفل انتخاب، ${fa(multiCount)} مسابقه آزادِ چندانتخابی؛ حداکثر قیمت محاسبه‌شده ${fa(cap)} تومان است.`;$('randomHint').textContent=msg;return alert(msg)}if($('randomStrategy')?.value==='best'){const r=await generateBestRandom(ag,count,min,max,w,budget);made=r.made;reason=r.reason}else{const plans=availablePlans;const seen=new Set(forms.map(formKey));let tries=0,spent=0;const maxTries=Math.min(9000,Math.max(600,count*35));while(made.length<count&&tries<maxTries){tries++;if(tries%100===0)await new Promise(resolve=>setTimeout(resolve,0));const f=makeRandomCandidate(ag,plans,w);if(!f)continue;const key=formKey(f),cost=price(f);if(seen.has(key)||(budget>0&&spent+cost>budget))continue;seen.add(key);made.push(f);spent+=cost}if(made.length<count)reason=`پس از ${fa(tries)} تلاش محدود، ${fa(made.length)} فرم یکتا پیدا شد؛ برای جلوگیری از کندشدن گوشی جست‌وجو متوقف شد.`}
  made=appendGeneratedForms(made);formPage=0;try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value}))}catch(e){}renderForms();save();const prices=[...new Set(made.map(f=>price(f)))].sort((a,b)=>a-b),total=made.reduce((v,f)=>v+price(f),0);$('randomHint').textContent=`${fa(made.length)} از ${fa(count)} فرم ساخته شد. قیمت فرم‌ها: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع: ${fa(total)} تومان. ${reason}`;if(made.length<count)alert(`با محدودیت قیمت، قفل‌ها و بودجه، فقط ${fa(made.length)} فرم یکتا ساخته شد.`)
 }
 function formKey(f){const gs=snapGames(f).slice().sort((a,b)=>a.index-b.index);return gs.map(g=>`${g.index}:${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}=${OUT.filter(v=>(f.picks?.[g.index]||[]).includes(v)).join('')}`).join('|')}
@@ -190,7 +188,7 @@ function generateRadikal(){
  const added=appendGeneratedForms(made);formPage=0;renderForms();save();const priceEach=added.length?added[0].price:0;
  $('radHint').textContent=bestMode?`${fa(added.length)} ترکیب برتر از ${fa(totalForms)} حالت نظری به فرم‌های قبلی افزوده شد؛ ${fa(poolSize)} نامزد و ${fa(scenarioCount)} سناریو بررسی شد. چون تعداد محدود انتخاب شده، پوشش کامل همه حالت‌های شرطی تضمین نمی‌شود. نمونه قیمت: ${fa(priceEach)} تومان.`:`تولید کامل شد: ${fa(added.length)} فرم جدید و یکتا به فرم‌های قبلی افزوده شد. در هر شرط تمام حالت‌های حداقل ${cond.map(c=>`${fa(c.hit)} از ${fa(c.size)}`).join(' و ')} درست پوشش داده شده است. قیمت هر فرم طبق حاصل‌ضرب تعداد تیک‌ها محاسبه می‌شود؛ نمونه قیمت فرم: ${fa(priceEach)} تومان.`;
 }
-function save(){try{localStorage.setItem('neshaat90_state',JSON.stringify({version:10.7,games,forms,formSnapshots,radikalBatches,oddsData,actualResults}))}catch(e){alert('ذخیره‌سازی مرورگر ناموفق بود؛ پشتیبان بگیر')}}
+function save(){try{localStorage.setItem('neshaat90_state',JSON.stringify({version:10.8,games,forms,formSnapshots,radikalBatches,oddsData,actualResults}))}catch(e){alert('ذخیره‌سازی مرورگر ناموفق بود؛ پشتیبان بگیر')}}
 function load(){try{let x=JSON.parse(localStorage.getItem('neshaat90_state')||'null');if(!x)return false;if(!Array.isArray(x.games)||x.games.length<13||x.games.length>20)return false;games=x.games.map((g,index)=>normalizeGame(g,index));formSnapshots=x.formSnapshots||{};radikalBatches=x.radikalBatches||{};oddsData=x.oddsData||{};actualResults=x.actualResults||{};forms=Array.isArray(x.forms)?x.forms.map(normalize):[];return true}catch(e){return false}}
 
 function setActualResult(i,v){if(!['','1','X','2'].includes(v))return;if(v)actualResults[i]=v;else delete actualResults[i];save();renderAnalytics()}
