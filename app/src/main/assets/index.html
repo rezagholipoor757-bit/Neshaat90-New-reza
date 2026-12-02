@@ -150,8 +150,10 @@ function makeRandomCandidate(ag,plans,w,planIndex=0){
    // هنگام دوتایی/سه‌تایی شدن به آن اضافه می‌شوند.
    const base=weightedPick(g.allowed,w);
    if(chosenTriple.includes(g))selected=[...OUT];
-   else if(chosenDouble.includes(g))selected=OUT.filter(v=>v===base||v!==base&&selectedPlaceholder(v,base));
-   else selected=[base];
+   else if(chosenDouble.includes(g)){
+    const rest=OUT.filter(v=>v!==base);
+    selected=OUT.filter(v=>v===base||v===weightedPick(rest,w));
+   } else selected=[base];
   }
   if(!Array.isArray(selected)||selected.length<1)return null;
   picks[g.index]=selected;
@@ -163,7 +165,6 @@ function makeRandomCandidate(ag,plans,w,planIndex=0){
  form.qualityScore=logProbability;
  return form;
 }
-function selectedPlaceholder(v,base){return v!==base}
 function randomMaxPrice(ag){return ag.filter(g=>!g.locked).reduce(n=>n*3,1)}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));return out}
