@@ -52,12 +52,11 @@ jobs:
         run: |
           gradle --no-daemon clean assembleRelease
 
-      
       - name: Verify APK
         run: |
           echo "Searching for APK files..."
-          find . -type f -name '*.apk' -print
-          APK="$(find . -type f -name '*.apk' | head -n 1)"
+          find app/build/outputs/apk -type f -name '*.apk' -print
+          APK="$(find app/build/outputs/apk -type f -name '*.apk' | head -n 1)"
           test -n "$APK"
           echo "APK_PATH=$APK" >> "$GITHUB_ENV"
           ls -lh "$APK"
@@ -66,5 +65,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Neshaat90-v10.3.4-Release
-         path: ${{ env.APK_PATH }}
+          path: ${{ env.APK_PATH }}
           if-no-files-found: error
