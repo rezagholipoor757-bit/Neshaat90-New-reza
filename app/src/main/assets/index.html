@@ -128,6 +128,33 @@ function randomPlans(ag,min,max){
  }
  return states.filter(st=>st.cost>=min&&st.cost<=max);
 }
+function makeRandomCandidate(ag,plans,w){
+ if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
+ const plan=plans[Math.floor(Math.random()*plans.length)];
+ const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
+ const triplePool=ag.filter(g=>!g.locked&&g.allowed.length>=3);
+ if(plan.triples>triplePool.length)return null;
+ const chosenTriple=shuffle(triplePool).slice(0,plan.triples);
+ const doublePool=ag.filter(g=>!g.locked&&g.allowed.length>=2&&!chosenTriple.includes(g));
+ if(plan.doubles>doublePool.length)return null;
+ const chosenDouble=shuffle(doublePool).slice(0,plan.doubles);
+ const picks={};let logProbability=0;
+ for(const g of ag){
+  let selected;
+  if(g.locked)selected=[g.fixedPick];
+  else{
+   const size=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:1;
+   selected=weightedSubset(g.allowed,size,w);
+  }
+  if(!Array.isArray(selected)||selected.length<1)return null;
+  picks[g.index]=selected;
+  const p=selected.reduce((sum,v)=>sum+Math.max(0,Number(w[v])||0),0)/100;
+  logProbability+=Math.log(Math.max(1e-12,p));
+ }
+ const form=makeForm('Random',picks,ag);
+ form.qualityScore=logProbability;
+ return form;
+}
 function randomMaxPrice(ag){return ag.filter(g=>!g.locked).reduce((n,g)=>n*Math.max(1,Math.min(3,g.allowed.length)),1)}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));return out}
