@@ -116,13 +116,16 @@ function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.len
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
 function randomPlans(ag,min,max){
+ // گزینهٔ انتخاب‌شده برای هر مسابقه، تیک پایه است؛ موتور اجازه دارد
+ // برای رسیدن به بازهٔ قیمت، همان انتخاب را به دوتایی یا سه‌تایی گسترش دهد.
  const free=ag.filter(g=>!g.locked);
  let states=[{doubles:0,triples:0,cost:1}];
  for(const g of free){
   const next=states.slice();
   for(const st of states){
-   if(g.allowed.length>=2){const cost=st.cost*2;if(Number.isSafeInteger(cost))next.push({doubles:st.doubles+1,triples:st.triples,cost})}
-   if(g.allowed.length>=3){const cost=st.cost*3;if(Number.isSafeInteger(cost))next.push({doubles:st.doubles,triples:st.triples+1,cost})}
+   const doubleCost=st.cost*2,tripleCost=st.cost*3;
+   if(Number.isSafeInteger(doubleCost))next.push({doubles:st.doubles+1,triples:st.triples,cost:doubleCost});
+   if(Number.isSafeInteger(tripleCost))next.push({doubles:st.doubles,triples:st.triples+1,cost:tripleCost});
   }
   const seen=new Set();states=next.filter(st=>{const k=st.doubles+'|'+st.triples;if(seen.has(k))return false;seen.add(k);return true});
  }
@@ -132,21 +135,23 @@ function makeRandomCandidate(ag,plans,w,planIndex=0){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
- const triplePool=ag.filter(g=>!g.locked&&g.allowed.length>=3);
- const doublePoolAll=ag.filter(g=>!g.locked&&g.allowed.length>=2);
- if(plan.triples>triplePool.length||plan.doubles+plan.triples>doublePoolAll.length)return null;
- const chosenTriple=shuffle(triplePool).slice(0,plan.triples);
- const doublePool=doublePoolAll.filter(g=>!chosenTriple.includes(g));
+ const free=ag.filter(g=>!g.locked);
+ if(plan.triples>free.length||plan.doubles+plan.triples>free.length)return null;
+ const chosenTriple=shuffle(free).slice(0,plan.triples);
+ const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)));
  if(plan.doubles>doublePool.length)return null;
- const chosenDouble=shuffle(doublePool).slice(0,plan.doubles);
+ const chosenDouble=doublePool.slice(0,plan.doubles);
  const picks={};let logProbability=0;
  for(const g of ag){
   let selected;
   if(g.locked)selected=[g.fixedPick];
   else{
-   const size=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:1;
-   if(size>g.allowed.length)return null;
-   selected=weightedSubset(g.allowed,size,w);
+   // انتخاب فعلی مسابقه، تیک پایه باقی می‌ماند؛ گزینه‌های دیگر
+   // هنگام دوتایی/سه‌تایی شدن به آن اضافه می‌شوند.
+   const base=weightedPick(g.allowed,w);
+   if(chosenTriple.includes(g))selected=[...OUT];
+   else if(chosenDouble.includes(g))selected=OUT.filter(v=>v===base||v!==base&&selectedPlaceholder(v,base));
+   else selected=[base];
   }
   if(!Array.isArray(selected)||selected.length<1)return null;
   picks[g.index]=selected;
@@ -158,7 +163,8 @@ function makeRandomCandidate(ag,plans,w,planIndex=0){
  form.qualityScore=logProbability;
  return form;
 }
-function randomMaxPrice(ag){return ag.filter(g=>!g.locked).reduce((n,g)=>n*Math.max(1,Math.min(3,g.allowed.length)),1)}
+function selectedPlaceholder(v,base){return v!==base}
+function randomMaxPrice(ag){return ag.filter(g=>!g.locked).reduce(n=>n*3,1)}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));return out}
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(const sc of scenarios){let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
