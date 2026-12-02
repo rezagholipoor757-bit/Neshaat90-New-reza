@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
     public class AndroidBridge {
         @JavascriptInterface
         public void apiGet(String path, String apiKey, String callbackId) {
-            if (path == null || !(path.startsWith("/fixtures?") || path.startsWith("/fixtures/lineups?") || path.startsWith("/fixtures/headtohead?") || path.startsWith("/odds?") || path.startsWith("/injuries?") || path.startsWith("/standings?") || path.startsWith("/predictions?")) || path.contains("..") || path.contains("\\") || apiKey == null || apiKey.trim().isEmpty()) {
+            if (path == null || !(path.startsWith("/fixtures?") || path.startsWith("/odds?")) || apiKey == null || apiKey.trim().isEmpty()) {
                 deliverApiResult(callbackId, "{\"errors\":{\"request\":\"invalid request\"}}");
                 return;
             }

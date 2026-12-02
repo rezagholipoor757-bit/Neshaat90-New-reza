@@ -1,3 +1,16 @@
 plugins {
-    id 'com.android.application' version '8.7.3' apply false
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ir.neshaat90.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'ir.neshaat90.app'
+        minSdk 23
+        targetSdk 28
+        versionCode 22
+        versionName '10.2.1'
+    }
 }
