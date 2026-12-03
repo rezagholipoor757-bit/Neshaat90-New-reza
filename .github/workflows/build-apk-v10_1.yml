@@ -1,11 +1,11 @@
 
-name: Neshaat90 - Build Android APK v10.2.1
+name: Neshaat90 - Build Android APK v10.5
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - version-10
+      - main
     paths:
       - 'app/**'
       - 'build.gradle'
@@ -35,28 +35,28 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Verify version 10.2.1 source files
+      - name: Verify version 10.5 source files
         run: |
           test -f settings.gradle
           test -f build.gradle
           test -f app/build.gradle
           test -f app/src/main/assets/index.html
-          grep -q 'نسخه ۱۰.۲' app/src/main/assets/index.html
-          grep -q "versionName '10.2.1'" app/build.gradle
+          grep -q 'نسخه ۱۰.۵' app/src/main/assets/index.html
+          grep -q "versionName '10.5'" app/build.gradle
 
       - name: Build APK from repository root
         run: gradle --no-daemon assembleDebug
 
-      - name: Verify generated APK contains version 10.2
+      - name: Verify generated APK contains version 10.5
         run: |
           APK='app/build/outputs/apk/debug/app-debug.apk'
           test -f "$APK"
-          unzip -p "$APK" assets/index.html | grep -q 'نسخه ۱۰.۲'
+          unzip -p "$APK" assets/index.html | grep -q 'نسخه ۱۰.۵'
           ls -lh "$APK"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v10.2.1-APK
+          name: Neshaat90-v10.5-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
