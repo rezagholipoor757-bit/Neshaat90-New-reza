@@ -124,8 +124,8 @@ function randomPlans(ag,min,max){
   const next=states.slice();
   for(const st of states){
    const doubleCost=st.cost*2,tripleCost=st.cost*3;
-   if(Number.isSafeInteger(doubleCost))next.push({doubles:st.doubles+1,triples:st.triples,cost:doubleCost});
-   if(Number.isSafeInteger(tripleCost))next.push({doubles:st.doubles,triples:st.triples+1,cost:tripleCost});
+   if(g.allowed.length>=2&&Number.isSafeInteger(doubleCost))next.push({doubles:st.doubles+1,triples:st.triples,cost:doubleCost});
+   if(g.allowed.length>=3&&Number.isSafeInteger(tripleCost))next.push({doubles:st.doubles,triples:st.triples+1,cost:tripleCost});
   }
   const seen=new Set();states=next.filter(st=>{const k=st.doubles+'|'+st.triples;if(seen.has(k))return false;seen.add(k);return true});
  }
@@ -136,9 +136,11 @@ function makeRandomCandidate(ag,plans,w,planIndex=0){
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
  const free=ag.filter(g=>!g.locked);
- if(plan.triples>free.length||plan.doubles+plan.triples>free.length)return null;
- const chosenTriple=shuffle(free).slice(0,plan.triples);
- const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)));
+ const tripleEligible=free.filter(g=>g.allowed.length>=3);
+ const doubleEligible=free.filter(g=>g.allowed.length>=2);
+ if(plan.triples>tripleEligible.length||plan.doubles+plan.triples>free.length)return null;
+ const chosenTriple=shuffle(tripleEligible).slice(0,plan.triples);
+ const doublePool=shuffle(doubleEligible.filter(g=>!chosenTriple.includes(g)));
  if(plan.doubles>doublePool.length)return null;
  const chosenDouble=doublePool.slice(0,plan.doubles);
  const picks={};let logProbability=0;
@@ -149,10 +151,11 @@ function makeRandomCandidate(ag,plans,w,planIndex=0){
    // انتخاب فعلی مسابقه، تیک پایه باقی می‌ماند؛ گزینه‌های دیگر
    // هنگام دوتایی/سه‌تایی شدن به آن اضافه می‌شوند.
    const base=weightedPick(g.allowed,w);
-   if(chosenTriple.includes(g))selected=[...OUT];
+   if(chosenTriple.includes(g))selected=[...g.allowed];
    else if(chosenDouble.includes(g)){
-    const rest=OUT.filter(v=>v!==base);
-    selected=OUT.filter(v=>v===base||v===weightedPick(rest,w));
+    const rest=g.allowed.filter(v=>v!==base);
+    const second=weightedPick(rest,w);
+    selected=g.allowed.filter(v=>v===base||v===second);
    } else selected=[base];
   }
   if(!Array.isArray(selected)||selected.length<1)return null;
@@ -169,9 +172,9 @@ function randomMaxPrice(ag){return ag.filter(g=>!g.locked).reduce(n=>n*3,1)}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));return out}
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(const sc of scenarios){let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
-function searchProfile(level){const cores=Math.max(1,Number(navigator.hardwareConcurrency)||2);const mobile=cores<=8;return level==='fast'?{pool:250,scenarios:120,label:'سریع'}:level==='max'?{pool:mobile?500:1200,scenarios:mobile?180:450,label:'حداکثری'}:{pool:mobile?350:800,scenarios:mobile?150:350,label:'دقیق'}}
+function searchProfile(level){return level==='fast'?{pool:500,scenarios:250,label:'سریع'}:level==='max'?{pool:2500,scenarios:1200,label:'حداکثری'}:{pool:1200,scenarios:600,label:'دقیق'}}
 function updateSearchInfo(){const level=$('searchLevel')?.value||'precise',p=searchProfile(level),cores=Math.max(1,Number(navigator.hardwareConcurrency)||2),units=p.pool*p.scenarios* Math.max(13,active().length);const rate=cores>=8?180000:cores>=4?100000:50000;const seconds=Math.max(1,Math.ceil(units/rate));$('searchInfo').textContent=`سطح ${p.label}: حداکثر ${fa(p.pool)} نامزد و ${fa(p.scenarios)} سناریو؛ حدود ${fa(seconds)} تا ${fa(Math.ceil(seconds*1.8))} ثانیه تخمین اولیه روی این دستگاه. توان واقعی گوشی و تعداد مسابقات می‌تواند زمان را تغییر دهد. این اعداد سقف بررسی موتورند، نه تضمین بررسی همه حالت‌های ممکن.`}
-async function generateBestRandom(ag,count,min,max,w,budget){const started=Date.now(),plans=randomPlans(ag,min,max);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=simulateScenarios(ag,w,scenarioCount),pool=[],seen=new Set(forms.map(formKey));let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%40===0)await new Promise(resolve=>setTimeout(resolve,0));const f=makeRandomCandidate(ag,plans,w,attempts%plans.length);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);f.simCoverage=scenarioCoverage(f,scenarios,ag);const prob=Math.exp(f.qualityScore);f.rankScore=objective==='coverage'?f.simCoverage:objective==='probability'?prob:(f.simCoverage*.55+prob*.45);pool.push(f)}pool.sort((a,b)=>b.rankScore-a.rankScore);const selected=[],ids=ag.map(g=>g.index);let spent=0;while(pool.length&&selected.length<count){if(selected.length>0)await new Promise(resolve=>setTimeout(resolve,0));let best=-1,bestScore=-Infinity;for(let i=0;i<pool.length;i++){const f=pool[i],cost=price(f);if(budget>0&&spent+cost>budget)continue;const sim=selected.length?Math.max(...selected.map(x=>formSimilarity(f,x,ids))):0;const score=f.rankScore*.72+(1-sim)*.28;if(score>bestScore){bestScore=score;best=i}}if(best<0)break;const f=pool.splice(best,1)[0];f.qualityScore=+(bestScore*100).toFixed(2);selected.push(f);spent+=price(f)}const elapsed=Date.now()-started;return {made:selected,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length+selected.length,scenarios:scenarioCount,elapsedMs:elapsed,level}}}
+async function generateBestRandom(ag,count,min,max,w,budget){const started=Date.now(),plans=randomPlans(ag,min,max);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=simulateScenarios(ag,w,scenarioCount),pool=[],seen=new Set(forms.map(formKey));let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%25===0)await new Promise(resolve=>setTimeout(resolve,0));const f=makeRandomCandidate(ag,plans,w,attempts%plans.length);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);f.simCoverage=scenarioCoverage(f,scenarios,ag);const prob=Math.exp(f.qualityScore);f.rankScore=objective==='coverage'?f.simCoverage:objective==='probability'?prob:(f.simCoverage*.55+prob*.45);pool.push(f)}pool.sort((a,b)=>b.rankScore-a.rankScore);const selected=[],ids=ag.map(g=>g.index);let spent=0;while(pool.length&&selected.length<count){if(selected.length>0)await new Promise(resolve=>setTimeout(resolve,0));let best=-1,bestScore=-Infinity;for(let i=0;i<pool.length;i++){const f=pool[i],cost=price(f);if(budget>0&&spent+cost>budget)continue;const sim=selected.length?Math.max(...selected.map(x=>formSimilarity(f,x,ids))):0;const score=f.rankScore*.72+(1-sim)*.28;if(score>bestScore){bestScore=score;best=i}}if(best<0)break;const f=pool.splice(best,1)[0];f.qualityScore=+(bestScore*100).toFixed(2);selected.push(f);spent+=price(f)}const elapsed=Date.now()-started;return {made:selected,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length+selected.length,scenarios:scenarioCount,elapsedMs:elapsed,level}}}
 async function generateRandom(){
  const ag=active(),countRaw=readNum('formCount'),min=readNum('minForm'),max=readNum('maxForm');let w;try{w=weights()}catch(e){return alert(e.message)}
  if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');if(!Number.isInteger(countRaw)||countRaw<1)return alert('تعداد فرم باید عدد صحیح و حداقل ۱ باشد');if(!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<1)return alert('حداقل و حداکثر مبلغ را با عدد صحیح و به تومان وارد کن');const count=Math.min(300,countRaw);if(min>max)return alert('حداقل مبلغ از حداکثر بیشتر است');if(ag.some(g=>!g.allowed.length))return alert('برای هر مسابقه فعال حداقل یک انتخاب مجاز لازم است');if(ag.some(g=>g.locked&&!g.allowed.includes(g.fixedPick)))return alert('انتخاب قفل‌شده یکی از مسابقات در گزینه‌های مجاز نیست');
@@ -196,7 +199,7 @@ function renderRad(){let n=+$('radMode').value||1;$('radConditions').innerHTML=A
 function chooseCombos(items,k){const out=[],cur=[];function walk(pos){if(cur.length===k){out.push([...cur]);return}for(let i=pos;i<=items.length-(k-cur.length);i++){cur.push(items[i]);walk(i+1);cur.pop()}}walk(0);return out}
 function chooseCombosAtLeast(items,min){let out=[];for(let k=min;k<=items.length;k++)out.push(...chooseCombos(items,k));return out}
 function nChooseK(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return Math.round(v)}
-function generateRadikal(){
+async function generateRadikal(){
  const ag=active(),n=+$('radMode').value;if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');
  const cond=[],used=new Set();
  for(let i=0;i<n;i++){
@@ -218,8 +221,8 @@ function generateRadikal(){
  if(!bestMode){build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=simulateScenarios(ag,w,scenarioCount);
   const randSubset=(items,k)=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,k)};
-  for(let z=0;z<poolSize;z++){for(let ci=0;ci<n;ci++){const c=cond[ci],minCorrect=Math.max(0,c.hit-c.lockedIds.length),k=minCorrect+Math.floor(Math.random()*(c.unlockedIndices.length-minCorrect+1));selectedSets[ci]=new Set(randSubset(c.unlockedIndices,k))}const f=makeFromSets(),key=formKey(f);if(seen.has(key))continue;seen.add(key);const logp=ag.reduce((sum,g)=>{const denom=(g.allowed||OUT).reduce((v,x)=>v+(w[x]||0),0)||100,num=(f.picks[g.index]||[]).reduce((v,x)=>v+(w[x]||0),0);return sum+Math.log(Math.max(.000001,num/denom))},0);f.probScore=Math.exp(logp);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.rankScore=$('bestObjective')?.value==='coverage'?f.simCoverage:$('bestObjective')?.value==='probability'?f.probScore:f.simCoverage*.55+f.probScore*.45;made.push(f)}
-  const ranked=[];let pool=[...made];while(pool.length&&ranked.length<wanted){let bi=-1,bs=-Infinity;for(let i=0;i<pool.length;i++){const f=pool[i],sim=ranked.length?Math.max(...ranked.map(x=>formSimilarity(f,x,ag.map(g=>g.index)))):0,score=(f.rankScore||0)*.72+(1-sim)*.28;if(score>bs){bs=score;bi=i}}if(bi<0)break;const f=pool.splice(bi,1)[0];f.qualityScore=+(bs*100).toFixed(2);ranked.push(f)}made.splice(0,made.length,...ranked);
+  for(let z=0;z<poolSize;z++){if(z>0&&z%25===0)await new Promise(resolve=>setTimeout(resolve,0));for(let ci=0;ci<n;ci++){const c=cond[ci],minCorrect=Math.max(0,c.hit-c.lockedIds.length),k=minCorrect+Math.floor(Math.random()*(c.unlockedIndices.length-minCorrect+1));selectedSets[ci]=new Set(randSubset(c.unlockedIndices,k))}const f=makeFromSets(),key=formKey(f);if(seen.has(key))continue;seen.add(key);const logp=ag.reduce((sum,g)=>{const denom=(g.allowed||OUT).reduce((v,x)=>v+(w[x]||0),0)||100,num=(f.picks[g.index]||[]).reduce((v,x)=>v+(w[x]||0),0);return sum+Math.log(Math.max(.000001,num/denom))},0);f.probScore=Math.exp(logp);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.rankScore=$('bestObjective')?.value==='coverage'?f.simCoverage:$('bestObjective')?.value==='probability'?f.probScore:f.simCoverage*.55+f.probScore*.45;made.push(f)}
+  const ranked=[];let pool=[...made];while(pool.length&&ranked.length<wanted){if(ranked.length>0&&ranked.length%10===0)await new Promise(resolve=>setTimeout(resolve,0));let bi=-1,bs=-Infinity;for(let i=0;i<pool.length;i++){const f=pool[i],sim=ranked.length?Math.max(...ranked.map(x=>formSimilarity(f,x,ag.map(g=>g.index)))):0,score=(f.rankScore||0)*.72+(1-sim)*.28;if(score>bs){bs=score;bi=i}}if(bi<0)break;const f=pool.splice(bi,1)[0];f.qualityScore=+(bs*100).toFixed(2);ranked.push(f)}made.splice(0,made.length,...ranked);
  }
  const snapshotKey='s'+uid(),batchKey='r'+uid();formSnapshots[snapshotKey]=snapshot(ag.map(g=>({...g,allowed:[...OUT]})));radikalBatches[batchKey]=cond.map(c=>({...c,indices:[...c.indices],primary:{...c.primary}}));for(const f of made){f.snapshotKey=snapshotKey;delete f.gameSnapshot;f.radikalBatchId=batchKey;delete f.radikal}
  const added=appendGeneratedForms(made);formPage=0;renderForms();save();const priceEach=added.length?added[0].price:0;
