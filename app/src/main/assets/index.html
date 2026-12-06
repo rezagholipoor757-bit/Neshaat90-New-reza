@@ -322,10 +322,9 @@ async function generateRadikalCore(){
   const f=makeFromSets(),key=formKey(f);
   if(!seen.has(key)){seen.add(key);made.push(f)}
   buildCount++;
-  if(buildCount===1||buildCount%5===0||buildCount===totalForms){
-   $('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;
-   await yieldToUI();
-  }
+  $('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;
+  // فرصت به‌روزرسانی رابط بعد از هر فرم؛ جلوگیری از ثابت ماندن پیشرفت در WebView.
+  await new Promise(resolve=>setTimeout(resolve,8));
  }
  if(!bestMode){await build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
@@ -334,7 +333,12 @@ async function generateRadikalCore(){
   const ranked=[];let pool=[...made];while(pool.length&&ranked.length<wanted){let bi=-1,bs=-Infinity;for(let i=0;i<pool.length;i++){const f=pool[i],sim=ranked.length?Math.max(...ranked.map(x=>formSimilarity(f,x,ag.map(g=>g.index)))):0,score=(f.rankScore||0)*.72+(1-sim)*.28;if(score>bs){bs=score;bi=i}}if(bi<0)break;const f=pool.splice(bi,1)[0];f.qualityScore=+(bs*100).toFixed(2);ranked.push(f);if(ranked.length%10===0)await new Promise(resolve=>setTimeout(resolve,0))}made.splice(0,made.length,...ranked);
  }
  const snapshotKey='s'+uid(),batchKey='r'+uid();formSnapshots[snapshotKey]=snapshot(ag.map(g=>({...g,allowed:[...OUT]})));radikalBatches[batchKey]=cond.map(c=>({...c,indices:[...c.indices],primary:{...c.primary}}));for(const f of made){f.snapshotKey=snapshotKey;delete f.gameSnapshot;f.radikalBatchId=batchKey;delete f.radikal}
- const added=appendGeneratedForms(made);formPage=0;renderForms();save();const priceEach=added.length?added[0].price:0;
+ $('radHint').textContent=`ساخت ${fa(made.length)} فرم تمام شد؛ در حال ذخیره و نمایش فرم‌ها…`;
+ await yieldToUI();
+ const added=appendGeneratedForms(made);formPage=0;
+ $('radHint').textContent=`ذخیره ${fa(added.length)} فرم جدید…`;
+ await yieldToUI();
+ renderForms();save();const priceEach=added.length?added[0].price:0;
  $('radHint').textContent=bestMode?`${fa(added.length)} ترکیب برتر از ${fa(totalForms)} حالت نظری به فرم‌های قبلی افزوده شد؛ ${fa(poolSize)} نامزد و ${fa(scenarioCount)} سناریو بررسی شد. چون تعداد محدود انتخاب شده، پوشش کامل همه حالت‌های شرطی تضمین نمی‌شود. نمونه قیمت: ${fa(priceEach)} تومان.`:`تولید کامل شد: ${fa(added.length)} فرم جدید و یکتا به فرم‌های قبلی افزوده شد. در هر شرط تمام حالت‌های حداقل ${cond.map(c=>`${fa(c.hit)} از ${fa(c.size)}`).join(' و ')} درست پوشش داده شده است. حداقل مبلغ انتخابی: ${fa(radMin)} تومان؛ قیمت هر فرم طبق حاصل‌ضرب تعداد تیک‌ها محاسبه می‌شود؛ نمونه قیمت فرم: ${fa(priceEach)} تومان.`;
 }
 async function generateRadikal(){
