@@ -239,11 +239,24 @@ function deleteAllForms(){
 function confirmDeleteAllForms(){const dialog=document.getElementById('deleteFormsDialog');if(!dialog)return;forms=forms.filter(f=>f.locked);formPage=0;dialog.remove();renderForms();save();const note=document.createElement('div');note.textContent='فرم‌های انتخاب‌شده حذف شدند.';note.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100000;background:#176b45;color:white;padding:12px 18px;border-radius:9px;font:13px Tahoma';document.body.appendChild(note);setTimeout(()=>note.remove(),2200)}
 function saveAll(){save();alert('ذخیره شد')}
 function renderRad(){let n=+$('radMode').value||1;$('radConditions').innerHTML=Array.from({length:n},(_,i)=>`<div class="condition"><b>شرط ${i+1}</b><div class="grid2"><div><label>تعداد مسابقات</label><input id="rg${i}" type="number" min="1" max="20" value="${i?4:10}"></div><div><label>حداقل تعداد صحیح</label><input id="rh${i}" type="number" min="0" max="20" value="${i?2:5}"></div></div><label>شماره مسابقات (اختیاری، مثال: ۱،۲،۳)</label><input id="ri${i}" placeholder="خالی = انتخاب خودکار"></div>`).join('');$('radCount').value='پس از تعیین شرط‌ها محاسبه می‌شود'}
-function chooseCombos(items,k){const out=[],cur=[];function walk(pos){if(cur.length===k){out.push([...cur]);return}for(let i=pos;i<=items.length-(k-cur.length);i++){cur.push(items[i]);walk(i+1);cur.pop()}}walk(0);return out}
-function chooseCombosAtLeast(items,min){let out=[];for(let k=min;k<=items.length;k++)out.push(...chooseCombos(items,k));return out}
+function* chooseCombos(items,k){
+ const cur=[];
+ function* walk(pos){
+  if(cur.length===k){yield [...cur];return}
+  for(let i=pos;i<=items.length-(k-cur.length);i++){
+   cur.push(items[i]);yield* walk(i+1);cur.pop();
+  }
+ }
+ yield* walk(0);
+}
+function* chooseCombosAtLeast(items,min){
+ for(let k=min;k<=items.length;k++)yield* chooseCombos(items,k);
+}
 function nChooseK(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return Math.round(v)}
 async function generateRadikalCore(){
- const ag=active(),n=+$('radMode').value;if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');
+ const ag=active(),n=+$('radMode').value;
+ $('radHint').textContent='در حال خواندن مسابقات و تنظیمات شرط‌ها…';await yieldToUI();
+ if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');
  const cond=[],used=new Set();
  for(let i=0;i<n;i++){
   const size=+$('rg'+i).value,hit=+$('rh'+i).value,raw=$('ri'+i).value.trim();
@@ -255,7 +268,11 @@ async function generateRadikalCore(){
   for(const id of ids){const g=ag.find(x=>x.index===id);if(!g.locked&&g.allowed.length!==1)return alert(`برای بازی شماره ${id+1} که در شرط رادیکال است، یک تیک اصلی انتخاب کن یا آن را قفل کن.`);if(g.locked&&!g.allowed.includes(g.fixedPick))return alert(`انتخاب قفل‌شده بازی ${id+1} مجاز نیست.`)}
   const lockedIds=ids.filter(id=>ag.find(g=>g.index===id).locked);const unlockedIds=ids.filter(id=>!lockedIds.includes(id));cond.push({indices:ids,unlockedIndices:unlockedIds,lockedIds,hit,size,primary:Object.fromEntries(ids.map(id=>[id,(ag.find(g=>g.index===id).locked?ag.find(g=>g.index===id).fixedPick:ag.find(g=>g.index===id).allowed[0])]))});
  }
- const combinations=cond.map(c=>chooseCombosAtLeast(c.unlockedIndices,Math.max(0,c.hit-c.lockedIds.length))),totalForms=cond.reduce((v,c,i)=>v*combinations[i].length,1);$('radCount').value=fa(totalForms);
+ const minimums=cond.map(c=>Math.max(0,c.hit-c.lockedIds.length));
+ const comboCounts=cond.map((c,i)=>{let count=0;for(let k=minimums[i];k<=c.unlockedIndices.length;k++)count+=nChooseK(c.unlockedIndices.length,k);return count});
+ const totalForms=comboCounts.reduce((v,x)=>v*x,1);
+ $('radCount').value=fa(totalForms);
+ $('radHint').textContent=`شرط‌ها بررسی شد: ${fa(totalForms)} حالت نظری؛ آماده‌سازی ساخت فرم‌ها…`;
  const bestMode=$('radStrategy')?.value==='best',wanted=Math.max(1,Math.min(5000,Number($('radBestCount')?.value)||100));let w={},poolSize=0,scenarioCount=0;if(bestMode){try{w=weights()}catch(e){$('radHint').textContent=e.message;return alert(e.message)}}
  if(!bestMode&&totalForms>100000&&!confirm(`تعداد فرم‌های لازم ${fa(totalForms)} است و ممکن است گوشی برای تولید و نمایش آن‌ها زمان زیادی نیاز داشته باشد. ادامه می‌دهی؟`))return;
  const made=[],seen=new Set(),selectedSets=Array(n),conditionIds=new Set(cond.flatMap(c=>c.indices));
@@ -294,11 +311,27 @@ async function generateRadikalCore(){
   if(cost<2000)throw Error('با انتخاب‌های قفل‌شده یا تیک‌های فعلی، رساندن مبلغ این فرم به ۲۰۰۰ تومان بدون تغییر شرط ممکن نیست. قفل بعضی بازی‌های داخل شرط را باز کن.');
   return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})));
  }
- let buildCount=0;async function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);await build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}buildCount++;$('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;await yieldToUI()}
+ let buildCount=0;
+ async function build(level){
+  if(level<n){
+   const c=cond[level],minCorrect=minimums[level];
+   for(const subset of chooseCombosAtLeast(c.unlockedIndices,minCorrect)){
+    selectedSets[level]=new Set(subset);await build(level+1);
+   }
+   return;
+  }
+  const f=makeFromSets(),key=formKey(f);
+  if(!seen.has(key)){seen.add(key);made.push(f)}
+  buildCount++;
+  if(buildCount===1||buildCount%5===0||buildCount===totalForms){
+   $('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;
+   await yieldToUI();
+  }
+ }
  if(!bestMode){await build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
   const randSubset=(items,k)=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,k)};
-  for(let z=0;z<poolSize;z++){if(z>0&&z%10===0)await yieldToUI();for(let ci=0;ci<n;ci++){const c=cond[ci],minCorrect=Math.max(0,c.hit-c.lockedIds.length),k=minCorrect+Math.floor(Math.random()*(c.unlockedIndices.length-minCorrect+1));selectedSets[ci]=new Set(randSubset(c.unlockedIndices,k))}const f=makeFromSets(),key=formKey(f);if(seen.has(key))continue;seen.add(key);const logp=ag.reduce((sum,g)=>{const denom=(g.allowed||OUT).reduce((v,x)=>v+(w[x]||0),0)||100,num=(f.picks[g.index]||[]).reduce((v,x)=>v+(w[x]||0),0);return sum+Math.log(Math.max(.000001,num/denom))},0);f.probScore=Math.exp(logp);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.rankScore=$('bestObjective')?.value==='coverage'?f.simCoverage:$('bestObjective')?.value==='probability'?f.probScore:f.simCoverage*.55+f.probScore*.45;made.push(f)}
+  for(let z=0;z<poolSize;z++){if(z%5===0){$('radHint').textContent=`در حال بررسی ترکیب‌ها: ${fa(z)} از ${fa(poolSize)}`;await yieldToUI()}for(let ci=0;ci<n;ci++){const c=cond[ci],minCorrect=Math.max(0,c.hit-c.lockedIds.length),k=minCorrect+Math.floor(Math.random()*(c.unlockedIndices.length-minCorrect+1));selectedSets[ci]=new Set(randSubset(c.unlockedIndices,k))}const f=makeFromSets(),key=formKey(f);if(seen.has(key))continue;seen.add(key);const logp=ag.reduce((sum,g)=>{const denom=(g.allowed||OUT).reduce((v,x)=>v+(w[x]||0),0)||100,num=(f.picks[g.index]||[]).reduce((v,x)=>v+(w[x]||0),0);return sum+Math.log(Math.max(.000001,num/denom))},0);f.probScore=Math.exp(logp);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.rankScore=$('bestObjective')?.value==='coverage'?f.simCoverage:$('bestObjective')?.value==='probability'?f.probScore:f.simCoverage*.55+f.probScore*.45;made.push(f)}
   const ranked=[];let pool=[...made];while(pool.length&&ranked.length<wanted){let bi=-1,bs=-Infinity;for(let i=0;i<pool.length;i++){const f=pool[i],sim=ranked.length?Math.max(...ranked.map(x=>formSimilarity(f,x,ag.map(g=>g.index)))):0,score=(f.rankScore||0)*.72+(1-sim)*.28;if(score>bs){bs=score;bi=i}}if(bi<0)break;const f=pool.splice(bi,1)[0];f.qualityScore=+(bs*100).toFixed(2);ranked.push(f);if(ranked.length%10===0)await new Promise(resolve=>setTimeout(resolve,0))}made.splice(0,made.length,...ranked);
  }
  const snapshotKey='s'+uid(),batchKey='r'+uid();formSnapshots[snapshotKey]=snapshot(ag.map(g=>({...g,allowed:[...OUT]})));radikalBatches[batchKey]=cond.map(c=>({...c,indices:[...c.indices],primary:{...c.primary}}));for(const f of made){f.snapshotKey=snapshotKey;delete f.gameSnapshot;f.radikalBatchId=batchKey;delete f.radikal}
