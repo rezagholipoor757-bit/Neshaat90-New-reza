@@ -276,7 +276,7 @@ async function generateRadikalCore(){
  const comboCounts=cond.map((c,i)=>{let count=0;for(let k=minimums[i];k<=c.unlockedIndices.length;k++)count+=nChooseK(c.unlockedIndices.length,k);return count});
  const totalForms=comboCounts.reduce((v,x)=>v*x,1);
  $('radCount').value=fa(totalForms);
- $('radHint').textContent=`شرط‌ها بررسی شد: ${fa(totalForms)} حالت نظری؛ آماده‌سازی ساخت فرم‌ها…`;
+ $('radHint').textContent=`شرط‌ها بررسی شد: ${fa(totalForms)} حالت نظری؛ آماده‌سازی ساخت فرم‌ها…`;await yieldToUI();
  const bestMode=$('radStrategy')?.value==='best',wanted=Math.max(1,Math.min(5000,Number($('radBestCount')?.value)||100));let w={},poolSize=0,scenarioCount=0;if(bestMode){try{w=weights()}catch(e){$('radHint').textContent=e.message;return alert(e.message)}}
  if(!bestMode&&totalForms>100000&&!confirm(`تعداد فرم‌های لازم ${fa(totalForms)} است و ممکن است گوشی برای تولید و نمایش آن‌ها زمان زیادی نیاز داشته باشد. ادامه می‌دهی؟`))return;
  const made=[],seen=new Set(),selectedSets=Array(n),conditionIds=new Set(cond.flatMap(c=>c.indices));
@@ -293,24 +293,24 @@ async function generateRadikalCore(){
    const c=cond[ci],correct=selectedSets[ci];
    for(const id of c.unlockedIndices){const primary=c.primary[id];picks[id]=correct.has(id)?[primary]:OUT.filter(v=>v!==primary)}
   }
-  // قیمت را با برنامه‌ریزی پویا تنظیم می‌کنیم تا افزایش تیک از سقف انتخابی عبور نکند.
-  // فقط به بازی‌های آزادِ داخل شرط تیک اضافه می‌شود؛ هیچ انتخاب قبلی حذف نمی‌شود.
+  // انتخاب قیمت با جست‌وجوی بازگشتیِ محدودشده؛ از ساخت Mapهای بزرگ و کپی‌کردن مسیر در هر شاخه جلوگیری می‌کند.
+  // فقط بازی‌های آزاد داخل شرط تغییر می‌کنند و از سقف قیمت عبور نمی‌کنیم.
   const ids=cond.flatMap(c=>c.unlockedIndices),allIds=ag.map(g=>g.index);
-  let states=new Map([[product(picks,allIds),[]]]);
-  const ceiling=radMax>0?radMax:Number.MAX_SAFE_INTEGER;
-  for(const id of ids){
-   const current=(picks[id]||[]).length,nextStates=new Map();
-   for(const [value,path] of states){
-    for(let len=current;len<=3;len++){
-     const next=value*(len/current);
-     if(next<=ceiling&&!nextStates.has(next))nextStates.set(next,[...path,len]);
-    }
+  const basePrice=product(picks,allIds),ceiling=radMax>0?radMax:Number.MAX_SAFE_INTEGER;
+  const startLengths=ids.map(id=>(picks[id]||[]).length);
+  const memo=new Map();
+  function bestPriceAt(pos,value){
+   if(value>ceiling)return null;
+   if(pos===ids.length)return value>=radMin?{price:value,lengths:[]}:null;
+   const key=pos+'|'+value;if(memo.has(key))return memo.get(key);
+   let best=null;const current=startLengths[pos];
+   for(let len=current;len<=3;len++){
+    const result=bestPriceAt(pos+1,value*(len/current));
+    if(result&&(!best||result.price<best.price))best={price:result.price,lengths:[len,...result.lengths]};
    }
-   states=nextStates;
-   if(!states.size)break;
+   memo.set(key,best);return best;
   }
-  let chosenPrice=Infinity,chosenLengths=null;
-  for(const [value,path] of states){if(value>=radMin&&value<chosenPrice){chosenPrice=value;chosenLengths=path}}
+  const solution=bestPriceAt(0,basePrice),chosenLengths=solution?.lengths;
   if(!chosenLengths)throw Error(`برای این حالت از شرط، هیچ قیمت قابل‌ساختی بین ${fa(radMin)} تا ${fa(radMax||'بدون سقف')} تومان پیدا نشد. برای پوشش کامل همه حالت‌ها، بازه قیمت را تغییر بده یا قفل‌های داخل شرط را بررسی کن.`);
   ids.forEach((id,i)=>{const current=picks[id]||[];while(current.length<chosenLengths[i]){const next=OUT.find(v=>!current.includes(v));if(!next)break;current.push(next)}picks[id]=current});
   const finalCost=product(picks,allIds);
@@ -331,7 +331,7 @@ async function generateRadikalCore(){
   buildCount++;
   $('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;
   // فرصت به‌روزرسانی رابط بعد از هر فرم؛ جلوگیری از ثابت ماندن پیشرفت در WebView.
-  if(buildCount%1===0)await new Promise(resolve=>setTimeout(resolve,0));
+  if(buildCount%1===0)await new Promise(resolve=>setTimeout(resolve,1));
  }
  if(!bestMode){await build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
