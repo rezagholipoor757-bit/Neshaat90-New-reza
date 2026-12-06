@@ -242,7 +242,7 @@ function renderRad(){let n=+$('radMode').value||1;$('radConditions').innerHTML=A
 function chooseCombos(items,k){const out=[],cur=[];function walk(pos){if(cur.length===k){out.push([...cur]);return}for(let i=pos;i<=items.length-(k-cur.length);i++){cur.push(items[i]);walk(i+1);cur.pop()}}walk(0);return out}
 function chooseCombosAtLeast(items,min){let out=[];for(let k=min;k<=items.length;k++)out.push(...chooseCombos(items,k));return out}
 function nChooseK(n,k){if(k<0||k>n)return 0;k=Math.min(k,n-k);let v=1;for(let i=1;i<=k;i++)v=v*(n-k+i)/i;return Math.round(v)}
-async function generateRadikal(){
+async function generateRadikalCore(){
  const ag=active(),n=+$('radMode').value;if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');
  const cond=[],used=new Set();
  for(let i=0;i<n;i++){
@@ -256,7 +256,7 @@ async function generateRadikal(){
   const lockedIds=ids.filter(id=>ag.find(g=>g.index===id).locked);const unlockedIds=ids.filter(id=>!lockedIds.includes(id));cond.push({indices:ids,unlockedIndices:unlockedIds,lockedIds,hit,size,primary:Object.fromEntries(ids.map(id=>[id,(ag.find(g=>g.index===id).locked?ag.find(g=>g.index===id).fixedPick:ag.find(g=>g.index===id).allowed[0])]))});
  }
  const combinations=cond.map(c=>chooseCombosAtLeast(c.unlockedIndices,Math.max(0,c.hit-c.lockedIds.length))),totalForms=cond.reduce((v,c,i)=>v*combinations[i].length,1);$('radCount').value=fa(totalForms);
- const bestMode=$('radStrategy')?.value==='best',wanted=Math.max(1,Math.min(5000,Number($('radBestCount')?.value)||100));let w,poolSize=0,scenarioCount=0;try{w=weights()}catch(e){return alert(e.message)}
+ const bestMode=$('radStrategy')?.value==='best',wanted=Math.max(1,Math.min(5000,Number($('radBestCount')?.value)||100));let w={},poolSize=0,scenarioCount=0;if(bestMode){try{w=weights()}catch(e){$('radHint').textContent=e.message;return alert(e.message)}}
  if(!bestMode&&totalForms>100000&&!confirm(`تعداد فرم‌های لازم ${fa(totalForms)} است و ممکن است گوشی برای تولید و نمایش آن‌ها زمان زیادی نیاز داشته باشد. ادامه می‌دهی؟`))return;
  const made=[],seen=new Set(),selectedSets=Array(n),conditionIds=new Set(cond.flatMap(c=>c.indices));
  function makeFromSets(){
@@ -295,8 +295,8 @@ async function generateRadikal(){
   }
   return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})));
  }
- function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}}
- if(!bestMode){build(0)}else{
+ let buildCount=0;async function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);await build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}buildCount++;if(buildCount%40===0){$('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}`;await yieldToUI()}}
+ if(!bestMode){await build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
   const randSubset=(items,k)=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,k)};
   for(let z=0;z<poolSize;z++){if(z>0&&z%10===0)await yieldToUI();for(let ci=0;ci<n;ci++){const c=cond[ci],minCorrect=Math.max(0,c.hit-c.lockedIds.length),k=minCorrect+Math.floor(Math.random()*(c.unlockedIndices.length-minCorrect+1));selectedSets[ci]=new Set(randSubset(c.unlockedIndices,k))}const f=makeFromSets(),key=formKey(f);if(seen.has(key))continue;seen.add(key);const logp=ag.reduce((sum,g)=>{const denom=(g.allowed||OUT).reduce((v,x)=>v+(w[x]||0),0)||100,num=(f.picks[g.index]||[]).reduce((v,x)=>v+(w[x]||0),0);return sum+Math.log(Math.max(.000001,num/denom))},0);f.probScore=Math.exp(logp);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.rankScore=$('bestObjective')?.value==='coverage'?f.simCoverage:$('bestObjective')?.value==='probability'?f.probScore:f.simCoverage*.55+f.probScore*.45;made.push(f)}
@@ -305,6 +305,15 @@ async function generateRadikal(){
  const snapshotKey='s'+uid(),batchKey='r'+uid();formSnapshots[snapshotKey]=snapshot(ag.map(g=>({...g,allowed:[...OUT]})));radikalBatches[batchKey]=cond.map(c=>({...c,indices:[...c.indices],primary:{...c.primary}}));for(const f of made){f.snapshotKey=snapshotKey;delete f.gameSnapshot;f.radikalBatchId=batchKey;delete f.radikal}
  const added=appendGeneratedForms(made);formPage=0;renderForms();save();const priceEach=added.length?added[0].price:0;
  $('radHint').textContent=bestMode?`${fa(added.length)} ترکیب برتر از ${fa(totalForms)} حالت نظری به فرم‌های قبلی افزوده شد؛ ${fa(poolSize)} نامزد و ${fa(scenarioCount)} سناریو بررسی شد. چون تعداد محدود انتخاب شده، پوشش کامل همه حالت‌های شرطی تضمین نمی‌شود. نمونه قیمت: ${fa(priceEach)} تومان.`:`تولید کامل شد: ${fa(added.length)} فرم جدید و یکتا به فرم‌های قبلی افزوده شد. در هر شرط تمام حالت‌های حداقل ${cond.map(c=>`${fa(c.hit)} از ${fa(c.size)}`).join(' و ')} درست پوشش داده شده است. قیمت هر فرم طبق حاصل‌ضرب تعداد تیک‌ها محاسبه می‌شود؛ نمونه قیمت فرم: ${fa(priceEach)} تومان.`;
+}
+async function generateRadikal(){
+ const btn=document.querySelector('button[onclick="generateRadikal()"]');
+ const hint=$('radHint');
+ if(btn){btn.disabled=true;btn.textContent='در حال ساخت رادیکال…'}
+ if(hint)hint.textContent='در حال بررسی شرط‌ها و ساخت فرم‌ها…';
+ try{await generateRadikalCore()}
+ catch(e){console.error('Radikal generation error:',e);const msg=e&&e.message?e.message:String(e);if(hint)hint.textContent='خطا در ساخت رادیکال: '+msg;alert('خطا در ساخت رادیکال: '+msg)}
+ finally{if(btn){btn.disabled=false;btn.textContent='تولید Radikal'}}
 }
 function save(){try{localStorage.setItem('neshaat90_state',JSON.stringify({version:10.9,games,forms,formSnapshots,radikalBatches,oddsData,actualResults}))}catch(e){alert('ذخیره‌سازی مرورگر ناموفق بود؛ پشتیبان بگیر')}}
 function load(){try{let x=JSON.parse(localStorage.getItem('neshaat90_state')||'null');if(!x)return false;if(!Array.isArray(x.games)||x.games.length<13||x.games.length>20)return false;games=x.games.map((g,index)=>normalizeGame(g,index));formSnapshots=x.formSnapshots||{};radikalBatches=x.radikalBatches||{};oddsData=x.oddsData||{};actualResults=x.actualResults||{};forms=Array.isArray(x.forms)?x.forms.map(normalize):[];return true}catch(e){return false}}
