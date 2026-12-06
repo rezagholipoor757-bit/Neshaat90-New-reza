@@ -293,26 +293,28 @@ async function generateRadikalCore(){
    const c=cond[ci],correct=selectedSets[ci];
    for(const id of c.unlockedIndices){const primary=c.primary[id];picks[id]=correct.has(id)?[primary]:OUT.filter(v=>v!==primary)}
   }
-  // حداقل مبلغ قابل تنظیم است؛ تیک اضافه فقط به بازی‌های آزادِ داخل شرط می‌رود.
-  // افزودن تیک هیچ انتخاب قبلی را حذف نمی‌کند؛ پس حداقل hit نتیجه همچنان تضمین می‌شود.
-  // حتی بازی‌های دو‌تیکیِ خارج از زیرمجموعه صحیح می‌توانند سه‌تیکی شوند؛ این کار
-  // باعث می‌شود یک فرم چند حالت شرطی را هم‌زمان پوشش دهد و فرم‌های تکراری کمتر شوند.
-  let cost=product(picks,ag.map(g=>g.index)),addStep=0;
-  while(cost<radMin){
-   const candidates=[];
-   for(const c of cond){
-    for(const id of c.unlockedIndices){
-     const current=picks[id]||[];
-     if(current.length<3){const next=OUT.find(v=>!current.includes(v));if(next)candidates.push({id,v:next});}
+  // قیمت را با برنامه‌ریزی پویا تنظیم می‌کنیم تا افزایش تیک از سقف انتخابی عبور نکند.
+  // فقط به بازی‌های آزادِ داخل شرط تیک اضافه می‌شود؛ هیچ انتخاب قبلی حذف نمی‌شود.
+  const ids=cond.flatMap(c=>c.unlockedIndices),allIds=ag.map(g=>g.index);
+  let states=new Map([[product(picks,allIds),[]]]);
+  const ceiling=radMax>0?radMax:Number.MAX_SAFE_INTEGER;
+  for(const id of ids){
+   const current=(picks[id]||[]).length,nextStates=new Map();
+   for(const [value,path] of states){
+    for(let len=current;len<=3;len++){
+     const next=value*(len/current);
+     if(next<=ceiling&&!nextStates.has(next))nextStates.set(next,[...path,len]);
     }
    }
-   if(!candidates.length)throw Error(`حداقل مبلغ ${fa(radMin)} تومان برای یکی از حالت‌های شرطی قابل دستیابی نیست؛ حداکثر تیک‌های مجاز در بازی‌های آزادِ داخل شرط کافی نیست و این حالت روی ${fa(cost)} تومان می‌ماند. برای حفظ پوشش شرط‌ها، حداقل مبلغ را کمتر کن یا قفل بعضی بازی‌های داخل شرط را باز کن.`);
-   const chosen=candidates[addStep++%candidates.length];
-   picks[chosen.id]=OUT.filter(v=>[...(picks[chosen.id]||[]),chosen.v].includes(v));
-   cost=product(picks,ag.map(g=>g.index));
+   states=nextStates;
+   if(!states.size)break;
   }
-  const finalCost=product(picks,ag.map(g=>g.index));
-  if(radMax>0&&finalCost>radMax)throw Error(`قیمت این حالت ${fa(finalCost)} تومان است و از سقف ${fa(radMax)} تومان بیشتر می‌شود. برای حفظ پوشش کامل، سقف را افزایش بده یا حداقل مبلغ را کاهش بده.`);
+  let chosenPrice=Infinity,chosenLengths=null;
+  for(const [value,path] of states){if(value>=radMin&&value<chosenPrice){chosenPrice=value;chosenLengths=path}}
+  if(!chosenLengths)throw Error(`برای این حالت از شرط، هیچ قیمت قابل‌ساختی بین ${fa(radMin)} تا ${fa(radMax||'بدون سقف')} تومان پیدا نشد. برای پوشش کامل همه حالت‌ها، بازه قیمت را تغییر بده یا قفل‌های داخل شرط را بررسی کن.`);
+  ids.forEach((id,i)=>{const current=picks[id]||[];while(current.length<chosenLengths[i]){const next=OUT.find(v=>!current.includes(v));if(!next)break;current.push(next)}picks[id]=current});
+  const finalCost=product(picks,allIds);
+  if(finalCost<radMin||(radMax>0&&finalCost>radMax))throw Error('کنترل نهایی قیمت فرم ناموفق بود؛ فرم‌ها ذخیره نشدند.');
   return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})));
  }
  let buildCount=0;
@@ -329,7 +331,7 @@ async function generateRadikalCore(){
   buildCount++;
   $('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;
   // فرصت به‌روزرسانی رابط بعد از هر فرم؛ جلوگیری از ثابت ماندن پیشرفت در WebView.
-  await new Promise(resolve=>setTimeout(resolve,8));
+  if(buildCount%1===0)await new Promise(resolve=>setTimeout(resolve,0));
  }
  if(!bestMode){await build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
