@@ -259,24 +259,40 @@ async function generateRadikal(){
  const bestMode=$('radStrategy')?.value==='best',wanted=Math.max(1,Math.min(5000,Number($('radBestCount')?.value)||100));let w,poolSize=0,scenarioCount=0;try{w=weights()}catch(e){return alert(e.message)}
  if(!bestMode&&totalForms>100000&&!confirm(`تعداد فرم‌های لازم ${fa(totalForms)} است و ممکن است گوشی برای تولید و نمایش آن‌ها زمان زیادی نیاز داشته باشد. ادامه می‌دهی؟`))return;
  const made=[],seen=new Set(),selectedSets=Array(n),conditionIds=new Set(cond.flatMap(c=>c.indices));
- let outsideRotation=0;
  function makeFromSets(){
   const picks={};
+  // بازی‌های خارج از شرط باید در تمام فرم‌ها دقیقاً همان تیک‌های انتخاب‌شده را حفظ کنند.
   for(const g of ag){
-   if(g.locked){picks[g.index]=[g.fixedPick];continue}
-   if(!conditionIds.has(g.index)){
-    const allowed=[...g.allowed];
-    if(allowed.length<=1){picks[g.index]=allowed;continue}
-    const tickCount=1+(outsideRotation+g.index)%allowed.length;
-    const start=Math.floor((outsideRotation+g.index)/allowed.length)%allowed.length;
-    picks[g.index]=Array.from({length:tickCount},(_,j)=>allowed[(start+j)%allowed.length]);
-   }else picks[g.index]=[...g.allowed];
+   if(g.locked)picks[g.index]=[g.fixedPick];
+   else if(!conditionIds.has(g.index))picks[g.index]=[...g.allowed];
+   else picks[g.index]=[...g.allowed];
   }
+  // شرط‌ها: فقط ترکیب بازی‌های درست/نادرست طبق حداقل تعیین‌شده تغییر می‌کند.
   for(let ci=0;ci<n;ci++){
    const c=cond[ci],correct=selectedSets[ci];
    for(const id of c.unlockedIndices){const primary=c.primary[id];picks[id]=correct.has(id)?[primary]:OUT.filter(v=>v!==primary)}
   }
-  outsideRotation++;
+  // اگر قیمت کمتر از ۲۰۰۰ تومان باشد، فقط به بازی‌های داخل شرط تیک اضافه می‌شود.
+  // اضافه‌کردن تیک نباید وضعیت درست/نادرستِ بازی نسبت به انتخاب اصلی شرط را عوض کند.
+  let cost=product(picks,ag.map(g=>g.index));
+  while(cost<2000){
+   const candidates=[];
+   for(const c of cond){
+    const correct=selectedSets[cond.indexOf(c)];
+    for(const id of c.unlockedIndices){
+     const primary=c.primary[id],isCorrect=correct.has(id),current=picks[id]||[];
+     for(const v of OUT){
+      if(current.includes(v))continue;
+      if(!isCorrect&&v===primary)continue;
+      candidates.push({id,v});
+     }
+    }
+   }
+   if(!candidates.length)break;
+   const chosen=candidates[Math.floor(Math.random()*candidates.length)];
+   picks[chosen.id]=OUT.filter(v=>[...(picks[chosen.id]||[]),chosen.v].includes(v));
+   cost=product(picks,ag.map(g=>g.index));
+  }
   return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})));
  }
  function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}}
