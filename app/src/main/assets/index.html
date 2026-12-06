@@ -106,46 +106,7 @@ function renderGames(){$('games').innerHTML=games.map((g,i)=>`<div class="game">
 function setGameLock(i,on){const g=games[i];if(on&&!g.allowed.includes(g.fixedPick))g.fixedPick=g.allowed[0];g.locked=!!on;renderGames();save()}
 function toggleAllowed(i,v,on){let a=games[i].allowed.filter(x=>x!==v);if(on)a.push(v);if(!a.length){alert('حداقل یک گزینه لازم است');renderGames();return}games[i].allowed=OUT.filter(x=>a.includes(x));if(games[i].locked&&!games[i].allowed.includes(games[i].fixedPick))games[i].fixedPick=games[i].allowed[0];renderGames();save()}
 function clearGames(){games.forEach(g=>{g.home='';g.away=''});renderGames();save()}
-function clearAllMatches(){
- const old=document.getElementById('clearMatchesDialog');
- if(old)old.remove();
- const overlay=document.createElement('div');
- overlay.id='clearMatchesDialog';
- overlay.style.cssText='position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.62);display:flex;align-items:center;justify-content:center;padding:18px';
- overlay.innerHTML=`<div dir="rtl" style="background:#fff;width:100%;max-width:370px;border-radius:14px;padding:18px;box-shadow:0 8px 35px #0005;font-family:Tahoma,Arial,sans-serif;text-align:right">
- <h3 style="margin:0 0 12px;color:#123d32">حذف همه مسابقات</h3>
- <p style="font-size:14px;line-height:2;color:#333">نام میزبان و مهمان، انتخاب‌های ۱/X/۲، وضعیت فعال بودن، قفل‌ها و اطلاعات تطبیق ضرایب پاک می‌شوند. تعداد ردیف‌ها و فرم‌های ذخیره‌شده باقی می‌مانند.</p>
- <div style="display:flex;gap:8px;justify-content:flex-start;margin-top:18px">
- <button type="button" style="background:#b42318;color:#fff;padding:11px 16px" onclick="confirmClearAllMatches()">بله، همه را پاک کن</button>
- <button type="button" style="background:#e8f0eb;color:#214b36;padding:11px 16px" onclick="document.getElementById('clearMatchesDialog').remove()">انصراف</button>
- </div></div>`;
- document.body.appendChild(overlay);
-}
-function confirmClearAllMatches(){
- const dialog=document.getElementById('clearMatchesDialog');
- if(!dialog)return;
- try{
-  const n=games.length;
-  games=Array.from({length:n},()=>defGame());
-  fetchedOddsByFixture={};
-  fetchedFixtures=[];
-  renderGames();
-  renderOdds();
-  const panel=$('fixtureMatchPanel');if(panel)panel.innerHTML='';
-  const status=$('oddsStatus');if(status)status.textContent='اطلاعات مسابقات پاک شد؛ برای دریافت ضرایب، مسابقات جدید وارد کن.';
-  save();
-  dialog.remove();
-  const note=document.createElement('div');
-  note.textContent='همه اطلاعات مسابقات پاک شد.';
-  note.style.cssText='position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100002;background:#176b45;color:white;padding:12px 18px;border-radius:9px;font:13px Tahoma;max-width:90%;text-align:center';
-  document.body.appendChild(note);
-  setTimeout(()=>note.remove(),2500);
- }catch(e){
-  const msg=document.getElementById('clearMatchesError');
-  if(msg)msg.textContent='خطا در پاک‌کردن: '+String(e&&e.message?e.message:e);
-  else alert('خطا در پاک‌کردن: '+String(e&&e.message?e.message:e));
- }
-}
+function clearAllMatches(){if(!confirm('همه اطلاعات مسابقات پاک شود؟ نام میزبان و مهمان، انتخاب‌های ۱/X/۲، فعال/غیرفعال بودن و تمام قفل‌ها ریست می‌شوند. تعداد مسابقات حفظ می‌شود و فرم‌های ذخیره‌شده حذف نمی‌شوند.'))return;const n=games.length;games=Array.from({length:n},()=>defGame());fetchedOddsByFixture={};fetchedFixtures=[];renderGames();renderOdds();save();const panel=$('fixtureMatchPanel');if(panel)panel.innerHTML='';const status=$('oddsStatus');if(status)status.textContent='اطلاعات مسابقات پاک شد؛ برای دریافت ضرایب، مسابقات جدید وارد کن.';}
 function download(name,data){if(window.Android&&typeof Android.saveTextFile==='function'){Android.saveTextFile(name,data);return}let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function downloadFixtures(){download('neshaat90-fixtures.json',JSON.stringify(games,null,2))}
 function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.9,games,forms,formSnapshots,radikalBatches,oddsData,actualResults},null,2))}
@@ -297,8 +258,27 @@ async function generateRadikal(){
  const combinations=cond.map(c=>chooseCombosAtLeast(c.unlockedIndices,Math.max(0,c.hit-c.lockedIds.length))),totalForms=cond.reduce((v,c,i)=>v*combinations[i].length,1);$('radCount').value=fa(totalForms);
  const bestMode=$('radStrategy')?.value==='best',wanted=Math.max(1,Math.min(5000,Number($('radBestCount')?.value)||100));let w,poolSize=0,scenarioCount=0;try{w=weights()}catch(e){return alert(e.message)}
  if(!bestMode&&totalForms>100000&&!confirm(`تعداد فرم‌های لازم ${fa(totalForms)} است و ممکن است گوشی برای تولید و نمایش آن‌ها زمان زیادی نیاز داشته باشد. ادامه می‌دهی؟`))return;
- const made=[],seen=new Set(),selectedSets=Array(n);
- function makeFromSets(){const picks={};for(const g of ag)picks[g.index]=g.locked?[g.fixedPick]:[...g.allowed];for(let ci=0;ci<n;ci++){const c=cond[ci],correct=selectedSets[ci];for(const id of c.unlockedIndices){const primary=c.primary[id];picks[id]=correct.has(id)?[primary]:OUT.filter(v=>v!==primary)}}return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})))}
+ const made=[],seen=new Set(),selectedSets=Array(n),conditionIds=new Set(cond.flatMap(c=>c.indices));
+ let outsideRotation=0;
+ function makeFromSets(){
+  const picks={};
+  for(const g of ag){
+   if(g.locked){picks[g.index]=[g.fixedPick];continue}
+   if(!conditionIds.has(g.index)){
+    const allowed=[...g.allowed];
+    if(allowed.length<=1){picks[g.index]=allowed;continue}
+    const tickCount=1+(outsideRotation+g.index)%allowed.length;
+    const start=Math.floor((outsideRotation+g.index)/allowed.length)%allowed.length;
+    picks[g.index]=Array.from({length:tickCount},(_,j)=>allowed[(start+j)%allowed.length]);
+   }else picks[g.index]=[...g.allowed];
+  }
+  for(let ci=0;ci<n;ci++){
+   const c=cond[ci],correct=selectedSets[ci];
+   for(const id of c.unlockedIndices){const primary=c.primary[id];picks[id]=correct.has(id)?[primary]:OUT.filter(v=>v!==primary)}
+  }
+  outsideRotation++;
+  return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})));
+ }
  function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}}
  if(!bestMode){build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
