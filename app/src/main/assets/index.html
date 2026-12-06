@@ -274,28 +274,27 @@ async function generateRadikalCore(){
   }
   // اگر قیمت کمتر از ۲۰۰۰ تومان باشد، فقط به بازی‌های داخل شرط تیک اضافه می‌شود.
   // اضافه‌کردن تیک نباید وضعیت درست/نادرستِ بازی نسبت به انتخاب اصلی شرط را عوض کند.
-  let cost=product(picks,ag.map(g=>g.index));
-  while(cost<2000){
+  let cost=product(picks,ag.map(g=>g.index)),addStep=0,guard=0;
+  // افزایش قیمت فقط با اضافه‌کردن تیک به بازی‌های «درست» داخل شرط؛ حلقه سقف قطعی دارد.
+  while(cost<2000&&guard++<30){
    const candidates=[];
-   for(const c of cond){
-    const correct=selectedSets[cond.indexOf(c)];
+   for(let ci=0;ci<cond.length;ci++){
+    const c=cond[ci],correct=selectedSets[ci];
     for(const id of c.unlockedIndices){
-     const primary=c.primary[id],isCorrect=correct.has(id),current=picks[id]||[];
-     for(const v of OUT){
-      if(current.includes(v))continue;
-      if(!isCorrect&&v===primary)continue;
-      candidates.push({id,v});
-     }
+     if(!correct.has(id))continue;
+     const current=picks[id]||[];
+     if(current.length<3){const next=OUT.find(v=>!current.includes(v));if(next)candidates.push({id,v:next});}
     }
    }
    if(!candidates.length)break;
-   const chosen=candidates[Math.floor(Math.random()*candidates.length)];
+   const chosen=candidates[addStep++%candidates.length];
    picks[chosen.id]=OUT.filter(v=>[...(picks[chosen.id]||[]),chosen.v].includes(v));
    cost=product(picks,ag.map(g=>g.index));
   }
+  if(cost<2000)throw Error('با انتخاب‌های قفل‌شده یا تیک‌های فعلی، رساندن مبلغ این فرم به ۲۰۰۰ تومان بدون تغییر شرط ممکن نیست. قفل بعضی بازی‌های داخل شرط را باز کن.');
   return makeForm('Radikal '+n+' شرط',picks,ag.map(g=>({...g,allowed:[...OUT]})));
  }
- let buildCount=0;async function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);await build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}buildCount++;if(buildCount%40===0){$('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}`;await yieldToUI()}}
+ let buildCount=0;async function build(level){if(level<n){for(const subset of combinations[level]){selectedSets[level]=new Set(subset);await build(level+1)}return}const f=makeFromSets(),key=formKey(f);if(!seen.has(key)){seen.add(key);made.push(f)}buildCount++;$('radHint').textContent=`در حال ساخت فرم‌ها: ${fa(buildCount)} از ${fa(totalForms)}؛ فرم یکتا: ${fa(made.length)}`;await yieldToUI()}
  if(!bestMode){await build(0)}else{
   const level=$('searchLevel')?.value||'precise';poolSize=Math.min(12000,Math.max(wanted*25,level==='fast'?500:level==='max'?5000:1500));scenarioCount=level==='fast'?250:level==='max'?1500:700;const scenarios=await simulateScenarios(ag,w,scenarioCount);
   const randSubset=(items,k)=>{const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,k)};
@@ -311,7 +310,7 @@ async function generateRadikal(){
  const hint=$('radHint');
  if(btn){btn.disabled=true;btn.textContent='در حال ساخت رادیکال…'}
  if(hint)hint.textContent='در حال بررسی شرط‌ها و ساخت فرم‌ها…';
- try{await generateRadikalCore()}
+ try{await yieldToUI();await generateRadikalCore()}
  catch(e){console.error('Radikal generation error:',e);const msg=e&&e.message?e.message:String(e);if(hint)hint.textContent='خطا در ساخت رادیکال: '+msg;alert('خطا در ساخت رادیکال: '+msg)}
  finally{if(btn){btn.disabled=false;btn.textContent='تولید Radikal'}}
 }
