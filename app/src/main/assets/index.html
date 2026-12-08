@@ -488,9 +488,10 @@ function compareForms(){
  }
  pairRows.sort((x,y)=>y.similarity-x.similarity||y.common-x.common);
  const pct=n=>Math.round(n*100),coverageRows=[...coverage.values()].sort((x,y)=>x.g.index-y.g.index);
- const options=forms.map((f,i)=>`<option value="${i}">فرم ${fa(i+1)}${f.locked?' (قفل‌شده)':''} — ${fa(price(f))} تومان</option>`).join('');
+ const optionsA=forms.map((f,i)=>`<option value="${i}">فرم ${fa(i+1)}${f.locked?' (قفل‌شده)':''} — ${fa(price(f))} تومان</option>`).join('');
+ const optionsB=forms.map((f,i)=>`<option value="${i}" ${i===1?'selected':''}>فرم ${fa(i+1)}${f.locked?' (قفل‌شده)':''} — ${fa(price(f))} تومان</option>`).join('');
  host.innerHTML=`<div class="grid2"><div class="stat">کل فرم‌ها<b>${fa(forms.length)}</b></div><div class="stat">فرم‌های یکتا<b>${fa(unique)}</b></div><div class="stat">فرم‌های تکراری<b>${fa(duplicateForms)}</b></div><div class="stat">گروه‌های تکراری<b>${fa(duplicateGroups)}</b></div></div>
- <h3>مقایسه مستقیم دو فرم</h3><div class="grid2"><div><label>فرم اول</label><select id="compareFormA">${options}</select></div><div><label>فرم دوم</label><select id="compareFormB">${options.replace('value="0"','value="1"')}</select></div></div>
+ <h3>مقایسه مستقیم دو فرم</h3><div class="grid2"><div><label>فرم اول</label><select id="compareFormA">${optionsA}</select></div><div><label>فرم دوم</label><select id="compareFormB">${optionsB}</select></div></div>
  <button type="button" onclick="compareSelectedForms()">مقایسه این دو فرم</button><div id="selectedFormsComparison" class="notice">دو فرم را انتخاب کن و دکمه مقایسه را بزن.</div>
  <h3>مقایسه ترکیب فرم‌ها</h3><p class="muted">مقایسه تمام جفت‌های دارای مسابقه مشترک انجام شده است. شباهت بر اساس گزینه‌های مشترک هر مسابقه محاسبه می‌شود.</p>
  ${pairRows.length?pairRows.slice(0,12).map(x=>`<div class="game"><b>فرم ${fa(x.i+1)} و فرم ${fa(x.j+1)}</b><div class="row"><span class="tag">شباهت ${fa(pct(x.similarity))}٪</span><span class="tag">${fa(x.same)} مسابقه کاملاً یکسان</span><span class="tag">${fa(x.common)} مسابقه مشترک</span></div></div>`).join(''):'<p class="muted">مسابقه مشترک قابل مقایسه پیدا نشد.</p>'}
