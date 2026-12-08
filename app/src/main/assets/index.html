@@ -468,16 +468,38 @@ function renderAnalytics(){
  $('rotationStats').innerHTML=`<p class="muted">مبنای محاسبه: ${fa(forms.length)} فرم ذخیره‌شده</p><div class="notice"><b>وضعیت فرم‌ها با نتایج ثبت‌شده</b><br>نتایج ثبت‌شده: ${fa(entered.length)} بازی از ${fa(games.length)} | فرم‌های هنوز دارای شانس: ${fa(alive.length)} از ${fa(forms.length)}</div>${rows||'<p class="muted">هنوز فرمی ساخته نشده است.</p>'}`;
 }
 function compareForms(){
- if(forms.length<2){$('formCompare').innerHTML='<p class="notice">برای مقایسه حداقل دو فرم لازم است.</p>';return}
- const limit=Math.min(forms.length,100),rows=[];
- for(let i=0;i<limit;i++)for(let j=i+1;j<limit;j++){
-  const a=forms[i].picks||{},b=forms[j].picks||{};let same=0,diff=0;
-  const ids=[...new Set([...indices(forms[i]),...indices(forms[j])])];
-  ids.forEach(k=>{const x=[...(a[k]||[])].sort().join(''),y=[...(b[k]||[])].sort().join('');if(x===y)same++;else diff++});
-  rows.push({i,j,diff,same,total:ids.length});
+ const host=$('formCompare');
+ if(forms.length<2){host.innerHTML='<p class="notice">برای مقایسه حداقل دو فرم لازم است.</p>';return}
+ const rows=[],signatures=new Map(),coverage=new Map();
+ const fixtureKey=g=>`${Number(g.index)}:${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}`;
+ const snapshotMap=f=>new Map(snapGames(f).map(g=>[Number(g.index),`${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}`]));
+ const exactKey=f=>{const gm=snapGames(f).slice().sort((a,b)=>a.index-b.index);return gm.map(g=>`${fixtureKey(g)}=${OUT.filter(v=>(f.picks?.[g.index]||[]).includes(v)).join('')}`).join('|')};
+ forms.forEach((f,i)=>{
+  const gm=snapGames(f);
+  const k=exactKey(f);if(!signatures.has(k))signatures.set(k,[]);signatures.get(k).push(i);
+  gm.forEach(g=>{
+   const key=fixtureKey(g);if(!coverage.has(key))coverage.set(key,{index:Number(g.index),home:String(g.home||''),away:String(g.away||''),forms:0,ticks:{'1':0,X:0,'2':0},formsWithPick:{'1':0,X:0,'2':0}});
+   const c=coverage.get(key),p=Array.isArray(f.picks?.[g.index])?OUT.filter(v=>f.picks[g.index].includes(v)):[];
+   c.forms++;p.forEach(v=>{c.ticks[v]++;c.formsWithPick[v]++});
+  });
+ });
+ const unique=signatures.size,duplicateForms=forms.length-unique,duplicateGroups=[...signatures.values()].filter(a=>a.length>1).length;
+ for(let i=0;i<forms.length;i++)for(let j=i+1;j<forms.length;j++){
+  const a=forms[i],b=forms[j],am=snapshotMap(a),bm=snapshotMap(b);let overlap=0,score=0,exact=0;
+  for(const [id,fixture] of am){if(!bm.has(id)||bm.get(id)!==fixture)continue;const x=OUT.filter(v=>(a.picks?.[id]||[]).includes(v)),y=OUT.filter(v=>(b.picks?.[id]||[]).includes(v)),u=new Set([...x,...y]),inter=x.filter(v=>y.includes(v)).length;if(u.size)score+=inter/u.size;overlap++;if(x.join('')===y.join(''))exact++}
+  const minComparable=Math.ceil(Math.max(am.size,bm.size)*.8);
+  if(!overlap||overlap<minComparable)continue;
+  rows.push({i,j,similarity:score/overlap,exact,diff:overlap-exact,total:overlap});
  }
- rows.sort((a,b)=>a.diff-b.diff);
- $('formCompare').innerHTML=`<h3>نزدیک‌ترین ترکیب‌ها (بررسی حداکثر ${fa(limit)} فرم اول)</h3>`+rows.slice(0,12).map(x=>`<div class="row" style="justify-content:space-between;border-top:1px solid #eee;padding:7px"><span>فرم ${fa(x.i+1)} و ${fa(x.j+1)}</span><b>${fa(x.diff)} بازی متفاوت از ${fa(x.total)}</b></div>`).join('');
+ rows.sort((a,b)=>b.similarity-a.similarity||b.total-a.total);
+ const pairs=rows.length;
+ const exactPairs=[...signatures.values()].reduce((n,group)=>n+(group.length*(group.length-1))/2,0);
+ const avg=pairs?rows.reduce((n,x)=>n+x.similarity,0)/pairs:0;
+ const pct=n=>Math.round(n*100),coverageRows=[...coverage.values()].sort((a,b)=>a.index-b.index);
+ const totalObs=coverageRows.reduce((n,c)=>n+c.forms,0),totalTicks=OUT.reduce((n,v)=>n+coverageRows.reduce((m,c)=>m+c.ticks[v],0),0);
+ const overall=Object.fromEntries(OUT.map(v=>[v,totalObs?coverageRows.reduce((n,c)=>n+c.formsWithPick[v],0)/totalObs:0]));
+ const coverageHtml=coverageRows.length?`<h3>پوشش انتخاب‌ها در هر مسابقه</h3><p class="muted">درصد هر گزینه یعنی چند درصد فرم‌هایی که آن مسابقه را دارند، آن گزینه را پوشش داده‌اند. در فرم‌های دبل و تریپل، یک فرم در چند گزینه شمرده می‌شود؛ بنابراین جمع درصدها می‌تواند بیشتر از ۱۰۰٪ باشد.</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><thead><tr><th style="padding:8px;border-bottom:1px solid #ddd">مسابقه</th><th style="padding:8px;border-bottom:1px solid #ddd">فرم‌های دارای بازی</th><th style="padding:8px;border-bottom:1px solid #ddd">۱</th><th style="padding:8px;border-bottom:1px solid #ddd">X</th><th style="padding:8px;border-bottom:1px solid #ddd">۲</th></tr></thead><tbody>${coverageRows.map(c=>`<tr><td style="padding:8px;border-bottom:1px solid #eee;text-align:right">${fa(c.index+1)}. ${esc(c.home||'میزبان')} - ${esc(c.away||'مهمان')}</td><td style="padding:8px;border-bottom:1px solid #eee">${fa(c.forms)}</td><td style="padding:8px;border-bottom:1px solid #eee">${fa(pct(c.forms?c.formsWithPick['1']/c.forms:0))}٪</td><td style="padding:8px;border-bottom:1px solid #eee">${fa(pct(c.forms?c.formsWithPick.X/c.forms:0))}٪</td><td style="padding:8px;border-bottom:1px solid #eee">${fa(pct(c.forms?c.formsWithPick['2']/c.forms:0))}٪</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">اطلاعات مسابقه‌ای برای محاسبه پوشش موجود نیست.</p>';
+ host.innerHTML=`<div class="grid2"><div class="stat">کل فرم‌ها<b>${fa(forms.length)}</b></div><div class="stat">فرم‌های یکتا<b>${fa(unique)}</b></div><div class="stat">فرم‌های تکراری<b>${fa(duplicateForms)}</b></div><div class="stat">گروه‌های تکراری<b>${fa(duplicateGroups)}</b></div><div class="stat">میانگین شباهت جفت‌ها<b>${fa(pct(avg))}٪</b></div><div class="stat">جفت‌های کاملاً یکسان<b>${fa(exactPairs)}</b></div></div><p class="muted">مقایسه تمام ${fa(forms.length)} فرم ذخیره‌شده انجام شد. شباهت هر مسابقه بر اساس نسبت گزینه‌های مشترک به مجموع گزینه‌های دو فرم محاسبه شده است؛ فقط جفت‌هایی در میانگین شباهت وارد می‌شوند که دست‌کم ۸۰٪ مسابقاتشان مشترک و نام میزبان و مهمان یکسان باشد. جفت‌های با فهرست متفاوت بازی از میانگین کنار گذاشته می‌شوند.</p>${coverageHtml}<h3>نزدیک‌ترین فرم‌ها</h3>${rows.length?rows.slice(0,12).map(x=>`<div class="game"><b>فرم ${fa(x.i+1)} و فرم ${fa(x.j+1)}</b><div class="row"><span class="tag">شباهت ${fa(pct(x.similarity))}٪</span><span class="tag">${fa(x.exact)} مسابقه با انتخاب کاملاً یکسان</span><span class="tag">${fa(x.total)} مسابقه مشترک</span></div></div>`).join(''):'<p class="muted">فرم‌ها مسابقه مشترک قابل مقایسه ندارند.</p>'}`;
 }
 function saveOddsSettings(){const date=$('oddsDate').value;try{localStorage.setItem('neshaat90_odds_settings',JSON.stringify({date}))}catch(e){}alert('تاریخ ذخیره شد؛ کلید API عمداً ذخیره نمی‌شود.');}
 function apiCall(path,key){return new Promise((resolve,reject)=>{if(!window.Android||!Android.apiGet)return reject(Error('نسخه اندروید این قابلیت را پشتیبانی نمی‌کند؛ APK نسخه ۹.۶ را نصب کن.'));const id='od'+(++apiSeq);apiPending[id]={resolve,reject};Android.apiGet(path,key,id);});}
