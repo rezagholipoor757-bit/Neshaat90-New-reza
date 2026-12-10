@@ -254,7 +254,7 @@ function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.len
 function randomPlans(ag,min,max){
  // هزینهٔ بازه باید با واحد قیمت همان تعداد مسابقه سنجیده شود؛ rawCost فقط حاصل‌ضرب تیک‌هاست.
  // مسابقه قفل‌شده توسعه پیدا نمی‌کند؛ انتخاب‌های چندگانهٔ دستی نیز محدودیت خود را حفظ می‌کنند.
- const unit=priceUnit(ag.length);
+ const unit=ag.length===14?5:ag.length===15?2:ag.length===17?1:ag.length===20?0.05:1;
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
  let states=[{doubles:0,triples:0,rawCost:1,cost:Math.round(unit)}];
  for(const g of free){
