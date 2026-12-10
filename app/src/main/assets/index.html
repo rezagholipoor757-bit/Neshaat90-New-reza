@@ -239,7 +239,7 @@ function recordSelectedRotationCoverage(form,ag,state){
   for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick))entry.coverage[pick]++;
  }
 }
-function smartRecommendation(g){const p=oddsData[g.index]?.prob;if(!p)return '';return OUT.reduce((best,v)=>Number(p[v]||0)>Number(p[best]||0)?v:best,'1')}
+function smartRecommendation(g,index){const p=oddsData[index]?.prob;if(!p)return '';const values={'1':Number(p['1']),'X':Number(p.X),'2':Number(p['2'])};if(!OUT.every(v=>Number.isFinite(values[v])))return '';return OUT.reduce((best,v)=>values[v]>values[best]?v:best,OUT[0])}
 function setPersonalOpinion(i,v,on){
  const pending={};games.forEach((g,j)=>OUT.forEach(k=>{const el=$(`manual_${j}_${k}`);if(el)pending[`manual_${j}_${k}`]=el.value}));
  const g=games[i];if(!g)return;let picks=Array.isArray(g.personalPicks)?g.personalPicks.filter(x=>OUT.includes(x)):[];
@@ -703,7 +703,7 @@ function renderOdds(){
   const o=oddsData[i],odds=o?.odds||{},probability=o?.prob,personal=Array.isArray(g.personalPicks)?g.personalPicks:[];
   const result=probability?`<div class="grid3"><div class="stat">احتمال ۱<b>${fa(probability['1'])}٪</b></div><div class="stat">احتمال X<b>${fa(probability.X)}٪</b></div><div class="stat">احتمال ۲<b>${fa(probability['2'])}٪</b></div></div>`:'<p class="muted">پس از دریافت یا ثبت ضرایب، نظر هوشمند نشاط ۹۰ نمایش داده می‌شود.</p>';
   const source=o?.source==='manual'?'ورود دستی':o?.source==='api-football'?'API-Football':'بدون ضریب';
-  const recommendation=smartRecommendation(g),pickLabel=v=>v==='1'?'برد میزبان (۱)':v==='X'?'مساوی (X)':'برد مهمان (۲)';
+  const recommendation=smartRecommendation(g,i),pickLabel=v=>v==='1'?'برد میزبان (۱)':v==='X'?'مساوی (X)':'برد مهمان (۲)';
   const smartView=probability?`<div class="notice"><b>نظر نشاط ۹۰:</b> پیشنهاد ${pickLabel(recommendation)}؛ این پیشنهاد فقط از احتمال‌های ضرایب محاسبه شده و مستقل از نظر شخصی شماست.</div>`:'';
   const personalView=`<h3>نظر شخصی من</h3><div class="choices">${[['1','برد میزبان'],['X','مساوی'],['2','برد مهمان']].map(([v,t])=>`<label><input type="checkbox" ${personal.includes(v)?'checked':''} onchange="setPersonalOpinion(${i},'${v}',this.checked)"> ${t}</label>`).join('')}</div><small>می‌توانی یک یا چند نتیجه را انتخاب کنی؛ این نظر جداگانه ذخیره می‌شود و در تولید Random با نظر نشاط ۹۰ ترکیب خواهد شد.</small>`;
   return `<div class="game"><b>${fa(i+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</b>${result}<small>وضعیت ضریب: ${source}${o?.updated?' | آخرین بروزرسانی: '+esc(o.updated):''}</small>${smartView}${personalView}<p><button type="button" class="secondary" onclick="openSofaScoreApp()">باز کردن اپلیکیشن SofaScore</button> <a href="https://www.sofascore.com/football" target="_blank" rel="noopener" class="secondary">نسخه وب</a></p><div class="grid3"><div><label>ضریب ۱</label><input id="manual_${i}_1" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 2.10" value="${odds['1']||''}"></div><div><label>ضریب X</label><input id="manual_${i}_X" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 3.20" value="${odds.X||''}"></div><div><label>ضریب ۲</label><input id="manual_${i}_2" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 3.50" value="${odds['2']||''}"></div></div><button class="secondary" onclick="saveManualOdds(${i})">ذخیره ضرایب دستی</button></div>`;
