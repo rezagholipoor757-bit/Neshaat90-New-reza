@@ -751,13 +751,32 @@ function renderFreeFixtures(){
  const host=$('freeFixtureList');if(!host)return;const q=normTeam($('freeSearch').value||'');const rows=freeFixtureRows.filter(x=>!q||normTeam(x.home+' '+x.away).includes(q));
  host.innerHTML=rows.map(x=>`<label class="game" style="display:block"><input type="checkbox" class="free-fixture-check" value="${esc(x._id)}"> <b>${esc(x.home)} - ${esc(x.away)}</b><br><small>${esc(x._league)} | ${esc(x._country)} | ${esc(x.time||'ساعت نامشخص')}</small></label>`).join('')||'<p class="muted">برای این تاریخ مسابقه‌ای در این لیگ پیدا نشد.</p>';
 }
-function addFreeSelectedFixtures(){
+async function addFreeSelectedFixtures(){
  const ids=[...document.querySelectorAll('.free-fixture-check:checked')].map(x=>x.value);if(!ids.length)return alert('ابتدا حداقل یک مسابقه را انتخاب کن.');
- const chosen=ids.map(id=>freeFixtureRows.find(x=>x._id===id)).filter(Boolean);let added=0;
+ const chosen=ids.map(id=>freeFixtureRows.find(x=>x._id===id)).filter(Boolean);let added=0,addedIndices=[];
  for(const f of chosen){let i=games.findIndex(g=>!g.home&&!g.away);if(i<0){if(games.length>=20)break;games.push(defGame());i=games.length-1}
- games[i].home=f.home;games[i].away=f.away;games[i].homeManual=true;games[i].awayManual=true;games[i].country=f._country;games[i].league=f._league;games[i].fixtureDate=f.date;games[i].fixtureTime=f.time||'';games[i].fixtureSource='open-matchday';added++;
+ games[i].home=f.home;games[i].away=f.away;games[i].homeManual=true;games[i].awayManual=true;games[i].country=f._country;games[i].league=f._league;games[i].fixtureDate=f.date;games[i].fixtureTime=f.time||'';games[i].fixtureSource='open-matchday';addedIndices.push(i);added++;
  }
- $('gameCount').value=games.length;renderTeamOptions();renderGames();renderOdds();save();$('freeFixtureStatus').textContent=`${fa(added)} مسابقه به فهرست فرم اضافه شد.`;
+ $('gameCount').value=games.length;renderTeamOptions();renderGames();renderOdds();save();
+ const key=$('footballApiKey')?.value.trim();
+ if(!key){$('freeFixtureStatus').textContent=`${fa(added)} مسابقه اضافه شد. برای دریافت خودکار ضرایب، کلید API-Football را در بخش «ضرایب آنلاین» وارد کن و دوباره مسابقات را اضافه نکن؛ از همان بخش «دریافت ضرایب واقعی» را بزن.`;return;}
+ $('freeFixtureStatus').textContent=`${fa(added)} مسابقه اضافه شد؛ در حال تطبیق نام تیم‌ها با API-Football و دریافت ضرایب…`;
+ try{
+  const date=chosen[0]?.date||$('freeDate')?.value||$('oddsDate')?.value;
+  if(!date)throw Error('تاریخ مسابقه مشخص نیست.');
+  const d=await apiCall('/fixtures?date='+encodeURIComponent(date)+'&timezone=Asia%2FTehran',key);
+  fetchedFixtures=Array.isArray(d.response)?d.response:[];
+  if(!fetchedFixtures.length)throw Error('API-Football برای این تاریخ مسابقه‌ای برنگرداند.');
+  let matched=0,without=0,withOdds=0;
+  for(const i of addedIndices){
+   const g=games[i],fx=findFixture(fetchedFixtures,g.home,g.away);
+   if(!fx){without++;continue;}
+   g.fixtureId=fx.fixture?.id;g.fixtureStatus=fx.fixture?.status?.short||'NS';g.fixtureStatusLong=fx.fixture?.status?.long||'';
+   const ok=await fetchOddsForGame(i,String(g.fixtureId));if(ok){matched++;withOdds++;}else matched++;
+  }
+  save();renderGames();renderOdds();
+  $('freeFixtureStatus').textContent=`تطبیق انجام شد: ${fa(matched)} مسابقه از ${fa(added)}؛ ضریب ۱X۲ برای ${fa(withOdds)} مسابقه دریافت شد؛ ${fa(without)} مسابقه در API-Football پیدا نشد یا نام آن متفاوت بود. برای موارد بدون ضریب، ورود دستی ممکن است.`;
+ }catch(e){$('freeFixtureStatus').textContent=`مسابقات اضافه شدند، اما دریافت خودکار ضرایب ناموفق بود: ${String(e.message||e)}. از بخش «ضرایب آنلاین» وضعیت کلید و اتصال را بررسی کن.`;}
 }
 
 initFreeFixtures();
