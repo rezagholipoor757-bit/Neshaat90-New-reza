@@ -88,8 +88,8 @@ function indices(f){return Array.isArray(f.activeIndices)?f.activeIndices:(f.gam
 function snapGames(f){if(Array.isArray(f.gameSnapshot))return f.gameSnapshot;if(f.snapshotKey&&Array.isArray(formSnapshots[f.snapshotKey]))return formSnapshots[f.snapshotKey];return indices(f).map(i=>({index:i,...(games[i]||defGame())}))}
 function product(p,ids){let n=1;for(const i of ids){const a=p[i];if(!Array.isArray(a)||a.length<1||a.length>3||a.some(x=>!valid(x)))return NaN;n*=a.length}return n}
 function priceUnit(gameCount){if(gameCount===14)return 5;if(gameCount===15)return 2;if(gameCount===17)return 1;if(gameCount===20)return 0.05;return 1}
-function price(f){const ids=indices(f),count=product(f.picks||{},ids);if(!Number.isFinite(count))return NaN;return Math.round(count*priceUnit(ids.length))}
-function makeForm(method,picks,ag,extra={}){const ids=ag.map(g=>g.index),count=product(picks,ids);if(!Number.isFinite(count))throw Error('تیک‌های فرم معتبر نیستند');const cost=Math.round(count*priceUnit(ids.length));return{id:uid(),method,picks,activeIndices:ids,gameSnapshot:snapshot(ag),price:cost,createdAt:new Date().toISOString(),...extra}}
+function price(f){const ids=indices(f),count=product(f.picks||{},ids);if(!Number.isFinite(count))return NaN;return Math.floor(count*priceUnit(ids.length))}
+function makeForm(method,picks,ag,extra={}){const ids=ag.map(g=>g.index),count=product(picks,ids);if(!Number.isFinite(count))throw Error('تیک‌های فرم معتبر نیستند');const cost=Math.floor(count*priceUnit(ids.length));return{id:uid(),method,picks,activeIndices:ids,gameSnapshot:snapshot(ag),price:cost,createdAt:new Date().toISOString(),...extra}}
 function normalize(f){let x={...f,picks:f.picks||{},locked:!!f.locked};if(!Array.isArray(x.gameSnapshot)&&!x.snapshotKey)x.gameSnapshot=(x.activeIndices||[]).map(i=>({index:i,...(games[i]||defGame())}));if(!Array.isArray(x.activeIndices))x.activeIndices=(x.gameSnapshot||[]).map(g=>g.index);x.price=price(x);return x}
 
 const LEAGUE_DATA={
@@ -323,7 +323,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  }
  const form=makeForm('Random',picks,ag);if(price(form)!==plan.cost)return null;form.qualityScore=logProbability;form._rotationPrimary=rotationPrimary;return form;
 }
-function randomMaxPrice(ag){const raw=ag.reduce((n,g)=>{if(g.locked)return n;const len=(g.allowed||[]).length;return n*Math.max(1,len===1?3:len)},1);return Math.round(raw*priceUnit(ag.length))}
+function randomMaxPrice(ag){const raw=ag.reduce((n,g)=>{if(g.locked)return n;const len=(g.allowed||[]).length;return n*Math.max(1,len===1?3:len)},1);return Math.floor(raw*priceUnit(ag.length))}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 async function yieldToUI(){return new Promise(resolve=>setTimeout(resolve,0))}
 async function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++){out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));if((s+1)%40===0)await yieldToUI()}return out}
