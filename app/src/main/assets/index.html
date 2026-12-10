@@ -57,7 +57,7 @@ small,.muted{font-size:11px;color:#68766f;line-height:1.8}.grid2{display:grid;gr
 <p class="muted">موتور رادیکال تمام حالت‌های لازم برای تحقق شرط‌های انتخاب‌شده را می‌سازد. پوشش شرطی به معنی تضمین نتیجه واقعی مسابقات نیست.</p><button onclick="generateRadikal()">تولید Radikal</button><p id="radHint" class="muted"></p></div></section>
 <section id="formsTab"><div class="card"><h2>فرم‌های ساخته‌شده</h2><div class="grid3"><div class="stat">تعداد فرم‌ها<b id="formTotal">۰</b></div><div class="stat">هزینه کل<b id="grandTotal">۰</b></div><div class="stat">فرم معتبر<b id="validTotal">۰</b></div></div><div class="row"><button class="secondary" onclick="exportForms()">خروجی فرم‌ها</button><button class="danger" onclick="deleteAllForms()">حذف همه</button></div><div class="grid2"><div><label>جست‌وجوی شماره فرم یا نام مسابقه</label><input id="formSearch" type="search" placeholder="مثلاً فرم ۱۲ یا رئال" oninput="formPage=0;renderForms()"></div><div><label>نوع فرم</label><select id="formMethodFilter" onchange="formPage=0;renderForms()"><option value="all">همه</option><option value="Random">Random</option><option value="Radikal">Radikal</option><option value="دستی">دستی</option></select></div><div><label>مرتب‌سازی فرم‌ها</label><select id="formSort" onchange="formPage=0;renderForms()"><option value="original">ترتیب ساخت</option><option value="priceAsc">قیمت: کم به زیاد</option><option value="priceDesc">قیمت: زیاد به کم</option><option value="ticksAsc">تعداد تیک: کم به زیاد</option><option value="ticksDesc">تعداد تیک: زیاد به کم</option><option value="qualityDesc">امتیاز ترکیب: بهترین اول</option></select></div></div><div id="duplicateSummary" class="notice" style="margin:10px 0"></div><button class="secondary" id="removeDuplicatesBtn" onclick="removeDuplicateForms()">حذف فرم‌های تکراری</button><div id="formsList"></div></div></section>
 <section id="prices"><div class="card"><h2>قیمت‌گذاری</h2><div class="notice">واحد پایه ۱ تومان و قیمت هر فرم حاصل‌ضرب تعداد تیک‌هاست.</div><div class="grid2"><div class="stat">همه تک‌تیک<b>۱ تومان</b></div><div class="stat">یک دوتیک<b>۲ تومان</b></div><div class="stat">یک سه‌تیک<b>۳ تومان</b></div><div class="stat">سه‌تیک + دوتیک<b>۶ تومان</b></div><div class="stat">دو سه‌تیک<b>۹ تومان</b></div><div class="stat">دو سه‌تیک + دوتیک<b>۱۸ تومان</b></div></div><p class="muted">نمونه‌ها بر اساس ۱۵ مسابقه و تک‌تیک بودن سایر مسابقات هستند.</p></div></section>
-<section id="analytics"><div class="card"><h2>تحلیل نتایج و آمار چرخش بازی‌ها</h2><div class="notice">پس از ثبت نتیجه نهایی همه مسابقات، فرم‌های سالم و تک‌خطا مشخص می‌شوند. آمار چرخش نیز پوشش ۱، X و ۲ را با احتمال ضرایب و نظر شخصی مقایسه می‌کند.</div><div class="row"><button onclick="renderAnalytics()">به‌روزرسانی آمار</button><button class="secondary" type="button" onclick="toggleErrorStats()">📊 آمار خطاها</button></div><div id="rotationStats"></div><div id="formCompare"></div></div></section>
+<section id="analytics"><div class="card"><h2>تحلیل نتایج و آمار چرخش بازی‌ها</h2><div class="notice">پس از ثبت نتیجه نهایی همه مسابقات، فرم‌های سالم و تک‌خطا مشخص می‌شوند. آمار چرخش پوشش ۱، X و ۲ را با احتمال ضرایب و نظر شخصی مقایسه می‌کند؛ اگر گزینه‌ای کم‌پوشش باشد، وزن آن در تولید بعدی خودکار افزایش می‌یابد.</div><div class="row"><button onclick="renderAnalytics()">به‌روزرسانی آمار</button><button class="secondary" type="button" onclick="toggleErrorStats()">📊 آمار خطاها</button></div><div id="rotationStats"></div></div></section>
 <section id="odds"><div class="card"><h2>تحلیل بازار و ضرایب واقعی ۱، X، ۲</h2><div class="notice">دریافت خودکار ضرایب ۱X۲ از API-Football انجام می‌شود. برای بررسی مسابقه در SofaScore، لینک هر مسابقه در کارت آن قرار دارد؛ چون SofaScore API عمومی و پایدار برای واردکردن خودکار ضرایب ارائه نمی‌کند، اگر ضریب آنجا موجود بود می‌توانی آن را دستی ثبت کنی. در هر مسابقه دو نظر مستقل داری: نظر هوشمند نشاط ۹۰ و نظر شخصی خودت؛ در تولید Random این دو با هم ترکیب می‌شوند. کلید API-Football در حافظه برنامه ذخیره نمی‌شود.</div><div class="grid2"><div><label>کلید API-Football</label><input id="footballApiKey" type="password" autocomplete="off" placeholder="کلید API خودت"></div><div><label>تاریخ مسابقات</label><input id="oddsDate" type="date"></div></div><div class="row"><button onclick="fetchAllOdds()">دریافت ضرایب واقعی</button><button class="secondary" onclick="refreshSelectedStatuses()">بررسی وضعیت مسابقات انتخابی</button><button class="secondary" onclick="saveOddsSettings()">ذخیره تنظیمات</button></div><p class="muted">برنامه ابتدا فهرست مسابقات همان روز را می‌گیرد، سپس ضرایب ۱X۲ هر مسابقه را دریافت می‌کند. ممکن است برای بعضی لیگ‌ها یا مسابقات ضریبی موجود نباشد.</p><div id="oddsStatus" class="muted">هنوز داده آنلاینی دریافت نشده است.</div><div id="fixtureMatchPanel"></div><div class="notice">اگر برای مسابقه ضریب آنلاین پیدا نشد، ضرایب ۱، X و ۲ را در کارت همان مسابقه دستی وارد و ذخیره کن. احتمال‌ها به‌صورت نرمال‌شده از روی ضرایب محاسبه می‌شوند.</div><div id="oddsList"></div></div></section>
 </main>
 <script>
@@ -174,13 +174,69 @@ function rotationCountsForGame(index){
  forms.forEach(f=>{if(!String(f.method||'').startsWith('Random'))return;const picks=f.picks?.[index]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
  return {counts,total};
 }
-function weightsForGame(g,fallback){
- const base=baseWeightsForGame(g,fallback),{counts,total}=rotationCountsForGame(g.index);
+function rotationPrimaryCountsForGame(index){
+ const counts={'1':0,X:0,'2':0};let total=0;
+ forms.forEach(f=>{
+  if(!String(f.method||'').startsWith('Random'))return;
+  const picks=f.picks?.[index]||[];
+  if(picks.length!==1)return;
+  counts[picks[0]]++;total++;
+ });
+ return {counts,total};
+}
+function weightsForGame(g,fallback,batchState=null){
+ const base=baseWeightsForGame(g,fallback),prior=rotationPrimaryCountsForGame(g.index),batch=batchState?.[g.index]||{counts:{'1':0,X:0,'2':0},total:0};
+ const counts={};let total=prior.total+batch.total;
+ for(const v of OUT)counts[v]=(prior.counts[v]||0)+(batch.counts?.[v]||0);
  if(!total)return base;
  const adjusted={};let sum=0;
- for(const v of OUT){const expected=Math.max(1,base[v]),observed=counts[v]/total*100;const ratio=Math.max(.65,Math.min(1.65,Math.sqrt(expected/Math.max(5,observed))));adjusted[v]=expected*ratio;sum+=adjusted[v]}
+ for(const v of OUT){
+  if(!g.allowed.includes(v)){adjusted[v]=0;continue;}
+  const expected=Math.max(1,base[v]),observed=counts[v]/total*100;
+  const ratio=Math.max(.55,Math.min(1.8,Math.sqrt(expected/Math.max(3,observed))));
+  adjusted[v]=expected*ratio;sum+=adjusted[v];
+ }
  if(sum>0)for(const v of OUT)adjusted[v]=adjusted[v]/sum*100;
  return adjusted;
+}
+function createRandomBatchRotation(ag,targetCount){
+ const state={};
+ for(const g of ag){
+  if(g.locked)continue;
+  const floor=Math.max(1,Math.min(Math.ceil(targetCount*.03),Math.floor(targetCount/Math.max(1,g.allowed.length))));
+  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},total:0,minimumCoverage:floor};
+ }
+ return state;
+}
+function balancedWeightedPick(pool,w,batchState,index){
+ const entry=batchState?.[index],floor=entry?.minimumCoverage||0;
+ if(entry&&floor>0){
+  const under=pool.filter(v=>(entry.coverage?.[v]||0)<floor);
+  if(under.length){
+   let best=Infinity,choices=[];
+   for(const v of under){const score=(entry.coverage?.[v]||0)/Math.max(1,Number(w[v])||1);if(score<best){best=score;choices=[v]}else if(score===best)choices.push(v)}
+   return choices[Math.floor(Math.random()*choices.length)];
+  }
+ }
+ return weightedPick(pool,w);
+}
+function recordRandomBatchRotation(form,ag,state){
+ const primary=form?._rotationPrimary||{};
+ for(const g of ag){
+  if(g.locked)continue;
+  if(!state[g.index])state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},total:0,minimumCoverage:0};
+  const entry=state[g.index],v=primary[g.index];
+  if(OUT.includes(v)){entry.counts[v]++;entry.total++;}
+  for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick))entry.coverage[pick]++;
+ }
+ delete form._rotationPrimary;
+}
+function recordSelectedRotationCoverage(form,ag,state){
+ for(const g of ag){
+  if(g.locked)continue;
+  const entry=state[g.index];if(!entry)continue;
+  for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick))entry.coverage[pick]++;
+ }
 }
 function smartRecommendation(g){const p=oddsData[g.index]?.prob;if(!p)return '';return OUT.reduce((best,v)=>Number(p[v]||0)>Number(p[best]||0)?v:best,'1')}
 function setPersonalOpinion(i,v,on){
@@ -212,7 +268,7 @@ function randomPlans(ag,min,max){
  }
  return states.filter(st=>st.cost>=min&&st.cost<=max);
 }
-function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null){
+function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
@@ -223,23 +279,25 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null){
  const doublePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=2)&&!chosenTriple.includes(g)));
  if(plan.doubles>doublePool.length)return null;
  const chosenDouble=doublePool.slice(0,plan.doubles);
- const picks={};let logProbability=0;
+ const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
   if(g.locked)selected=[g.fixedPick];
   else{
-   const gameWeights=weightsForGame(g,w);
+   const gameWeights=weightsForGame(g,w,batchState);
    const allowed=[...g.allowed];if(!allowed.length)return null;
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:1;
    const isSmart=!!smartConfig?.enabled;
    if(!isSmart){
-    const base=weightedPick(allowed,gameWeights);
+    const base=balancedWeightedPick(allowed,gameWeights,batchState,g.index);
+    rotationPrimary[g.index]=base;
     if(chosenTriple.includes(g))selected=allowed.length===1?[...OUT]:[...allowed];
-    else if(chosenDouble.includes(g)){const expansionPool=allowed.length===1?OUT.filter(v=>v!==base):allowed.filter(v=>v!==base);if(!expansionPool.length)return null;const second=weightedPick(expansionPool,gameWeights);selected=OUT.filter(v=>v===base||v===second)}
+    else if(chosenDouble.includes(g)){const expansionPool=allowed.length===1?OUT.filter(v=>v!==base):allowed.filter(v=>v!==base);if(!expansionPool.length)return null;const second=balancedWeightedPick(expansionPool,gameWeights,batchState,g.index);selected=OUT.filter(v=>v===base||v===second)}
     else selected=[base];
    }else{
     const base=smartConfig?.baseByIndex?.[g.index]||smartBaseFor(g);
     if(base&&!allowed.includes(base))return null;
+    rotationPrimary[g.index]=base||'';
     const odds=oddsData[g.index]?.odds||{};
     const forced=smartConfig.patternMode==='exact'?OUT.filter(v=>{const odd=Number(odds[v]);return Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold}):[];
     if(forced.some(v=>!allowed.includes(v)))return null;
@@ -249,8 +307,9 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null){
     const effective=gameWeights;
     selected=[...required];
     const pool=choicePool.filter(v=>!selected.includes(v));
-    while(selected.length<targetSize&&pool.length){const v=weightedPick(pool,effective);selected.push(v);pool.splice(pool.indexOf(v),1)}
+    while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,effective,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1)}
     if(selected.length!==targetSize)return null;
+    rotationPrimary[g.index]=selected[0];
     selected=OUT.filter(v=>selected.includes(v));
    }
    if(!Array.isArray(selected)||selected.length<1)return null;
@@ -260,7 +319,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null){
   if(!Array.isArray(selected)||selected.length<1)return null;
   picks[g.index]=OUT.filter(v=>selected.includes(v));
  }
- const form=makeForm('Random',picks,ag);if(price(form)!==plan.cost)return null;form.qualityScore=logProbability;return form;
+ const form=makeForm('Random',picks,ag);if(price(form)!==plan.cost)return null;form.qualityScore=logProbability;form._rotationPrimary=rotationPrimary;return form;
 }
 function randomMaxPrice(ag){return ag.reduce((n,g)=>{if(g.locked)return n;const len=(g.allowed||[]).length;return n*Math.max(1,len===1?3:len)},1)}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
@@ -270,12 +329,12 @@ async function simulateRandomScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(let s=0;s<scenarios.length;s++){const sc=scenarios[s];let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
 function searchProfile(level){return level==='fast'?{pool:300,scenarios:150,label:'سریع'}:level==='max'?{pool:900,scenarios:350,label:'حداکثری'}:{pool:500,scenarios:220,label:'دقیق'}}
 function updateSearchInfo(){const level=$('searchLevel')?.value||'precise',p=searchProfile(level),cores=Math.max(1,Number(navigator.hardwareConcurrency)||2),units=p.pool*p.scenarios* Math.max(13,active().length);const rate=cores>=8?180000:cores>=4?100000:50000;const seconds=Math.max(1,Math.ceil(units/rate));$('searchInfo').textContent=`سطح ${p.label}: حداکثر ${fa(p.pool)} نامزد و ${fa(p.scenarios)} سناریو؛ حدود ${fa(seconds)} تا ${fa(Math.ceil(seconds*1.8))} ثانیه تخمین اولیه روی این دستگاه. توان واقعی گوشی و تعداد مسابقات می‌تواند زمان را تغییر دهد. این اعداد سقف بررسی موتورند، نه تضمین بررسی همه حالت‌های ممکن.`}
-async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount),pool=[],seen=new Set(existingForms.map(formKey));let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
+async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
 const coverageNorm=normalizeMetric(pool.map(f=>f.simCoverage)),probabilityNorm=normalizeMetric(pool.map(f=>f.probabilityLog));
 for(let i=0;i<pool.length;i++){const c=coverageNorm[i],p=probabilityNorm[i];pool[i].coverageScore=c;pool[i].probabilityScore=p;pool[i].rankScore=objective==='coverage'?c:objective==='probability'?p:(c*.55+p*.45)}
-pool.sort((a,b)=>b.rankScore-a.rankScore);const selected=[],ids=ag.map(g=>g.index);let spent=0;if(hint)hint.textContent='مرحله ۳ از ۳: انتخاب فرم‌های نهایی…';
+pool.sort((a,b)=>b.rankScore-a.rankScore);const selected=[],ids=ag.map(g=>g.index),selectedRotation=createRandomBatchRotation(ag,count);let spent=0;if(hint)hint.textContent='مرحله ۳ از ۳: انتخاب فرم‌های نهایی…';
 // امضای هر فرم یک‌بار محاسبه می‌شود و بیشترین شباهت به فرم‌های انتخاب‌شده تدریجی به‌روزرسانی می‌شود.
 const signatures=pool.map(f=>ids.map(id=>OUT.reduce((mask,v,bit)=>mask|((f.picks?.[id]||[]).includes(v)?(1<<bit):0),0)));
 // شباهت انتخاب‌ها با نسبت اشتراک به اجتماع سنجیده می‌شود؛ بنابراین ۱ و ۱X نیز مشابه محسوب می‌شوند.
@@ -304,11 +363,18 @@ for(let round=0;round<count;round++){
  let best=-1,bestScore=-Infinity;
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;
-  const score=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;
+  const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;
+  let need=0,gain=0;
+  for(const g of ag){
+   if(g.locked)continue;const state=selectedRotation[g.index];if(!state)continue;
+   const picked=pool[i].picks?.[g.index]||[];
+   for(const v of g.allowed){if((state.coverage[v]||0)<state.minimumCoverage){need++;if(picked.includes(v))gain++;}}
+  }
+  const score=need&&gain?100+gain+baseScore*.001:baseScore;
   if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
- used[best]=1;const chosen=pool[best];chosen.qualityScore=+(bestScore*100).toFixed(2);selected.push(chosen);spent+=price(chosen);
+ used[best]=1;const chosen=pool[best];chosen.qualityScore=+(bestScore*100).toFixed(2);selected.push(chosen);recordSelectedRotationCoverage(chosen,ag,selectedRotation);spent+=price(chosen);
  const chosenSig=signatures[best];
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;let totalSimilarity=0;const sig=signatures[i];for(let j=0;j<sig.length;j++)totalSimilarity+=maskSimilarity[sig[j]]?.[chosenSig[j]]||0;
@@ -404,15 +470,15 @@ async function generateRandom(){
    const r=await generateBestRandom(ag,targetCount,min,max,w,budget,preserved,smartConfig);
    made=r.made;reason=r.reason;
   }else{
-   const seen=new Set(preserved.map(formKey));let tries=0,spent=0;
+   const seen=new Set(preserved.map(formKey)),batchRotation=createRandomBatchRotation(ag,targetCount);let tries=0,spent=0;
    const maxTries=Math.min(9000,Math.max(600,targetCount*35));
    while(made.length<targetCount&&tries<maxTries){
     tries++;if(tries%25===0)await yieldToUI();
-    const f=makeRandomCandidate(ag,availablePlans,w,tries%availablePlans.length,smartConfig);
+    const f=makeRandomCandidate(ag,availablePlans,w,tries%availablePlans.length,smartConfig,batchRotation);
     if(!f)continue;
     const key=formKey(f),cost=price(f);
-    if(seen.has(key)||(budget>0&&spent+cost>budget))continue;
-    seen.add(key);made.push(f);spent+=cost;
+    if(seen.has(key)||(budget>0&&spent+cost>budget)){delete f._rotationPrimary;continue;}
+    seen.add(key);recordRandomBatchRotation(f,ag,batchRotation);made.push(f);spent+=cost;
    }
    if(made.length<targetCount)reason=`پس از ${fa(tries)} تلاش محدود، ${fa(made.length)} فرم تازه پیدا شد؛ برای جلوگیری از کندشدن گوشی جست‌وجو متوقف شد.`;
   }
@@ -596,65 +662,15 @@ function renderAnalytics(){
  const rows=games.map((g,i)=>{
   const {counts,total}=rotationCountsForGame(i),target=baseWeightsForGame(g,{'1':45,X:30,'2':25});
   const pct=v=>total?Math.round(counts[v]/total*100):0;
-  const flags=OUT.filter(v=>target[v]>=12&&pct(v)<Math.max(5,target[v]*.55));
-  const status=!total?'هنوز فرم Random برای این بازی ثبت نشده است':flags.length?`گردش ضعیف: ${flags.map(v=>v==='1'?'۱':v==='X'?'X':'۲').join('، ')} کمتر از سهم مورد انتظار دیده شده`:'پوشش قابل قبول';
+  const flags=OUT.filter(v=>g.allowed.includes(v)&&pct(v)<Math.max(3,target[v]*.55));
+  const status=!total?'هنوز فرم Random برای این بازی ثبت نشده است':flags.length?`گردش ضعیف: ${flags.map(v=>v==='1'?'۱':v==='X'?'X':'۲').join('، ')}؛ وزن این گزینه‌ها در تولید بعدی افزایش می‌یابد`:'پوشش قابل قبول';
   const resultCount=forms.reduce((n,f)=>n+((f.picks?.[i]||[]).length?1:0),0);
   return `<div class="game"><b>${fa(i+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</b><label>نتیجه نهایی مسابقه</label><select onchange="setActualResult(${i},this.value)"><option value="">هنوز ثبت نشده</option><option value="1" ${actualResults[i]==='1'?'selected':''}>برد میزبان (۱)</option><option value="X" ${actualResults[i]==='X'?'selected':''}>مساوی (X)</option><option value="2" ${actualResults[i]==='2'?'selected':''}>برد مهمان (۲)</option></select><div class="grid3"><div class="stat">پوشش ۱<b>${fa(counts['1'])}</b><small>${fa(pct('1'))}٪ | هدف ${fa(Math.round(target['1']))}٪</small></div><div class="stat">پوشش X<b>${fa(counts.X)}</b><small>${fa(pct('X'))}٪ | هدف ${fa(Math.round(target.X))}٪</small></div><div class="stat">پوشش ۲<b>${fa(counts['2'])}</b><small>${fa(pct('2'))}٪ | هدف ${fa(Math.round(target['2']))}٪</small></div></div><small>فرم‌های Random دارای این بازی: ${fa(total)} | کل فرم‌های دارای بازی: ${fa(resultCount)}</small><p class="${flags.length?'bad':'good'}">${esc(status)}</p></div>`;
  }).join('');
  const completed=report.completed,healthy=report.healthy.length,one=report.one.length;
  const countAt=n=>report.counts[n]||0,three=countAt(3),four=countAt(4),fivePlus=Object.entries(report.counts).reduce((n,[k,v])=>n+(Number(k)>=5?v:0),0);
  const listForms=(items)=>items.length?items.map(i=>`<span class="tag">فرم ${fa(i+1)}</span>`).join(' '):'<small>موردی وجود ندارد.</small>';
- $('rotationStats').innerHTML=`<div class="notice"><b>ارزیابی نتایج</b><br>نتایج ثبت‌شده: ${fa(Object.values(actualResults).filter(valid).length)} مسابقه از ${fa(games.length)} | فرم‌های کامل ارزیابی‌شده: ${fa(completed)} از ${fa(forms.length)} | منتظر نتیجه: ${fa(report.pending.length)} فرم</div><div class="grid2"><div class="stat">فرم سالم<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div></div><h3>فرم‌های سالم</h3>${listForms(report.healthy)}<h3>فرم‌های تک‌خطا</h3>${listForms(report.one)}<details class="condition" id="errorStatsDetails"><summary><b>📊 آمار تجمیعی خطاها</b></summary><div class="grid3"><div class="stat">۳ خطا<b>${fa(three)}</b></div><div class="stat">۴ خطا<b>${fa(four)}</b></div><div class="stat">۵ خطا به بالا<b>${fa(fivePlus)}</b></div></div><p class="notice">بیشترین خطا در یک فرم: <b>${fa(report.max)}</b> | فرم‌های کامل دارای ۲ خطا: ${fa(countAt(2))}</p><small>فرم‌های چندخطا به‌صورت تکی نمایش داده نمی‌شوند؛ فقط آمار کلی آن‌ها محاسبه می‌شود.</small></details><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
-}
-function compareForms(){
- const host=$('formCompare');
- if(!host)return;
- if(forms.length<2){host.innerHTML='<p class="notice">برای مقایسه حداقل دو فرم لازم است.</p>';return}
- const signatures=new Map(),coverage=new Map(),pairRows=[];
- const fixtureKey=g=>`${Number(g.index)}:${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}`;
- const pickKey=(f,id)=>OUT.filter(v=>Array.isArray(f.picks?.[id])&&f.picks[id].includes(v)).join('');
- forms.forEach((f,i)=>{
-  const gm=snapGames(f),sig=gm.slice().sort((x,y)=>x.index-y.index).map(g=>fixtureKey(g)+'='+pickKey(f,g.index)).join('|');
-  if(!signatures.has(sig))signatures.set(sig,[]);signatures.get(sig).push(i);
-  gm.forEach(g=>{const key=fixtureKey(g);if(!coverage.has(key))coverage.set(key,{g,forms:0,picks:{'1':0,X:0,'2':0}});const c=coverage.get(key);c.forms++;OUT.forEach(v=>{if((f.picks?.[g.index]||[]).includes(v))c.picks[v]++})});
- });
- const unique=signatures.size,duplicateForms=forms.length-unique,duplicateGroups=[...signatures.values()].filter(x=>x.length>1).length;
- for(let i=0;i<forms.length;i++)for(let j=i+1;j<forms.length;j++){
-  const am=new Map(snapGames(forms[i]).map(g=>[g.index,g])),bm=new Map(snapGames(forms[j]).map(g=>[g.index,g]));
-  let common=0,same=0,score=0;
-  for(const [id,g] of am){const h=bm.get(id);if(!h||fixtureKey(g)!==fixtureKey(h))continue;common++;const x=pickKey(forms[i],id),y=pickKey(forms[j],id);if(x===y)same++;const xs=[...x],ys=[...y],union=new Set([...xs,...ys]);score+=union.size?[...xs].filter(v=>ys.includes(v)).length/union.size:1}
-  if(common)pairRows.push({i,j,common,same,similarity:score/common});
- }
- pairRows.sort((x,y)=>y.similarity-x.similarity||y.common-x.common);
- const pct=n=>Math.round(n*100),coverageRows=[...coverage.values()].sort((x,y)=>x.g.index-y.g.index);
- const optionsA=forms.map((f,i)=>`<option value="${i}">فرم ${fa(i+1)}${f.locked?' (قفل‌شده)':''} — ${fa(price(f))} تومان</option>`).join('');
- const optionsB=forms.map((f,i)=>`<option value="${i}" ${i===1?'selected':''}>فرم ${fa(i+1)}${f.locked?' (قفل‌شده)':''} — ${fa(price(f))} تومان</option>`).join('');
- host.innerHTML=`<div class="grid2"><div class="stat">کل فرم‌ها<b>${fa(forms.length)}</b></div><div class="stat">فرم‌های یکتا<b>${fa(unique)}</b></div><div class="stat">فرم‌های تکراری<b>${fa(duplicateForms)}</b></div><div class="stat">گروه‌های تکراری<b>${fa(duplicateGroups)}</b></div></div>
- <h3>مقایسه مستقیم دو فرم</h3><div class="grid2"><div><label>فرم اول</label><select id="compareFormA">${optionsA}</select></div><div><label>فرم دوم</label><select id="compareFormB">${optionsB}</select></div></div>
- <button type="button" onclick="compareSelectedForms()">مقایسه این دو فرم</button><div id="selectedFormsComparison" class="notice">دو فرم را انتخاب کن و دکمه مقایسه را بزن.</div>
- <h3>مقایسه ترکیب فرم‌ها</h3><p class="muted">مقایسه تمام جفت‌های دارای مسابقه مشترک انجام شده است. شباهت بر اساس گزینه‌های مشترک هر مسابقه محاسبه می‌شود.</p>
- ${pairRows.length?pairRows.slice(0,12).map(x=>`<div class="game"><b>فرم ${fa(x.i+1)} و فرم ${fa(x.j+1)}</b><div class="row"><span class="tag">شباهت ${fa(pct(x.similarity))}٪</span><span class="tag">${fa(x.same)} مسابقه کاملاً یکسان</span><span class="tag">${fa(x.common)} مسابقه مشترک</span></div></div>`).join(''):'<p class="muted">مسابقه مشترک قابل مقایسه پیدا نشد.</p>'}
- <h3>پوشش انتخاب‌ها در هر مسابقه</h3><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px;text-align:center"><thead><tr><th>مسابقه</th><th>فرم‌ها</th><th>۱</th><th>X</th><th>۲</th></tr></thead><tbody>${coverageRows.map(c=>`<tr><td>${fa(c.g.index+1)}. ${esc(c.g.home||'میزبان')} - ${esc(c.g.away||'مهمان')}</td><td>${fa(c.forms)}</td><td>${fa(pct(c.picks['1']/c.forms))}٪</td><td>${fa(pct(c.picks.X/c.forms))}٪</td><td>${fa(pct(c.picks['2']/c.forms))}٪</td></tr>`).join('')}</tbody></table></div>`;
- compareSelectedForms();
-}
-function compareSelectedForms(){
- const out=$('selectedFormsComparison');if(!out)return;
- const ai=Number($('compareFormA')?.value),bi=Number($('compareFormB')?.value);
- if(!Number.isInteger(ai)||!Number.isInteger(bi)||!forms[ai]||!forms[bi]){out.innerHTML='شماره فرم‌ها معتبر نیست.';return}
- if(ai===bi){out.innerHTML='<p class="notice">برای مقایسه، دو فرم متفاوت انتخاب کن.</p>';return}
- const a=forms[ai],b=forms[bi],bm=new Map(snapGames(b).map(g=>[g.index,g]));
- let common=0,same=0,onlyA=0,onlyB=0;
- const rows=[];
- snapGames(a).forEach(g=>{
-  const h=bm.get(g.index);
-  if(!h||String(g.home||'')!==String(h.home||'')||String(g.away||'')!==String(h.away||'')){onlyA++;rows.push({g,x:(a.picks?.[g.index]||[]),y:null});return}
-  common++;const x=OUT.filter(v=>(a.picks?.[g.index]||[]).includes(v)),y=OUT.filter(v=>(b.picks?.[g.index]||[]).includes(v));
-  if(x.join('')===y.join(''))same++;else rows.push({g,x,y});
- });
- const amap=new Map(snapGames(a).map(g=>[g.index,g]));snapGames(b).forEach(g=>{const h=amap.get(g.index);if(!h||String(g.home||'')!==String(h.home||'')||String(g.away||'')!==String(h.away||''))onlyB++});
- const pct=common?Math.round(same/common*100):0;
- out.innerHTML=`<p><b>فرم ${fa(ai+1)} در برابر فرم ${fa(bi+1)}</b></p><div class="grid2"><div class="stat">مسابقات مشترک<b>${fa(common)}</b></div><div class="stat">انتخاب کاملاً یکسان<b>${fa(same)}</b></div><div class="stat">شباهت دقیق<b>${fa(pct)}٪</b></div><div class="stat">اختلاف فهرست بازی<b>${fa(onlyA+onlyB)}</b></div></div>
- <h4>مسابقات دارای تفاوت</h4>${rows.length?rows.map(r=>`<div class="game"><b>${fa(r.g.index+1)}. ${esc(r.g.home||'میزبان')} - ${esc(r.g.away||'مهمان')}</b><div class="row"><span class="tag">فرم اول: ${r.x.length?r.x.join('، '):'—'}</span><span class="tag">فرم دوم: ${r.y?r.y.join('، '):'این مسابقه را ندارد'}</span></div></div>`).join(''):'<p class="notice">ترکیب انتخاب‌های این دو فرم کاملاً یکسان است.</p>'}`;
+ $('rotationStats').innerHTML=`<div class="notice"><b>ارزیابی نتایج</b><br>نتایج ثبت‌شده: ${fa(Object.values(actualResults).filter(valid).length)} مسابقه از ${fa(games.length)} | فرم‌های کامل ارزیابی‌شده: ${fa(completed)} از ${fa(forms.length)} | منتظر نتیجه: ${fa(report.pending.length)} فرم</div><div class="grid2"><div class="stat">فرم سالم<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div></div><h3>فرم‌های سالم</h3>${listForms(report.healthy)}<h3>فرم‌های تک‌خطا</h3>${listForms(report.one)}<details class="condition" id="errorStatsDetails"><summary><b>📊 آمار تجمیعی خطاها</b></summary><div class="grid3"><div class="stat">۳ خطا<b>${fa(three)}</b></div><div class="stat">۴ خطا<b>${fa(four)}</b></div><div class="stat">۵ خطا به بالا<b>${fa(fivePlus)}</b></div></div><p class="notice">بیشترین خطا در یک فرم: <b>${fa(report.max)}</b> | فرم‌های کامل دارای ۲ خطا: ${fa(countAt(2))}</p><small>فرم‌های دارای دو خطا یا بیشتر در فهرست نمایش داده نمی‌شوند.</small></details><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
 }
 function saveOddsSettings(){const date=$('oddsDate').value;try{localStorage.setItem('neshaat90_odds_settings',JSON.stringify({date}))}catch(e){}alert('تاریخ ذخیره شد؛ کلید API عمداً ذخیره نمی‌شود.');}
 function apiCall(path,key){return new Promise((resolve,reject)=>{if(!window.Android||!Android.apiGet)return reject(Error('نسخه اندروید این قابلیت را پشتیبانی نمی‌کند؛ APK نسخه ۹.۶ را نصب کن.'));const id='od'+(++apiSeq);apiPending[id]={resolve,reject};Android.apiGet(path,key,id);});}
