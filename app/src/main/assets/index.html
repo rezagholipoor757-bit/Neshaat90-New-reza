@@ -332,6 +332,7 @@ function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.len
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
 function randomPlans(ag,min,max,smartConfig=null){
+ const OUT=['1','X','2']; // مستقل از متغیرهای سراسری برای اجرای تست
  // وابستگی‌ها داخل تابع تعریف شده‌اند تا تست مستقل موتور نیز همین منطق را اجرا کند.
  const getRequired=g=>{
   const required=Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[];
@@ -366,6 +367,7 @@ function randomPlans(ag,min,max,smartConfig=null){
  return states.filter(st=>st.cost>=min&&st.cost<=max&&st.doubles>=minDoubles&&st.triples>=minTriples);
 }
 function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
+ const OUT=['1','X','2']; // مستقل از متغیرهای سراسری برای اجرای تست
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const getRequired=g=>{
   const required=Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[];
