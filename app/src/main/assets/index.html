@@ -58,7 +58,7 @@ small,.muted{font-size:11px;color:#68766f;line-height:1.8}.grid2{display:grid;gr
 <section id="formsTab"><div class="card"><h2>فرم‌های ساخته‌شده</h2><div class="grid3"><div class="stat">تعداد فرم‌ها<b id="formTotal">۰</b></div><div class="stat">هزینه کل<b id="grandTotal">۰</b></div><div class="stat">فرم معتبر<b id="validTotal">۰</b></div></div><div class="row"><button class="secondary" onclick="exportForms()">خروجی فرم‌ها</button><button class="danger" onclick="deleteAllForms()">حذف همه</button></div><div class="grid2"><div><label>جست‌وجوی شماره فرم یا نام مسابقه</label><input id="formSearch" type="search" placeholder="مثلاً فرم ۱۲ یا رئال" oninput="formPage=0;renderForms()"></div><div><label>نوع فرم</label><select id="formMethodFilter" onchange="formPage=0;renderForms()"><option value="all">همه</option><option value="Random">Random</option><option value="Radikal">Radikal</option><option value="دستی">دستی</option></select></div><div><label>مرتب‌سازی فرم‌ها</label><select id="formSort" onchange="formPage=0;renderForms()"><option value="original">ترتیب ساخت</option><option value="priceAsc">قیمت: کم به زیاد</option><option value="priceDesc">قیمت: زیاد به کم</option><option value="ticksAsc">تعداد تیک: کم به زیاد</option><option value="ticksDesc">تعداد تیک: زیاد به کم</option><option value="qualityDesc">امتیاز ترکیب: بهترین اول</option></select></div></div><div id="duplicateSummary" class="notice" style="margin:10px 0"></div><button class="secondary" id="removeDuplicatesBtn" onclick="removeDuplicateForms()">حذف فرم‌های تکراری</button><div id="formsList"></div><hr><h2>فرم‌های بایگانی‌شده <span class="tag" id="archivedTotal">۰</span></h2><p class="muted">فرم‌های این بخش از فهرست فعال خارج شده‌اند و با بازگردانی دوباره به فرم‌های من برمی‌گردند.</p><button class="secondary" id="restoreAllArchivedBtn" onclick="restoreAllArchivedForms()">بازگرداندن همه فرم‌های بایگانی‌شده</button><div id="archivedFormsList"></div></div></section>
 <section id="prices"><div class="card"><h2>قیمت‌گذاری</h2><div class="notice">قیمت هر فرم از حاصل‌ضرب تعداد تیک‌ها در نرخ مخصوص تعداد مسابقه محاسبه می‌شود: ۱۴ مسابقه ۵ تومان، ۱۵ مسابقه ۲ تومان، ۱۷ مسابقه ۱ تومان و ۲۰ مسابقه ۰٫۰۵ تومان برای هر واحد حاصل‌ضرب.</div><div class="grid2"><div class="stat">همه تک‌تیک<b>۱ تومان</b></div><div class="stat">یک دوتیک<b>۲ تومان</b></div><div class="stat">یک سه‌تیک<b>۳ تومان</b></div><div class="stat">سه‌تیک + دوتیک<b>۶ تومان</b></div><div class="stat">دو سه‌تیک<b>۹ تومان</b></div><div class="stat">دو سه‌تیک + دوتیک<b>۱۸ تومان</b></div></div><p class="muted">نمونه‌ها بر اساس ۱۵ مسابقه و تک‌تیک بودن سایر مسابقات هستند.</p></div></section>
 <section id="analytics"><div class="card"><h2>تحلیل نتایج و آمار چرخش بازی‌ها</h2><div class="notice">پس از ثبت نتیجه نهایی همه مسابقات، فرم‌های سالم و تک‌خطا مشخص می‌شوند. آمار چرخش پوشش ۱، X و ۲ را با احتمال ضرایب و نظر شخصی مقایسه می‌کند؛ اگر گزینه‌ای کم‌پوشش باشد، وزن آن در تولید بعدی خودکار افزایش می‌یابد.</div><div class="condition"><b>ثبت خودکار نتایج نهایی روز قبل</b><div class="grid2"><div><label>تاریخ مسابقات</label><input id="resultsDate" type="date"></div><div class="row" style="align-items:end"><button type="button" onclick="syncFinishedResults(true)">دریافت و ثبت نتایج نهایی</button></div></div><p id="resultsSyncStatus" class="muted">برای ثبت خودکار، کلید API-Football باید در بخش ضرایب آنلاین وارد شده باشد. برنامه هنگام بازشدن نیز در صورت ذخیره امنِ انتخابی کلید، روز قبل را بررسی می‌کند.</p></div><div class="row"><button onclick="renderAnalytics()">به‌روزرسانی آمار</button><button class="secondary" type="button" onclick="toggleErrorStats()">📊 آمار خطاها</button></div><div id="rotationStats"></div></div></section>
-<section id="odds"><div class="card"><h2>تحلیل بازار و ضرایب واقعی ۱، X، ۲</h2><div class="notice">دریافت خودکار ضرایب ۱X۲ از API-Football انجام می‌شود. برای بررسی مسابقه در SofaScore، لینک هر مسابقه در کارت آن قرار دارد؛ چون SofaScore API عمومی و پایدار برای واردکردن خودکار ضرایب ارائه نمی‌کند، اگر ضریب آنجا موجود بود می‌توانی آن را دستی ثبت کنی. در هر مسابقه دو نظر مستقل داری: نظر هوشمند نشاط ۹۰ و نظر شخصی خودت؛ در تولید Random این دو با هم ترکیب می‌شوند. کلید API-Football به‌صورت پیش‌فرض ذخیره نمی‌شود؛ فقط با فعال‌کردن گزینه ذخیره روی همین گوشی برای دریافت خودکار روز بعد نگهداری می‌شود.</div><div class="grid2"><div><label>کلید API-Football</label><input id="footballApiKey" type="password" autocomplete="off" placeholder="کلید API خودت"><label><input id="rememberFootballApiKey" type="checkbox"> ذخیره کلید روی همین گوشی برای دریافت خودکار نتایج روز بعد</label><small>کلید فقط در حافظه محلی همین گوشی ذخیره می‌شود؛ روی دستگاه مشترک این گزینه را فعال نکن.</small></div><div><label>تاریخ مسابقات</label><input id="oddsDate" type="date"></div></div><div class="row"><button onclick="fetchAllOdds()">دریافت ضرایب واقعی</button><button class="secondary" onclick="refreshSelectedStatuses()">بررسی وضعیت مسابقات انتخابی</button><button class="secondary" onclick="saveOddsSettings()">ذخیره تنظیمات</button></div><p class="muted">برنامه ابتدا فهرست مسابقات همان روز را می‌گیرد، سپس ضرایب ۱X۲ هر مسابقه را دریافت می‌کند. ممکن است برای بعضی لیگ‌ها یا مسابقات ضریبی موجود نباشد.</p><div id="oddsStatus" class="muted">هنوز داده آنلاینی دریافت نشده است.</div><div id="fixtureMatchPanel"></div><div class="notice">اگر برای مسابقه ضریب آنلاین پیدا نشد، ضرایب ۱، X و ۲ را در کارت همان مسابقه دستی وارد و ذخیره کن. احتمال‌ها به‌صورت نرمال‌شده از روی ضرایب محاسبه می‌شوند.</div><div id="oddsList"></div></div></section>
+<section id="odds"><div class="card"><h2>تحلیل بازار و ضرایب واقعی ۱، X، ۲</h2><div class="notice">دریافت خودکار ضرایب ۱X۲ از API-Football انجام می‌شود. برای بررسی مسابقه در SofaScore، لینک هر مسابقه در کارت آن قرار دارد؛ چون SofaScore API عمومی و پایدار برای واردکردن خودکار ضرایب ارائه نمی‌کند، اگر ضریب آنجا موجود بود می‌توانی آن را دستی ثبت کنی. در هر مسابقه دو نظر مستقل داری: نظر هوشمند نشاط ۹۰ و نظر شخصی خودت؛ در تولید Random، در صورت وجود هر دو، وزن نظر برنامه ۶۰٪ و نظر شخصی ۴۰٪ است؛ گزینه‌های نظر شخصی در همه فرم‌ها حفظ می‌شوند. کلید API-Football به‌صورت پیش‌فرض ذخیره نمی‌شود؛ فقط با فعال‌کردن گزینه ذخیره روی همین گوشی برای دریافت خودکار روز بعد نگهداری می‌شود.</div><div class="grid2"><div><label>کلید API-Football</label><input id="footballApiKey" type="password" autocomplete="off" placeholder="کلید API خودت"><label><input id="rememberFootballApiKey" type="checkbox"> ذخیره کلید روی همین گوشی برای دریافت خودکار نتایج روز بعد</label><small>کلید فقط در حافظه محلی همین گوشی ذخیره می‌شود؛ روی دستگاه مشترک این گزینه را فعال نکن.</small></div><div><label>تاریخ مسابقات</label><input id="oddsDate" type="date"></div></div><div class="row"><button onclick="fetchAllOdds()">دریافت ضرایب واقعی</button><button class="secondary" onclick="refreshSelectedStatuses()">بررسی وضعیت مسابقات انتخابی</button><button class="secondary" onclick="saveOddsSettings()">ذخیره تنظیمات</button></div><p class="muted">برنامه ابتدا فهرست مسابقات همان روز را می‌گیرد، سپس ضرایب ۱X۲ هر مسابقه را دریافت می‌کند. ممکن است برای بعضی لیگ‌ها یا مسابقات ضریبی موجود نباشد.</p><div id="oddsStatus" class="muted">هنوز داده آنلاینی دریافت نشده است.</div><div id="fixtureMatchPanel"></div><div class="notice">اگر برای مسابقه ضریب آنلاین پیدا نشد، ضرایب ۱، X و ۲ را در کارت همان مسابقه دستی وارد و ذخیره کن. احتمال‌ها به‌صورت نرمال‌شده از روی ضرایب محاسبه می‌شوند.</div><div id="oddsList"></div></div></section>
 </main>
 <script>
 'use strict';
@@ -159,15 +159,29 @@ function downloadFixtures(){download('neshaat90-fixtures.json',JSON.stringify(ga
 function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.9,games,forms,formSnapshots,radikalBatches,oddsData,actualResults,smartGroups},null,2))}
 function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,forms,archivedForms,formSnapshots,radikalBatches},null,2))}
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
+function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
+function requiredPicksForRandom(g,smartConfig=null){
+ const required=[...personalPicksForGame(g)];
+ if(smartConfig?.enabled){
+  const base=smartConfig.baseByIndex?.[g.index]||smartBaseFor(g);
+  if(OUT.includes(base))required.push(base);
+  if(smartConfig.patternMode==='exact'){
+   const odds=oddsData[g.index]?.odds||{};
+   OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold)required.push(v)});
+  }
+ }
+ return OUT.filter(v=>required.includes(v));
+}
 function baseWeightsForGame(g,fallback){
- const p=oddsData[g.index]?.prob;let market={...fallback};
+ const p=oddsData[g.index]?.prob;let market={...fallback},hasMarket=false;
  if(p&&OUT.every(v=>Number.isFinite(Number(p[v==='X'?'X':v]))&&Number(p[v==='X'?'X':v])>=0)){
   const raw={'1':Number(p['1']),'X':Number(p.X),'2':Number(p['2'])},sum=raw['1']+raw.X+raw['2'];
-  if(sum>0)for(const v of OUT)market[v]=raw[v]/sum*100;
+  if(sum>0){for(const v of OUT)market[v]=raw[v]/sum*100;hasMarket=true;}
  }
- const personal=Array.isArray(g.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[];
+ const personal=personalPicksForGame(g);
  if(!personal.length)return market;
- const combined={};for(const v of OUT)combined[v]=market[v]*.65+(personal.includes(v)?35/personal.length:0);
+ if(!hasMarket){const onlyPersonal={};for(const v of OUT)onlyPersonal[v]=personal.includes(v)?100/personal.length:0;return onlyPersonal;}
+ const combined={};for(const v of OUT)combined[v]=market[v]*.60+(personal.includes(v)?40/personal.length:0);
  return combined;
 }
 function rotationCountsForGame(index){
@@ -317,15 +331,17 @@ function choose(pool,w,c,total){let best=-Infinity,arr=[];pool.forEach(v=>{let s
 function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.length&&out.length<k){let v=choose(pool,w,c,state.total);out.push(v);c[v]=(c[v]||0)+1;state.total++;pool=pool.filter(x=>x!==v)}return OUT.filter(x=>out.includes(x))}
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
-function randomPlans(ag,min,max){
- // هزینهٔ بازه باید با واحد قیمت همان تعداد مسابقه سنجیده شود؛ rawCost فقط حاصل‌ضرب تیک‌هاست.
- // مسابقه قفل‌شده توسعه پیدا نمی‌کند؛ انتخاب‌های چندگانهٔ دستی نیز محدودیت خود را حفظ می‌کنند.
+function randomPlans(ag,min,max,smartConfig=null){
+ // قیمت از حاصل‌ضرب تیک‌ها محاسبه می‌شود؛ قفل‌ها توسعه پیدا نمی‌کنند.
  const unit=ag.length===14?5:ag.length===15?2:ag.length===17?1:ag.length===20?0.05:1;
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
+ const required=free.map(g=>requiredPicksForRandom(g,smartConfig));
+ const minDoubles=required.filter((r,i)=>r.length===2).length;
+ const minTriples=required.filter((r,i)=>r.length===3).length;
  let states=[{doubles:0,triples:0,rawCost:1,cost:Math.round(unit)}];
  for(const g of free){
-  const canDouble=g.allowed.length===1||g.allowed.length>=2;
-  const canTriple=g.allowed.length===1||g.allowed.length>=3;
+  const capacity=g.allowed.length===1?3:g.allowed.length;
+  const canDouble=capacity>=2,canTriple=capacity>=3;
   const next=states.slice();
   for(const st of states){
    if(canDouble){const raw=st.rawCost*2,dc=Math.round(raw*unit);if(Number.isSafeInteger(raw)&&dc<=max)next.push({doubles:st.doubles+1,triples:st.triples,rawCost:raw,cost:dc});}
@@ -334,19 +350,23 @@ function randomPlans(ag,min,max){
   const seen=new Set();
   states=next.filter(st=>{if(st.cost>max)return false;const k=st.doubles+'|'+st.triples;if(seen.has(k))return false;seen.add(k);return true;});
  }
- return states.filter(st=>st.cost>=min&&st.cost<=max);
+ return states.filter(st=>st.cost>=min&&st.cost<=max&&st.doubles>=minDoubles&&st.triples>=minTriples);
 }
 function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
  const free=ag.filter(g=>!g.locked);
- const triplePool=shuffle(free.filter(g=>g.allowed.length===1||g.allowed.length>=3));
- if(plan.triples>triplePool.length)return null;
- const chosenTriple=triplePool.slice(0,plan.triples);
- const doublePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=2)&&!chosenTriple.includes(g)));
- if(plan.doubles>doublePool.length)return null;
- const chosenDouble=doublePool.slice(0,plan.doubles);
+ const requiredByIndex=new Map(free.map(g=>[g.index,requiredPicksForRandom(g,smartConfig)]));
+ const requiredTriple=free.filter(g=>requiredByIndex.get(g.index).length===3);
+ const requiredDouble=free.filter(g=>requiredByIndex.get(g.index).length===2);
+ if(plan.triples<requiredTriple.length||plan.doubles<requiredDouble.length)return null;
+ const triplePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=3)&&!requiredDouble.includes(g)&&!requiredTriple.includes(g)));
+ const chosenTriple=[...requiredTriple,...triplePool.slice(0,plan.triples-requiredTriple.length)];
+ if(chosenTriple.length!==plan.triples)return null;
+ const doublePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=2)&&!chosenTriple.includes(g)&&!requiredDouble.includes(g)));
+ const chosenDouble=[...requiredDouble,...doublePool.slice(0,plan.doubles-requiredDouble.length)];
+ if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
@@ -357,11 +377,15 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:1;
    const isSmart=!!smartConfig?.enabled;
    if(!isSmart){
-    const base=balancedWeightedPick(allowed,gameWeights,batchState,g.index);
-    rotationPrimary[g.index]=base;
-    if(chosenTriple.includes(g))selected=allowed.length===1?[...OUT]:[...allowed];
-    else if(chosenDouble.includes(g)){const expansionPool=allowed.length===1?OUT.filter(v=>v!==base):allowed.filter(v=>v!==base);if(!expansionPool.length)return null;const second=balancedWeightedPick(expansionPool,gameWeights,batchState,g.index);selected=OUT.filter(v=>v===base||v===second)}
-    else selected=[base];
+    const required=requiredByIndex.get(g.index)||[];
+    const targetPool=allowed.length===1&&targetSize>1?[...OUT]:allowed;
+    selected=[...required];
+    if(selected.some(v=>!targetPool.includes(v))||selected.length>targetSize)return null;
+    const expansionPool=targetPool.filter(v=>!selected.includes(v));
+    while(selected.length<targetSize&&expansionPool.length){const v=balancedWeightedPick(expansionPool,gameWeights,batchState,g.index);selected.push(v);expansionPool.splice(expansionPool.indexOf(v),1)}
+    if(selected.length!==targetSize)return null;
+    const base=selected[0];rotationPrimary[g.index]=base;
+    selected=OUT.filter(v=>selected.includes(v));
    }else{
     const base=smartConfig?.baseByIndex?.[g.index]||smartBaseFor(g);
     if(base&&!allowed.includes(base))return null;
@@ -369,7 +393,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
     const odds=oddsData[g.index]?.odds||{};
     const forced=smartConfig.patternMode==='exact'?OUT.filter(v=>{const odd=Number(odds[v]);return Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold}):[];
     if(forced.some(v=>!allowed.includes(v)))return null;
-    const required=[...new Set([...forced,...(base?[base]:[])])];
+    const required=requiredByIndex.get(g.index)||[];
     if(required.length>targetSize)return null;
     const choicePool=allowed.length===1&&targetSize>1?[...OUT]:allowed;
     const effective=gameWeights;
@@ -397,7 +421,7 @@ async function simulateRandomScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(let s=0;s<scenarios.length;s++){const sc=scenarios[s];let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
 function searchProfile(level){return level==='fast'?{pool:300,scenarios:150,label:'سریع'}:level==='max'?{pool:900,scenarios:350,label:'حداکثری'}:{pool:500,scenarios:220,label:'دقیق'}}
 function updateSearchInfo(){const level=$('searchLevel')?.value||'precise',p=searchProfile(level),cores=Math.max(1,Number(navigator.hardwareConcurrency)||2),units=p.pool*p.scenarios* Math.max(13,active().length);const rate=cores>=8?180000:cores>=4?100000:50000;const seconds=Math.max(1,Math.ceil(units/rate));$('searchInfo').textContent=`سطح ${p.label}: حداکثر ${fa(p.pool)} نامزد و ${fa(p.scenarios)} سناریو؛ حدود ${fa(seconds)} تا ${fa(Math.ceil(seconds*1.8))} ثانیه تخمین اولیه روی این دستگاه. توان واقعی گوشی و تعداد مسابقات می‌تواند زمان را تغییر دهد. این اعداد سقف بررسی موتورند، نه تضمین بررسی همه حالت‌های ممکن.`}
-async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
+async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
 const coverageNorm=normalizeMetric(pool.map(f=>f.simCoverage)),probabilityNorm=normalizeMetric(pool.map(f=>f.probabilityLog));
@@ -467,22 +491,23 @@ async function runRandomSafely(){
 const SMART_PATTERNS=[['1',['1']],['X',['X']],['2',['2']],['1X',['1','X']],['12',['1','2']],['X2',['X','2']],['1X2',['1','X','2']]];
 function smartPatternWeights(){const ids=['pat1','patX','pat2','pat1X','pat12','patX2','pat1X2'];const vals=ids.map(id=>Number($(id)?.value??0));if(vals.some(v=>!Number.isInteger(v)||v<0||v>100)||vals.reduce((a,b)=>a+b,0)!==100)throw Error('مجموع درصد هفت الگوی انتخاب باید دقیقاً ۱۰۰ باشد.');return vals;}
 function exactQuotas(count,weights){const raw=weights.map(v=>count*v/100),out=raw.map(Math.floor);let left=count-out.reduce((a,b)=>a+b,0);const order=raw.map((v,i)=>({i,r:v-out[i]})).sort((a,b)=>b.r-a.r||a.i-b.i);for(let j=0;j<left;j++)out[order[j].i]++;return out;}
-function makePatternSchedules(ag,count,smartConfig){let weights,issues=[],schedules={};try{weights=smartPatternWeights()}catch(e){return{issues:[e.message],schedules:{},weights:[]}};for(const g of ag){if(g.locked){schedules[g.index]=Array(count).fill(g.fixedPick);continue;}const odds=oddsData[g.index]?.odds||{},forced=OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=smartConfig.threshold;}),base=smartConfig.baseByIndex?.[g.index]||smartBaseFor(g),required=[...new Set([...forced,...(base?[base]:[])])];if(required.some(v=>!g.allowed.includes(v)&&!(g.allowed.length===1&&forced.includes(v))))issues.push(`مسابقه ${g.index+1}: نتیجه اجباری/پایه در انتخاب‌های مجاز نیست.`);const quotas=exactQuotas(count,weights),arr=[];SMART_PATTERNS.forEach(([name,picks],i)=>{if(!quotas[i])return;const allowedOk=g.allowed.length===1?(picks.includes(g.allowed[0])||picks.length===3):picks.every(v=>g.allowed.includes(v));const compatible=allowedOk&&required.every(v=>picks.includes(v));if(!compatible)issues.push(`مسابقه ${g.index+1}: الگوی ${name} سهمیه ${quotas[i]} فرم دارد اما با انتخاب‌های مجاز یا نتیجه اجباری/پایه سازگار نیست.`);for(let n=0;n<quotas[i];n++)arr.push(picks.join(''));});if(arr.length===count)schedules[g.index]=arr;}return{issues,schedules,weights};}
+function makePatternSchedules(ag,count,smartConfig){let weights,issues=[],schedules={};try{weights=smartPatternWeights()}catch(e){return{issues:[e.message],schedules:{},weights:[]}};for(const g of ag){if(g.locked){schedules[g.index]=Array(count).fill(g.fixedPick);continue;}const odds=oddsData[g.index]?.odds||{},forced=OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=smartConfig.threshold;}),base=smartConfig.baseByIndex?.[g.index]||smartBaseFor(g),required=[...new Set([...personalPicksForGame(g),...forced,...(base?[base]:[])])];if(required.some(v=>!g.allowed.includes(v)&&g.allowed.length!==1))issues.push(`مسابقه ${g.index+1}: نتیجه اجباری/پایه در انتخاب‌های مجاز نیست.`);const quotas=exactQuotas(count,weights),arr=[];SMART_PATTERNS.forEach(([name,picks],i)=>{if(!quotas[i])return;const allowedOk=g.allowed.length===1?(picks.includes(g.allowed[0])||picks.length===3||personalPicksForGame(g).some(v=>picks.includes(v))):picks.every(v=>g.allowed.includes(v));const compatible=allowedOk&&required.every(v=>picks.includes(v));if(!compatible)issues.push(`مسابقه ${g.index+1}: الگوی ${name} سهمیه ${quotas[i]} فرم دارد اما با انتخاب‌های مجاز یا نتیجه اجباری/پایه سازگار نیست.`);for(let n=0;n<quotas[i];n++)arr.push(picks.join(''));});if(arr.length===count)schedules[g.index]=arr;}return{issues,schedules,weights};}
 function shuffleArray(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x;}
 function findExactPatternBatch(ag,count,min,max,smartConfig,w,existingForms=[],budget=0){const built=makePatternSchedules(ag,count,smartConfig);if(built.issues.length)return{made:[],issues:built.issues,range:null};if(!count)return{made:[],issues:[],range:[1,1]};let bestRange=null;for(let attempt=0;attempt<100;attempt++){const scheduled={},rowLog=Array(count).fill(0);for(const g of ag){if(g.locked){scheduled[g.index]=Array(count).fill(g.fixedPick);continue;}const patterns=shuffleArray(built.schedules[g.index]||[]).sort((a,b)=>b.length-a.length);const rowOrder=Array.from({length:count},(_,i)=>i).sort((a,b)=>rowLog[a]-rowLog[b]||(Math.random()-.5));scheduled[g.index]=Array(count);for(let j=0;j<count;j++){const row=rowOrder[j],pattern=patterns[j];scheduled[g.index][row]=pattern;rowLog[row]+=Math.log(Math.max(1,pattern.length));}}const made=[],seen=new Set(existingForms.map(formKey));let spent=0,ok=true;for(let row=0;row<count;row++){const picks={};for(const g of ag){const pattern=scheduled[g.index]?.[row];if(!pattern){ok=false;break;}picks[g.index]=g.locked?[g.fixedPick]:OUT.filter(v=>pattern.includes(v));}if(!ok)break;const f=makeForm('Random',picks,ag),cost=price(f);if(!Number.isFinite(cost)||cost<min||cost>max){ok=false;break;}const key=formKey(f);if(seen.has(key)){ok=false;break;}if(budget>0&&spent+cost>budget){ok=false;break;}seen.add(key);made.push(f);spent+=cost;}if(ok&&made.length===count){const costs=made.map(price);return{made,issues:[],range:[Math.min(...costs),Math.max(...costs)]};}if(made.length){const costs=made.map(price);bestRange=[Math.min(...costs),Math.max(...costs)];}}return{made:[],issues:[`با سهمیه‌های دقیق و قیمت ${min} تا ${max} تومان، چیدمان سازگار و یکتای ${count} فرمی پیدا نشد. درصد الگوها یا بازه قیمت را تغییر بده؛ سهمیه‌ها در این حالت خودسرانه شکسته نمی‌شوند.`],range:bestRange};}
 function weightsSafe(){try{return smartPatternWeights()}catch(e){return [10,10,10,20,20,20,10]}}
 function smartCheck(ag,min,max,count){
  const threshold=Number($('smartOddsThreshold')?.value||1.20),issues=[],rows=[];
  if(!Number.isFinite(threshold)||threshold<=1)issues.push('آستانه ضریب باید بزرگ‌تر از ۱ باشد.');
- for(const g of ag){const base=smartBaseFor(g),odds=oddsData[g.index]?.odds||{},forced=$('smartPatternMode')?.value==='exact'?OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=threshold;}):[];const required=[...new Set([...forced,...(base?[base]:[])])];
-  if(base&&!g.allowed.includes(base))issues.push(`مسابقه ${g.index+1}: پایه ${base} در انتخاب‌های مجاز نیست.`);
+ for(const g of ag){const base=smartBaseFor(g),odds=oddsData[g.index]?.odds||{},forced=$('smartPatternMode')?.value==='exact'?OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=threshold;}):[],personal=personalPicksForGame(g),required=[...new Set([...personal,...forced,...(base?[base]:[])])],capacity=g.locked?1:(g.allowed.length===1?3:g.allowed.length),personalPool=g.allowed.length===1?OUT:g.allowed;
+  if(base&&!g.allowed.includes(base)&&!(g.allowed.length===1&&capacity>1))issues.push(`مسابقه ${g.index+1}: پایه ${base} در انتخاب‌های مجاز نیست.`);
   if(g.allowed.length>1&&forced.some(v=>!g.allowed.includes(v)))issues.push(`مسابقه ${g.index+1}: نتیجه کم‌ضریب ${forced.join('، ')} در انتخاب‌های مجاز نیست.`);
-  if(g.locked&&required.some(v=>v!==g.fixedPick))issues.push(`مسابقه ${g.index+1}: قفل ${g.fixedPick} با پایه/نتیجه اجباری ${required.join('، ')} تعارض دارد.`);
-  if(!g.locked&&required.length>3)issues.push(`مسابقه ${g.index+1}: بیش از سه نتیجه اجباری شده است.`);
+  if(personal.some(v=>!personalPool.includes(v)))issues.push(`مسابقه ${g.index+1}: گزینه‌های نظر شخصی (${personal.join('، ')}) با تیک‌های مجاز سازگار نیستند.`);
+  if(g.locked&&required.some(v=>v!==g.fixedPick))issues.push(`مسابقه ${g.index+1}: قفل ${g.fixedPick} با پایه/نظر شخصی/نتیجه اجباری ${required.join('، ')} تعارض دارد.`);
+  if(required.length>capacity)issues.push(`مسابقه ${g.index+1}: تعداد گزینه‌های اجباری (${required.length}) از ظرفیت این مسابقه بیشتر است.`);
   rows.push(`مسابقه ${g.index+1}: ${forced.length?`اجباری ${forced.join('، ')}`:'بدون نتیجه اجباری'}${base?` | پایه ${base}`:''}${g.locked?` | قفل ${g.fixedPick}`:''}`);
  }
- const plans=randomPlans(ag,min,max);if(!plans.length)issues.push('هیچ ترکیب قیمتی در بازه تعیین‌شده و با قفل‌های فعلی وجود ندارد.');
- if(plans.length){const need3=ag.filter(g=>!g.locked&&new Set([...OUT.filter(v=>{const o=Number(oddsData[g.index]?.odds?.[v]);return Number.isFinite(o)&&o>1&&o<=threshold;}),...(smartBaseFor(g)?[smartBaseFor(g)]:[])]).size>=3).length;const need2=ag.filter(g=>!g.locked&&new Set([...OUT.filter(v=>{const o=Number(oddsData[g.index]?.odds?.[v]);return Number.isFinite(o)&&o>1&&o<=threshold;}),...(smartBaseFor(g)?[smartBaseFor(g)]:[])]).size>=2).length;const possible=plans.some(plan=>plan.triples>=need3&&plan.triples+plan.doubles>=need2);if(!possible)issues.push('در بازه قیمت انتخاب‌شده، تعداد تیک‌های دوتایی/سه‌تایی برای پوشش همه نتایج اجباری و پایه کافی نیست.');}
+ const planConfig={enabled:!!$('smartRandomEnabled')?.checked,threshold,patternMode:$('smartPatternMode')?.value||'weighted',baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};const plans=randomPlans(ag,min,max,planConfig);if(!plans.length)issues.push('هیچ ترکیب قیمتی در بازه تعیین‌شده و با قفل‌ها و نظرهای شخصی/پایه‌های اجباری فعلی وجود ندارد.');
+ if(plans.length){const need3=ag.filter(g=>!g.locked&&requiredPicksForRandom(g,planConfig).length===3).length;const need2=ag.filter(g=>!g.locked&&requiredPicksForRandom(g,planConfig).length===2).length;const possible=plans.some(plan=>plan.triples>=need3&&plan.triples+plan.doubles>=need2);if(!possible)issues.push('در بازه قیمت انتخاب‌شده، تعداد تیک‌های دوتایی/سه‌تایی برای پوشش همه نتایج اجباری و پایه کافی نیست.');}
  let patternCheck=null;if($('smartPatternMode')?.value==='exact'){const cfg={enabled:true,threshold,baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};patternCheck=makePatternSchedules(ag,count,cfg);if(patternCheck.issues.length)issues.push(...patternCheck.issues);else{const q=exactQuotas(count,patternCheck.weights);const labels=SMART_PATTERNS.map((p,i)=>`${p[0]}: ${fa(q[i])} فرم`).join(' | ');rows.push(`سهمیه دقیق هر مسابقه: ${labels}`);rows.push('بررسی قیمت نهایی و یکتا بودن فرم‌ها در مرحله تولید انجام می‌شود؛ پیش‌نمایش فقط سازگاری الگوها و محدودیت‌ها را بررسی می‌کند.')}}else{rows.push('روش فعال: چرخش وزنی هوشمند بر اساس احتمال بازار؛ سهمیه ثابت برای الگوها اعمال نمی‌شود.');for(const g of ag){const pr=oddsData[g.index]?.prob;if(pr){const mix=weightsForGame(g,{'1':45,X:30,'2':25}),mine=(g.personalPicks||[]).join('، ')||'ثبت نشده';rows.push(`مسابقه ${g.index+1} — احتمال بازار: ۱ ${Number(pr['1']).toFixed(1)}٪ | X ${Number(pr.X).toFixed(1)}٪ | ۲ ${Number(pr['2']).toFixed(1)}٪ | نظر شخصی: ${mine} | وزن ترکیبی Random: ۱ ${mix['1'].toFixed(1)}٪، X ${mix.X.toFixed(1)}٪، ۲ ${mix['2'].toFixed(1)}٪`)}else{const mix=weightsForGame(g,{'1':45,X:30,'2':25}),mine=(g.personalPicks||[]).join('، ')||'ثبت نشده';rows.push(`مسابقه ${g.index+1} — ضریب ثبت نشده؛ نظر شخصی: ${mine} | وزن جایگزین Random: ۱ ${mix['1'].toFixed(1)}٪، X ${mix.X.toFixed(1)}٪، ۲ ${mix['2'].toFixed(1)}٪`)}}}
  return {threshold,plans,issues,rows,count,patternCheck};
 }
@@ -497,6 +522,12 @@ async function generateRandom(){
  if(min>max)return alert('حداقل مبلغ از حداکثر بیشتر است');
  if(ag.some(g=>!g.allowed.length))return alert('برای هر مسابقه فعال حداقل یک انتخاب مجاز لازم است');
  if(ag.some(g=>g.locked&&!g.allowed.includes(g.fixedPick)))return alert('انتخاب قفل‌شده یکی از مسابقات در گزینه‌های مجاز نیست');
+ for(const g of ag){
+  const personal=personalPicksForGame(g),capacity=g.locked?1:(g.allowed.length===1?3:g.allowed.length),pool=g.allowed.length===1?OUT:g.allowed;
+  if(personal.some(v=>!pool.includes(v)))return alert(`نظر شخصی مسابقه ${g.index+1} با تیک‌های مجاز سازگار نیست.`);
+  if(personal.length>capacity)return alert(`نظر شخصی مسابقه ${g.index+1} بیش از ظرفیت تیک‌های مجاز است.`);
+  if(g.locked&&personal.some(v=>v!==g.fixedPick))return alert(`نظر شخصی مسابقه ${g.index+1} با نتیجه قفل‌شده تعارض دارد؛ قفل را تغییر بده یا نظر شخصی را اصلاح کن.`);
+ }
  const budget=readNum('budgetLimit')||0;
   const smartEnabled=!!$('smartRandomEnabled')?.checked;
   const threshold=Number($('smartOddsThreshold')?.value||1.20);
@@ -525,7 +556,7 @@ async function generateRandom(){
   try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,smartOddsThreshold:$('smartOddsThreshold').value,smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
   renderForms();save();const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم تازه ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
  }
- const availablePlans=randomPlans(ag,min,max);
+ const availablePlans=randomPlans(ag,min,max,smartConfig);
  if(targetCount>0&&!availablePlans.length){
   const cap=randomMaxPrice(ag);
   const lockedCount=ag.filter(g=>g.locked).length;
