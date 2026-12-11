@@ -160,28 +160,21 @@ function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version
 function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,forms,archivedForms,formSnapshots,radikalBatches},null,2))}
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
-function requiredPicksForRandom(g,smartConfig=null){
- const required=[...personalPicksForGame(g)];
- if(smartConfig?.enabled){
-  const base=smartConfig.baseByIndex?.[g.index]||smartBaseFor(g);
-  if(OUT.includes(base))required.push(base);
-  if(smartConfig.patternMode==='exact'){
-   const odds=oddsData[g.index]?.odds||{};
-   OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold)required.push(v)});
-  }
- }
- return OUT.filter(v=>required.includes(v));
-}
+function requiredPicksForRandom(g,smartConfig=null){return []; /* نظرها وزن هستند، نه تیک اجباری */}
 function baseWeightsForGame(g,fallback){
- const p=oddsData[g.index]?.prob;let market={...fallback},hasMarket=false;
+ // نظر برنامه سهم ۶۰٪ و نظر شخصی سهم ۴۰٪ دارد؛ هیچ‌کدام به تیک اجباری در همه فرم‌ها تبدیل نمی‌شوند.
+ const p=oddsData[g.index]?.prob;let program={...fallback},hasMarket=false;
  if(p&&OUT.every(v=>Number.isFinite(Number(p[v==='X'?'X':v]))&&Number(p[v==='X'?'X':v])>=0)){
   const raw={'1':Number(p['1']),'X':Number(p.X),'2':Number(p['2'])},sum=raw['1']+raw.X+raw['2'];
-  if(sum>0){for(const v of OUT)market[v]=raw[v]/sum*100;hasMarket=true;}
+  if(sum>0){for(const v of OUT)program[v]=raw[v]/sum*100;hasMarket=true;}
+ }
+ if(!hasMarket){
+  const pick=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  if(OUT.includes(pick)){program={'1':0,X:0,'2':0};program[pick]=100;}
  }
  const personal=personalPicksForGame(g);
- if(!personal.length)return market;
- if(!hasMarket){const onlyPersonal={};for(const v of OUT)onlyPersonal[v]=personal.includes(v)?100/personal.length:0;return onlyPersonal;}
- const combined={};for(const v of OUT)combined[v]=market[v]*.60+(personal.includes(v)?40/personal.length:0);
+ if(!personal.length)return program;
+ const combined={};for(const v of OUT)combined[v]=program[v]*.60+(personal.includes(v)?40/personal.length:0);
  return combined;
 }
 function rotationCountsForGame(index){
@@ -203,7 +196,7 @@ function weightsForGame(g,fallback,batchState=null){
  const base=baseWeightsForGame(g,fallback),prior=rotationPrimaryCountsForGame(g.index),batch=batchState?.[g.index]||{counts:{'1':0,X:0,'2':0},total:0};
  const counts={};let total=prior.total+batch.total;
  for(const v of OUT)counts[v]=(prior.counts[v]||0)+(batch.counts?.[v]||0);
- if(!total)return base;
+ if(!total){const first={};let sum=0;for(const v of OUT){first[v]=g.allowed.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
  const adjusted={};let sum=0;
  for(const v of OUT){
   if(!g.allowed.includes(v)){adjusted[v]=0;continue;}
@@ -334,24 +327,9 @@ function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.len
 function randomPlans(ag,min,max,smartConfig=null){
  const OUT=['1','X','2']; // مستقل از متغیرهای سراسری برای اجرای تست
  // وابستگی‌ها داخل تابع تعریف شده‌اند تا تست مستقل موتور نیز همین منطق را اجرا کند.
- const getRequired=g=>{
-  const required=Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[];
-  if(smartConfig?.enabled){
-   const base=smartConfig.baseByIndex?.[g.index]||(typeof smartBaseFor==='function'?smartBaseFor(g):g.smartBase||'');
-   if(OUT.includes(base))required.push(base);
-   if(smartConfig.patternMode==='exact'){
-    const odds=(typeof oddsData!=='undefined'&&oddsData[g.index]?.odds)||{};
-    OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold)required.push(v)});
-   }
-  }
-  return OUT.filter(v=>required.includes(v));
- };
  // قیمت از حاصل‌ضرب تیک‌ها محاسبه می‌شود؛ قفل‌ها توسعه پیدا نمی‌کنند.
  const unit=ag.length===14?5:ag.length===15?2:ag.length===17?1:ag.length===20?0.05:1;
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
- const required=free.map(g=>getRequired(g));
- const minDoubles=required.filter((r,i)=>r.length===2).length;
- const minTriples=required.filter((r,i)=>r.length===3).length;
  let states=[{doubles:0,triples:0,rawCost:1,cost:Math.round(unit)}];
  for(const g of free){
   const capacity=g.allowed.length===1?3:g.allowed.length;
@@ -364,74 +342,32 @@ function randomPlans(ag,min,max,smartConfig=null){
   const seen=new Set();
   states=next.filter(st=>{if(st.cost>max)return false;const k=st.doubles+'|'+st.triples;if(seen.has(k))return false;seen.add(k);return true;});
  }
- return states.filter(st=>st.cost>=min&&st.cost<=max&&st.doubles>=minDoubles&&st.triples>=minTriples);
+ return states.filter(st=>st.cost>=min&&st.cost<=max);
 }
 function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
  const OUT=['1','X','2']; // مستقل از متغیرهای سراسری برای اجرای تست
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
- const getRequired=g=>{
-  const required=Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[];
-  if(smartConfig?.enabled){
-   const base=smartConfig.baseByIndex?.[g.index]||(typeof smartBaseFor==='function'?smartBaseFor(g):g.smartBase||'');
-   if(OUT.includes(base))required.push(base);
-   if(smartConfig.patternMode==='exact'){
-    const odds=(typeof oddsData!=='undefined'&&oddsData[g.index]?.odds)||{};
-    OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold)required.push(v)});
-   }
-  }
-  return OUT.filter(v=>required.includes(v));
- };
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
  const free=ag.filter(g=>!g.locked);
- const requiredByIndex=new Map(free.map(g=>[g.index,getRequired(g)]));
- const requiredTriple=free.filter(g=>requiredByIndex.get(g.index).length===3);
- const requiredDouble=free.filter(g=>requiredByIndex.get(g.index).length===2);
- if(plan.triples<requiredTriple.length||plan.doubles<requiredDouble.length)return null;
- const triplePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=3)&&!requiredDouble.includes(g)&&!requiredTriple.includes(g)));
- const chosenTriple=[...requiredTriple,...triplePool.slice(0,plan.triples-requiredTriple.length)];
+ const triplePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=3)));
+ const chosenTriple=triplePool.slice(0,plan.triples);
  if(chosenTriple.length!==plan.triples)return null;
- const doublePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=2)&&!chosenTriple.includes(g)&&!requiredDouble.includes(g)));
- const chosenDouble=[...requiredDouble,...doublePool.slice(0,plan.doubles-requiredDouble.length)];
+ const doublePool=shuffle(free.filter(g=>(g.allowed.length===1||g.allowed.length>=2)&&!chosenTriple.includes(g)));
+ const chosenDouble=doublePool.slice(0,plan.doubles);
  if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
   if(g.locked)selected=[g.fixedPick];
   else{
-   const gameWeights=weightsForGame(g,w,batchState);
-   const allowed=[...g.allowed];if(!allowed.length)return null;
+   const gameWeights=weightsForGame(g,w,batchState),allowed=g.allowed.length===1&&((chosenTriple.includes(g))||(chosenDouble.includes(g)))?[...OUT]:[...g.allowed];
+   if(!allowed.length)return null;
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:1;
-   const isSmart=!!smartConfig?.enabled;
-   if(!isSmart){
-    const required=requiredByIndex.get(g.index)||[];
-    const targetPool=allowed.length===1&&targetSize>1?[...OUT]:allowed;
-    selected=[...required];
-    if(selected.some(v=>!targetPool.includes(v))||selected.length>targetSize)return null;
-    const expansionPool=targetPool.filter(v=>!selected.includes(v));
-    while(selected.length<targetSize&&expansionPool.length){const v=balancedWeightedPick(expansionPool,gameWeights,batchState,g.index);selected.push(v);expansionPool.splice(expansionPool.indexOf(v),1)}
-    if(selected.length!==targetSize)return null;
-    const base=selected[0];rotationPrimary[g.index]=base;
-    selected=OUT.filter(v=>selected.includes(v));
-   }else{
-    const base=smartConfig?.baseByIndex?.[g.index]||smartBaseFor(g);
-    if(base&&!allowed.includes(base))return null;
-    rotationPrimary[g.index]=base||'';
-    const odds=oddsData[g.index]?.odds||{};
-    const forced=smartConfig.patternMode==='exact'?OUT.filter(v=>{const odd=Number(odds[v]);return Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold}):[];
-    if(forced.some(v=>!allowed.includes(v)))return null;
-    const required=requiredByIndex.get(g.index)||[];
-    if(required.length>targetSize)return null;
-    const choicePool=allowed.length===1&&targetSize>1?[...OUT]:allowed;
-    const effective=gameWeights;
-    selected=[...required];
-    const pool=choicePool.filter(v=>!selected.includes(v));
-    while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,effective,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1)}
-    if(selected.length!==targetSize)return null;
-    rotationPrimary[g.index]=selected[0];
-    selected=OUT.filter(v=>selected.includes(v));
-   }
-   if(!Array.isArray(selected)||selected.length<1)return null;
+   selected=[];const pool=[...allowed];
+   while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
+   if(selected.length!==targetSize)return null;
+   rotationPrimary[g.index]=selected[0];
    const prob=selected.reduce((sum,v)=>sum+Math.max(0,Number(gameWeights[v])||0),0)/100;
    logProbability+=Math.log(Math.max(1e-12,prob));
   }
@@ -518,23 +454,18 @@ async function runRandomSafely(){
 const SMART_PATTERNS=[['1',['1']],['X',['X']],['2',['2']],['1X',['1','X']],['12',['1','2']],['X2',['X','2']],['1X2',['1','X','2']]];
 function smartPatternWeights(){const ids=['pat1','patX','pat2','pat1X','pat12','patX2','pat1X2'];const vals=ids.map(id=>Number($(id)?.value??0));if(vals.some(v=>!Number.isInteger(v)||v<0||v>100)||vals.reduce((a,b)=>a+b,0)!==100)throw Error('مجموع درصد هفت الگوی انتخاب باید دقیقاً ۱۰۰ باشد.');return vals;}
 function exactQuotas(count,weights){const raw=weights.map(v=>count*v/100),out=raw.map(Math.floor);let left=count-out.reduce((a,b)=>a+b,0);const order=raw.map((v,i)=>({i,r:v-out[i]})).sort((a,b)=>b.r-a.r||a.i-b.i);for(let j=0;j<left;j++)out[order[j].i]++;return out;}
-function makePatternSchedules(ag,count,smartConfig){let weights,issues=[],schedules={};try{weights=smartPatternWeights()}catch(e){return{issues:[e.message],schedules:{},weights:[]}};for(const g of ag){if(g.locked){schedules[g.index]=Array(count).fill(g.fixedPick);continue;}const odds=oddsData[g.index]?.odds||{},forced=OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=smartConfig.threshold;}),base=smartConfig.baseByIndex?.[g.index]||smartBaseFor(g),required=[...new Set([...personalPicksForGame(g),...forced,...(base?[base]:[])])];if(required.some(v=>!g.allowed.includes(v)&&g.allowed.length!==1))issues.push(`مسابقه ${g.index+1}: نتیجه اجباری/پایه در انتخاب‌های مجاز نیست.`);const quotas=exactQuotas(count,weights),arr=[];SMART_PATTERNS.forEach(([name,picks],i)=>{if(!quotas[i])return;const allowedOk=g.allowed.length===1?(picks.includes(g.allowed[0])||picks.length===3||personalPicksForGame(g).some(v=>picks.includes(v))):picks.every(v=>g.allowed.includes(v));const compatible=allowedOk&&required.every(v=>picks.includes(v));if(!compatible)issues.push(`مسابقه ${g.index+1}: الگوی ${name} سهمیه ${quotas[i]} فرم دارد اما با انتخاب‌های مجاز یا نتیجه اجباری/پایه سازگار نیست.`);for(let n=0;n<quotas[i];n++)arr.push(picks.join(''));});if(arr.length===count)schedules[g.index]=arr;}return{issues,schedules,weights};}
+function makePatternSchedules(ag,count,smartConfig){let weights,issues=[],schedules={};try{weights=smartPatternWeights()}catch(e){return{issues:[e.message],schedules:{},weights:[]}};for(const g of ag){if(g.locked){schedules[g.index]=Array(count).fill(g.fixedPick);continue;}const quotas=exactQuotas(count,weights),arr=[];SMART_PATTERNS.forEach(([name,picks],i)=>{if(!quotas[i])return;const allowedOk=g.allowed.length===1?(picks.includes(g.allowed[0])||picks.length===3):picks.every(v=>g.allowed.includes(v));if(!allowedOk)issues.push(`مسابقه ${g.index+1}: الگوی ${name} با انتخاب‌های مجاز سازگار نیست.`);for(let n=0;n<quotas[i];n++)arr.push(picks.join(''));});if(arr.length===count)schedules[g.index]=arr;}return{issues,schedules,weights};}
 function shuffleArray(a){const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x;}
 function findExactPatternBatch(ag,count,min,max,smartConfig,w,existingForms=[],budget=0){const built=makePatternSchedules(ag,count,smartConfig);if(built.issues.length)return{made:[],issues:built.issues,range:null};if(!count)return{made:[],issues:[],range:[1,1]};let bestRange=null;for(let attempt=0;attempt<100;attempt++){const scheduled={},rowLog=Array(count).fill(0);for(const g of ag){if(g.locked){scheduled[g.index]=Array(count).fill(g.fixedPick);continue;}const patterns=shuffleArray(built.schedules[g.index]||[]).sort((a,b)=>b.length-a.length);const rowOrder=Array.from({length:count},(_,i)=>i).sort((a,b)=>rowLog[a]-rowLog[b]||(Math.random()-.5));scheduled[g.index]=Array(count);for(let j=0;j<count;j++){const row=rowOrder[j],pattern=patterns[j];scheduled[g.index][row]=pattern;rowLog[row]+=Math.log(Math.max(1,pattern.length));}}const made=[],seen=new Set(existingForms.map(formKey));let spent=0,ok=true;for(let row=0;row<count;row++){const picks={};for(const g of ag){const pattern=scheduled[g.index]?.[row];if(!pattern){ok=false;break;}picks[g.index]=g.locked?[g.fixedPick]:OUT.filter(v=>pattern.includes(v));}if(!ok)break;const f=makeForm('Random',picks,ag),cost=price(f);if(!Number.isFinite(cost)||cost<min||cost>max){ok=false;break;}const key=formKey(f);if(seen.has(key)){ok=false;break;}if(budget>0&&spent+cost>budget){ok=false;break;}seen.add(key);made.push(f);spent+=cost;}if(ok&&made.length===count){const costs=made.map(price);return{made,issues:[],range:[Math.min(...costs),Math.max(...costs)]};}if(made.length){const costs=made.map(price);bestRange=[Math.min(...costs),Math.max(...costs)];}}return{made:[],issues:[`با سهمیه‌های دقیق و قیمت ${min} تا ${max} تومان، چیدمان سازگار و یکتای ${count} فرمی پیدا نشد. درصد الگوها یا بازه قیمت را تغییر بده؛ سهمیه‌ها در این حالت خودسرانه شکسته نمی‌شوند.`],range:bestRange};}
 function weightsSafe(){try{return smartPatternWeights()}catch(e){return [10,10,10,20,20,20,10]}}
 function smartCheck(ag,min,max,count){
  const threshold=Number($('smartOddsThreshold')?.value||1.20),issues=[],rows=[];
  if(!Number.isFinite(threshold)||threshold<=1)issues.push('آستانه ضریب باید بزرگ‌تر از ۱ باشد.');
- for(const g of ag){const base=smartBaseFor(g),odds=oddsData[g.index]?.odds||{},forced=$('smartPatternMode')?.value==='exact'?OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=threshold;}):[],personal=personalPicksForGame(g),required=[...new Set([...personal,...forced,...(base?[base]:[])])],capacity=g.locked?1:(g.allowed.length===1?3:g.allowed.length),personalPool=g.allowed.length===1?OUT:g.allowed;
-  if(base&&!g.allowed.includes(base)&&!(g.allowed.length===1&&capacity>1))issues.push(`مسابقه ${g.index+1}: پایه ${base} در انتخاب‌های مجاز نیست.`);
-  if(g.allowed.length>1&&forced.some(v=>!g.allowed.includes(v)))issues.push(`مسابقه ${g.index+1}: نتیجه کم‌ضریب ${forced.join('، ')} در انتخاب‌های مجاز نیست.`);
-  if(personal.some(v=>!personalPool.includes(v)))issues.push(`مسابقه ${g.index+1}: گزینه‌های نظر شخصی (${personal.join('، ')}) با تیک‌های مجاز سازگار نیستند.`);
-  if(g.locked&&required.some(v=>v!==g.fixedPick))issues.push(`مسابقه ${g.index+1}: قفل ${g.fixedPick} با پایه/نظر شخصی/نتیجه اجباری ${required.join('، ')} تعارض دارد.`);
-  if(required.length>capacity)issues.push(`مسابقه ${g.index+1}: تعداد گزینه‌های اجباری (${required.length}) از ظرفیت این مسابقه بیشتر است.`);
-  rows.push(`مسابقه ${g.index+1}: ${forced.length?`اجباری ${forced.join('، ')}`:'بدون نتیجه اجباری'}${base?` | پایه ${base}`:''}${g.locked?` | قفل ${g.fixedPick}`:''}`);
+ for(const g of ag){const base=smartBaseFor(g),personal=personalPicksForGame(g);
+  if(g.locked&&personal.some(v=>v!==g.fixedPick))issues.push(`مسابقه ${g.index+1}: نظر شخصی با نتیجه قفل‌شده ${g.fixedPick} تعارض دارد.`);
+  rows.push(`مسابقه ${g.index+1}: نظر برنامه ${base||'ثبت نشده'} | نظر شخصی ${personal.join('، ')||'ثبت نشده'}${g.locked?` | قفل ${g.fixedPick}`:''} | گردش وزنی ۶۰/۴۰`);
  }
  const planConfig={enabled:!!$('smartRandomEnabled')?.checked,threshold,patternMode:$('smartPatternMode')?.value||'weighted',baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};const plans=randomPlans(ag,min,max,planConfig);if(!plans.length)issues.push('هیچ ترکیب قیمتی در بازه تعیین‌شده و با قفل‌ها و نظرهای شخصی/پایه‌های اجباری فعلی وجود ندارد.');
- if(plans.length){const need3=ag.filter(g=>!g.locked&&requiredPicksForRandom(g,planConfig).length===3).length;const need2=ag.filter(g=>!g.locked&&requiredPicksForRandom(g,planConfig).length===2).length;const possible=plans.some(plan=>plan.triples>=need3&&plan.triples+plan.doubles>=need2);if(!possible)issues.push('در بازه قیمت انتخاب‌شده، تعداد تیک‌های دوتایی/سه‌تایی برای پوشش همه نتایج اجباری و پایه کافی نیست.');}
  let patternCheck=null;if($('smartPatternMode')?.value==='exact'){const cfg={enabled:true,threshold,baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};patternCheck=makePatternSchedules(ag,count,cfg);if(patternCheck.issues.length)issues.push(...patternCheck.issues);else{const q=exactQuotas(count,patternCheck.weights);const labels=SMART_PATTERNS.map((p,i)=>`${p[0]}: ${fa(q[i])} فرم`).join(' | ');rows.push(`سهمیه دقیق هر مسابقه: ${labels}`);rows.push('بررسی قیمت نهایی و یکتا بودن فرم‌ها در مرحله تولید انجام می‌شود؛ پیش‌نمایش فقط سازگاری الگوها و محدودیت‌ها را بررسی می‌کند.')}}else{rows.push('روش فعال: چرخش وزنی هوشمند بر اساس احتمال بازار؛ سهمیه ثابت برای الگوها اعمال نمی‌شود.');for(const g of ag){const pr=oddsData[g.index]?.prob;if(pr){const mix=weightsForGame(g,{'1':45,X:30,'2':25}),mine=(g.personalPicks||[]).join('، ')||'ثبت نشده';rows.push(`مسابقه ${g.index+1} — احتمال بازار: ۱ ${Number(pr['1']).toFixed(1)}٪ | X ${Number(pr.X).toFixed(1)}٪ | ۲ ${Number(pr['2']).toFixed(1)}٪ | نظر شخصی: ${mine} | وزن ترکیبی Random: ۱ ${mix['1'].toFixed(1)}٪، X ${mix.X.toFixed(1)}٪، ۲ ${mix['2'].toFixed(1)}٪`)}else{const mix=weightsForGame(g,{'1':45,X:30,'2':25}),mine=(g.personalPicks||[]).join('، ')||'ثبت نشده';rows.push(`مسابقه ${g.index+1} — ضریب ثبت نشده؛ نظر شخصی: ${mine} | وزن جایگزین Random: ۱ ${mix['1'].toFixed(1)}٪، X ${mix.X.toFixed(1)}٪، ۲ ${mix['2'].toFixed(1)}٪`)}}}
  return {threshold,plans,issues,rows,count,patternCheck};
 }
@@ -550,9 +481,7 @@ async function generateRandom(){
  if(ag.some(g=>!g.allowed.length))return alert('برای هر مسابقه فعال حداقل یک انتخاب مجاز لازم است');
  if(ag.some(g=>g.locked&&!g.allowed.includes(g.fixedPick)))return alert('انتخاب قفل‌شده یکی از مسابقات در گزینه‌های مجاز نیست');
  for(const g of ag){
-  const personal=personalPicksForGame(g),capacity=g.locked?1:(g.allowed.length===1?3:g.allowed.length),pool=g.allowed.length===1?OUT:g.allowed;
-  if(personal.some(v=>!pool.includes(v)))return alert(`نظر شخصی مسابقه ${g.index+1} با تیک‌های مجاز سازگار نیست.`);
-  if(personal.length>capacity)return alert(`نظر شخصی مسابقه ${g.index+1} بیش از ظرفیت تیک‌های مجاز است.`);
+  const personal=personalPicksForGame(g);
   if(g.locked&&personal.some(v=>v!==g.fixedPick))return alert(`نظر شخصی مسابقه ${g.index+1} با نتیجه قفل‌شده تعارض دارد؛ قفل را تغییر بده یا نظر شخصی را اصلاح کن.`);
  }
  const budget=readNum('budgetLimit')||0;
@@ -560,14 +489,7 @@ async function generateRandom(){
   const threshold=Number($('smartOddsThreshold')?.value||1.20);
   if(smartEnabled){
    if(!Number.isFinite(threshold)||threshold<=1)return alert('آستانه ضریب باید عددی بزرگ‌تر از ۱ باشد.');
-   for(const g of ag){
-    const base=smartBaseFor(g);if(base&&!g.allowed.includes(base))return alert(`پایه هوشمند مسابقه ${g.index+1} در انتخاب‌های مجاز نیست.`);
-    const odds=oddsData[g.index]?.odds||{},forced=($('smartPatternMode')?.value==='exact')?OUT.filter(v=>{const o=Number(odds[v]);return Number.isFinite(o)&&o>1&&o<=threshold;}):[];
-    if(g.allowed.length>1&&forced.some(v=>!g.allowed.includes(v)))return alert(`تعارض در مسابقه ${g.index+1}: نتیجهٔ کم‌ضریب (${forced.join('، ')}) در انتخاب‌های مجاز نیست.`);
-    const required=[...new Set([...forced,...(base?[base]:[])])];
-    if(g.locked&&required.some(v=>v!==g.fixedPick))return alert(`تعارض در مسابقه ${g.index+1}: انتخاب قفل‌شده با نتیجهٔ اجباری یا پایهٔ هوشمند سازگار نیست.`);
-   }
-   $('smartRandomStatus').textContent=`حالت هوشمند فعال؛ آستانه ${threshold} است. نتایج کم‌ضریب و پایه‌های تعیین‌شده در همه فرم‌ها اجباری‌اند.`;
+   $('smartRandomStatus').textContent=`حالت هوشمند فعال؛ آستانه ${threshold} ثبت شد. نظر برنامه و شخصی با وزن ۶۰/۴۰ در گردش فرم‌ها اثر می‌گذارند و هیچ‌کدام به‌تنهایی در همه فرم‌ها اجباری نیستند.`;
   }else if($('smartRandomStatus'))$('smartRandomStatus').textContent='حالت هوشمند خاموش است؛ موتور قدیمی Random فعال می‌ماند.';
   const smartConfig={enabled:smartEnabled,threshold,patternMode:'weighted',baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};
   if(smartEnabled){const lockedExisting=forms.filter(f=>String(f.method||'').startsWith('Random')&&f.locked).length;const check=smartCheck(ag,min,max,Math.max(0,count-lockedExisting));if(check.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+check.issues.map(esc).join('<br>');return alert('شرایط رندوم هوشمند تعارض دارد. ابتدا پیش‌نمایش را بررسی و موارد را اصلاح کن.');}}
