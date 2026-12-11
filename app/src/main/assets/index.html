@@ -39,7 +39,7 @@ small,.muted{font-size:11px;color:#68766f;line-height:1.8}.grid2{display:grid;gr
 </div>
 <div class="condition" id="smartRandomPanel">
  <label><input id="smartRandomEnabled" type="checkbox" checked> فعال بودن رندوم هوشمند بر اساس ضرایب</label>
- <p class="muted">در هر مسابقه، نظر نشاط ۹۰ از ضرایب محاسبه می‌شود و نظر شخصی شما جدا ثبت می‌شود. در Random وزن ترکیبی ۶۵٪ نظر بازار و ۳۵٪ نظر شخصی است؛ اگر نظر شخصی ثبت نشود، فقط وزن بازار استفاده می‌شود.</p>
+ <p class="muted">در هر مسابقه، نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و به‌عنوان پایه گردش فرم‌ها به کار می‌رود. اگر نظر برنامه X باشد، فرم‌ها به شکل X، X1، X2 و 1X2 ساخته می‌شوند؛ اگر نظر ۱ یا ۲ باشد نیز همان نتیجه در همه حالت‌های تک، دو و سه‌تیکی حفظ می‌شود. نظر شخصی شما جداگانه در وزن‌ها اثر دارد.</p>
  <div id="smartRandomStatus" class="notice">رندوم هوشمند آماده است.</div>
 </div>
 <div class="row"><button id="randomGenerateBtn" type="button" onclick="runRandomSafely()">ساخت فرم‌ها</button><button class="secondary" type="button" onclick="saveAll()">ذخیره</button></div>
@@ -73,7 +73,7 @@ function snapshot(ag){return ag.map(g=>({index:g.index,home:g.home,away:g.away,a
 function boolState(v,fallback){if(v===true||v===1||v==='1'||v==='true')return true;if(v===false||v===0||v==='0'||v==='false'||v==null)return v==null?fallback:false;return fallback}
 function normalizeGame(g,index){const base={...defGame(),...(g||{})};const raw=Array.isArray(base.allowed)?base.allowed:OUT;return {...base,index,enabled:boolState(base.enabled,true),locked:boolState(base.locked,false),allowed:OUT.filter(v=>raw.includes(v)),fixedPick:valid(base.fixedPick)?base.fixedPick:'1',personalPicks:OUT.filter(v=>Array.isArray(base.personalPicks)&&base.personalPicks.includes(v))}}
 function active(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled)}
-function smartBaseFor(g){const own=g.smartBase||'';if(own)return own;const group=smartGroups.find(x=>x.indices.includes(g.index));return group?.base||''}
+function smartBaseFor(g){const own=g.smartBase||'';if(own)return own;const group=smartGroups.find(x=>x.indices.includes(g.index));if(group?.base)return group.base;const recommendation=smartRecommendation(g,g.index);if(recommendation&&OUT.includes(recommendation.pick))return recommendation.pick;const saved=oddsData[g.index]?.programPick;return OUT.includes(saved)?saved:''}
 function renderSmartGroups(){const el=$('smartGroupList');if(!el)return;el.innerHTML=smartGroups.length?smartGroups.map((g,i)=>`<div class="row"><span>مسابقات ${g.indices.map(x=>fa(x+1)).join('، ')} ← پایه ${g.base}</span><button type="button" class="danger" onclick="removeSmartGroup(${i})">حذف</button></div>`).join(''):'هنوز گروهی ثبت نشده است.'}
 function addSmartGroup(){const raw=String($('smartGroupGames')?.value||'').trim();const base=$('smartGroupBase')?.value||'1';const nums=[...new Set(raw.split(/[,،\s]+/).filter(Boolean).map(x=>Number(x.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))))];if(!nums.length||nums.some(n=>!Number.isInteger(n)||n<1||n>games.length))return alert(`شماره مسابقه‌ها باید بین ۱ تا ${games.length} باشد.`);smartGroups=smartGroups.filter(g=>!g.indices.some(i=>nums.includes(i)));smartGroups.push({indices:nums.map(n=>n-1),base});renderSmartGroups();saveSmartSettings();$('smartGroupGames').value='';}
 function removeSmartGroup(i){smartGroups.splice(i,1);renderSmartGroups();saveSmartSettings()}
