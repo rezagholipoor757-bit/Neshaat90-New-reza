@@ -332,10 +332,23 @@ function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.len
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
 function randomPlans(ag,min,max,smartConfig=null){
+ // وابستگی‌ها داخل تابع تعریف شده‌اند تا تست مستقل موتور نیز همین منطق را اجرا کند.
+ const getRequired=g=>{
+  const required=Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[];
+  if(smartConfig?.enabled){
+   const base=smartConfig.baseByIndex?.[g.index]||(typeof smartBaseFor==='function'?smartBaseFor(g):g.smartBase||'');
+   if(OUT.includes(base))required.push(base);
+   if(smartConfig.patternMode==='exact'){
+    const odds=(typeof oddsData!=='undefined'&&oddsData[g.index]?.odds)||{};
+    OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold)required.push(v)});
+   }
+  }
+  return OUT.filter(v=>required.includes(v));
+ };
  // قیمت از حاصل‌ضرب تیک‌ها محاسبه می‌شود؛ قفل‌ها توسعه پیدا نمی‌کنند.
  const unit=ag.length===14?5:ag.length===15?2:ag.length===17?1:ag.length===20?0.05:1;
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
- const required=free.map(g=>requiredPicksForRandom(g,smartConfig));
+ const required=free.map(g=>getRequired(g));
  const minDoubles=required.filter((r,i)=>r.length===2).length;
  const minTriples=required.filter((r,i)=>r.length===3).length;
  let states=[{doubles:0,triples:0,rawCost:1,cost:Math.round(unit)}];
@@ -354,10 +367,22 @@ function randomPlans(ag,min,max,smartConfig=null){
 }
 function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
+ const getRequired=g=>{
+  const required=Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[];
+  if(smartConfig?.enabled){
+   const base=smartConfig.baseByIndex?.[g.index]||(typeof smartBaseFor==='function'?smartBaseFor(g):g.smartBase||'');
+   if(OUT.includes(base))required.push(base);
+   if(smartConfig.patternMode==='exact'){
+    const odds=(typeof oddsData!=='undefined'&&oddsData[g.index]?.odds)||{};
+    OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=smartConfig.threshold)required.push(v)});
+   }
+  }
+  return OUT.filter(v=>required.includes(v));
+ };
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
  const free=ag.filter(g=>!g.locked);
- const requiredByIndex=new Map(free.map(g=>[g.index,requiredPicksForRandom(g,smartConfig)]));
+ const requiredByIndex=new Map(free.map(g=>[g.index,getRequired(g)]));
  const requiredTriple=free.filter(g=>requiredByIndex.get(g.index).length===3);
  const requiredDouble=free.filter(g=>requiredByIndex.get(g.index).length===2);
  if(plan.triples<requiredTriple.length||plan.doubles<requiredDouble.length)return null;
