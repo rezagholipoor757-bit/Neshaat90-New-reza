@@ -269,15 +269,15 @@ function smartRecommendation(g,index){
   const lowGoals=goalValues.length?goalValues.reduce((x,y)=>x+y,0)/goalValues.length:null;
   const lowScoreFactor=lowGoals===null?null:Math.max(0,Math.min(1,(2.8-lowGoals)/1.3));
   const evidence=[];if(recentDraw!==null)evidence.push({v:recentDraw,w:.4});if(h2hDraw!==null)evidence.push({v:h2hDraw,w:.3});if(lowScoreFactor!==null)evidence.push({v:lowScoreFactor,w:.3});
-  if(evidence.length){const weight=evidence.reduce((n,x)=>n+x.w,0),drawEvidence=evidence.reduce((n,x)=>n+x.v*x.w,0)/weight;const drawAdj=(drawEvidence-.28)*30;score.X+=drawAdj;score['1']-=drawAdj*.30;score['2']-=drawAdj*.30;}
+  if(evidence.length){const weight=evidence.reduce((n,x)=>n+x.w,0),drawEvidence=evidence.reduce((n,x)=>n+x.v*x.w,0)/weight;const drawAdj=(drawEvidence-.26)*40;score.X+=drawAdj;score['1']-=drawAdj*.25;score['2']-=drawAdj*.25;}
   const parts=[];if(h.count)parts.push(`فرم ${h.count} بازی میزبان: ${h.points} امتیاز`);if(a.count)parts.push(`فرم ${a.count} بازی مهمان: ${a.points} امتیاز`);if(lowGoals!==null)parts.push(`میانگین گل تیم‌ها ${lowGoals.toFixed(2)}`);if(st.h2h?.count)parts.push(`مساوی رودررو ${Math.round((h2hDraw||0)*100)}٪ از ${st.h2h.count} بازی`);detail=parts.join('؛ ')+'.';
  }
  const floor=Math.min(...OUT.map(v=>score[v]));if(floor<0)for(const v of OUT)score[v]-=floor;
  const sum=OUT.reduce((n,v)=>n+score[v],0);if(!(sum>0))return null;
  const normalized=Object.fromEntries(OUT.map(v=>[v,score[v]/sum*100]));
- const marketPick=OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');const drawSupported=normalized.X>=27&&normalized.X>=normalized[marketPick]-4;const pick=drawSupported?'X':marketPick;
+ const marketPick=OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');const drawSupported=normalized.X>=24&&normalized.X>=normalized[marketPick]-8;const pick=drawSupported?'X':marketPick;
  const probsText=`۱=${normalized['1'].toFixed(1)}٪، X=${normalized.X.toFixed(1)}٪، ۲=${normalized['2'].toFixed(1)}٪`;
- const drawNote=pick==='X'?'احتمال مساوی از هر دو نتیجه دیگر بیشتر است؛ بنابراین X انتخاب شده است.':`در این مسابقه احتمال ${pick==='1'?'برد میزبان':'برد مهمان'} از احتمال مساوی و نتیجه دیگر بیشتر است.`;
+ const drawNote=pick==='X'?'احتمال مساوی قابل‌توجه و به نتیجه برتر نزدیک است؛ با درنظرگرفتن احتمال بازار و شواهد آماری، X انتخاب شده است.':`با ارزیابی هم‌زمان احتمال مساوی و دو نتیجه برد، ${pick==='1'?'برد میزبان':'برد مهمان'} برتری کافی دارد؛ مساوی همچنان در احتمال‌ها لحاظ شده است.`;
  const reason=detail?`${detail} احتمال ترکیبی: ${probsText}. ${drawNote}`:`فعلاً فقط ضرایب بازار موجود است؛ احتمال‌ها: ${probsText}. ${drawNote}`;
  return {pick,reason,prob:normalized,hasStats:!!detail};
 }
