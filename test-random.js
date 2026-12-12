@@ -120,7 +120,7 @@ if (
 
 // نگاشت نتیجه باید همیشه از دید میزبانِ ثبت‌شده در مسابقه باشد.
 const coreStart = source.indexOf('const canonicalResult=');
-const coreEnd = source.indexOf(';function defGame', coreStart);
+const coreEnd = source.indexOf('\nfunction defGame', coreStart);
 if (coreStart < 0 || coreEnd < 0) throw new Error('Result normalization helpers not found');
 const coreSandbox = { OUT: ['1', 'X', '2'] };
 vm.createContext(coreSandbox);
