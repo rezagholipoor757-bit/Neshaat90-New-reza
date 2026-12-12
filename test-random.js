@@ -118,6 +118,61 @@ if (
   throw new Error('Program pick 1 + personal picks X/2 must require one triple at cost 6');
 }
 
+// نگاشت نتیجه باید همیشه از دید میزبانِ ثبت‌شده در مسابقه باشد.
+const coreStart = source.indexOf('const canonicalResult=');
+const coreEnd = source.indexOf(';function defGame', coreStart);
+if (coreStart < 0 || coreEnd < 0) throw new Error('Result normalization helpers not found');
+const coreSandbox = { OUT: ['1', 'X', '2'] };
+vm.createContext(coreSandbox);
+vm.runInContext(
+  source.slice(coreStart, coreEnd) +
+  ';this.canonicalResult=canonicalResult;this.resultFromGoals=resultFromGoals;',
+  coreSandbox
+);
+if (coreSandbox.resultFromGoals(2, 1) !== '1') {
+  throw new Error('Home goals greater than away goals must map to 1');
+}
+if (coreSandbox.resultFromGoals(0, 1) !== '2') {
+  throw new Error('Away goals greater than home goals must map to 2');
+}
+if (coreSandbox.resultFromGoals(2, 2) !== 'X') {
+  throw new Error('Equal goals must map to X');
+}
+if (coreSandbox.canonicalResult('۱') !== '1' ||
+    coreSandbox.canonicalResult('۲') !== '2' ||
+    coreSandbox.canonicalResult('مساوی') !== 'X') {
+  throw new Error('Persian manual results must normalize to 1/X/2');
+}
+
+// ثبت دستی برد میزبان باید دقیقاً 1 بماند، حتی پس از ذخیره و رندر.
+const manualStart = source.indexOf('function setActualResult(');
+const manualEnd = source.indexOf('async function syncFinishedResults(', manualStart);
+if (manualStart < 0 || manualEnd < 0) throw new Error('setActualResult helper not found');
+const manualSandbox = {
+  actualResults: {},
+  manualActualResults: {},
+  canonicalResult: coreSandbox.canonicalResult,
+  valid: value => ['1', 'X', '2'].includes(value),
+  save: () => {},
+  renderAnalytics: () => {},
+  renderForms: () => {}
+};
+vm.createContext(manualSandbox);
+vm.runInContext(
+  source.slice(manualStart, manualEnd) +
+  ';this.setActualResult=setActualResult;',
+  manualSandbox
+);
+manualSandbox.setActualResult(0, '1');
+if (manualSandbox.actualResults[0] !== '1' ||
+    manualSandbox.manualActualResults[0] !== '1') {
+  throw new Error('Manual home win must remain 1 in stored results');
+}
+manualSandbox.setActualResult(1, '۲');
+if (manualSandbox.actualResults[1] !== '2') {
+  throw new Error('Manual away win must remain 2 in stored results');
+}
+
 // نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
 const autoStart = source.indexOf('function setAutomaticResult(');
 const autoEnd = source.indexOf('function setActualResult(', autoStart);
