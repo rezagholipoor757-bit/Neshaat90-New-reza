@@ -87,7 +87,7 @@ async function testRandom30(){if(!$('smartRandomEnabled')?.checked)return alert(
 function indices(f){return Array.isArray(f.activeIndices)?f.activeIndices:(f.gameSnapshot||[]).map(g=>g.index)}
 function snapGames(f){if(Array.isArray(f.gameSnapshot))return f.gameSnapshot;if(f.snapshotKey&&Array.isArray(formSnapshots[f.snapshotKey]))return formSnapshots[f.snapshotKey];return indices(f).map(i=>({index:i,...(games[i]||defGame())}))}
 function product(p,ids){let n=1;for(const i of ids){const a=p[i];if(!Array.isArray(a)||a.length<1||a.length>3||a.some(x=>!valid(x)))return NaN;n*=a.length}return n}
-function priceUnit(gameCount){if(gameCount===14)return 5;if(gameCount===15)return 2;if(gameCount===17)return 1;if(gameCount===20)return 0.05;return 1}
+function priceUnit(gameCount){if(gameCount===13)return 10;if(gameCount===14)return 5;if(gameCount===15)return 2;if(gameCount===17)return 1;if(gameCount===20)return 0.05;return 1}
 function price(f){const ids=indices(f),count=product(f.picks||{},ids);if(!Number.isFinite(count))return NaN;return Math.floor(count*priceUnit(ids.length))}
 function makeForm(method,picks,ag,extra={}){const ids=ag.map(g=>g.index),count=product(picks,ids);if(!Number.isFinite(count))throw Error('تیک‌های فرم معتبر نیستند');const cost=Math.floor(count*priceUnit(ids.length));return{id:uid(),method,picks,activeIndices:ids,gameSnapshot:snapshot(ag),price:cost,createdAt:new Date().toISOString(),...extra}}
 function normalize(f){let x={...f,picks:f.picks||{},locked:!!f.locked};if(!Array.isArray(x.gameSnapshot)&&!x.snapshotKey)x.gameSnapshot=(x.activeIndices||[]).map(i=>({index:i,...(games[i]||defGame())}));if(!Array.isArray(x.activeIndices))x.activeIndices=(x.gameSnapshot||[]).map(g=>g.index);x.price=price(x);return x}
