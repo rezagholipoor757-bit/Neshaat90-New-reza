@@ -173,6 +173,46 @@ if (manualSandbox.actualResults[1] !== '2') {
   throw new Error('Manual away win must remain 2 in stored results');
 }
 
+// سازنده فرم باید نظر برنامه و انتخاب‌های شخصی را در خود فرم نگه دارد.
+const candidateStart = source.indexOf('function makeRandomCandidate(');
+const candidateEnd = source.indexOf('\nfunction randomMaxPrice(', candidateStart);
+if (candidateStart < 0 || candidateEnd < 0) throw new Error('makeRandomCandidate function not found');
+const candidateGames = Array.from({ length: 15 }, (_, index) => ({
+  index,
+  allowed: ['1'],
+  locked: false,
+  fixedPick: '1',
+  personalPicks: index === 0 ? ['X', '2'] : []
+}));
+const candidateSandbox = {
+  OUT: ['1', 'X', '2'],
+  requiredPicksForRandom: g => g.index === 0 ? ['1', 'X', '2'] : [],
+  weightsForGame: () => ({ '1': 100, X: 0, '2': 0 }),
+  balancedWeightedPick: pool => pool[0],
+  makeForm: (method, picks) => ({ method, picks }),
+  price: () => 6
+};
+vm.createContext(candidateSandbox);
+vm.runInContext(
+  source.slice(candidateStart, candidateEnd) +
+  ';this.makeRandomCandidate=makeRandomCandidate;',
+  candidateSandbox
+);
+const candidate = candidateSandbox.makeRandomCandidate(
+  candidateGames,
+  [{ triples: 1, doubles: 0, cost: 6 }],
+  { '1': 100, X: 0, '2': 0 }
+);
+if (!candidate ||
+    JSON.stringify(candidate.picks[0]) !== JSON.stringify(['1', 'X', '2'])) {
+  throw new Error('Every Random candidate must retain program pick 1 and personal picks X/2');
+}
+if (candidateGames.slice(1).some(g =>
+  JSON.stringify(candidate.picks[g.index]) !== JSON.stringify(['1'])
+)) {
+  throw new Error('Unselected single matches must retain their allowed single pick');
+}
+
 // نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
 const autoStart = source.indexOf('function setAutomaticResult(');
 const autoEnd = source.indexOf('function setActualResult(', autoStart);
