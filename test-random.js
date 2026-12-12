@@ -118,6 +118,83 @@ if (
   throw new Error('Program pick 1 + personal picks X/2 must require one triple at cost 6');
 }
 
+// نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
+const autoStart = source.indexOf('function setAutomaticResult(');
+const autoEnd = source.indexOf('\\nfunction setActualResult(', autoStart);
+if (autoStart < 0 || autoEnd < 0) throw new Error('setAutomaticResult helper not found');
+const resultSandbox = {
+  actualResults: {},
+  manualActualResults: {},
+  canonicalResult: value => ['1', 'X', '2'].includes(value) ? value : '',
+  valid: value => ['1', 'X', '2'].includes(value)
+};
+vm.createContext(resultSandbox);
+vm.runInContext(source.slice(autoStart, autoEnd) + '\\nthis.setAutomaticResult = setAutomaticResult;', resultSandbox);
+if (!resultSandbox.setAutomaticResult(0, '1') || resultSandbox.actualResults[0] !== '1') {
+  throw new Error('Automatic home-win result must be stored as 1');
+}
+resultSandbox.actualResults[0] = 'X';
+resultSandbox.manualActualResults[0] = 'X';
+if (resultSandbox.setAutomaticResult(0, '2') || resultSandbox.actualResults[0] !== 'X') {
+  throw new Error('Automatic result must not overwrite manual draw');
+}
+if (resultSandbox.setAutomaticResult(1, 'invalid')) {
+  throw new Error('Invalid automatic result must be rejected');
+}
+
+// ترمیم باید دقیقاً 30 فرم اضافه کند و مسابقه قفل‌شده را تغییر ندهد.
+const repairStart = source.indexOf('function proposeCoverageRepair()');
+const repairEnd = source.indexOf('\\nfunction renderAnalytics()', repairStart);
+if (repairStart < 0 || repairEnd < 0) throw new Error('proposeCoverageRepair function not found');
+const repairGames = Array.from({ length: 15 }, (_, index) => ({
+  index,
+  allowed: index === 0 || index === 14 ? ['1', 'X', '2'] : index < 10 ? ['1', 'X'] : ['1'],
+  locked: index === 14,
+  fixedPick: '1',
+  personalPicks: index === 14 ? ['X'] : []
+}));
+const repairForms = Array.from({ length: 300 }, (_, n) => {
+  const picks = { 0: ['1'], 14: ['1'] };
+  for (let j = 1; j <= 9; j++) picks[j] = ((n >> (j - 1)) & 1) ? ['X'] : ['1'];
+  for (let j = 10; j < 14; j++) picks[j] = ['1'];
+  return { method: 'Random', picks, activeIndices: repairGames.map(g => g.index) };
+});
+const repairSandbox = {
+  forms: repairForms,
+  games: repairGames,
+  formPage: 0,
+  OUT: ['1', 'X', '2'],
+  active: () => repairGames,
+  requiredPicksForRandom: g => g.personalPicks || [],
+  makeForm: (method, picks, ag, extra) => ({
+    method,
+    picks,
+    activeIndices: ag.map(g => g.index),
+    ...extra
+  }),
+  formKey: f => Object.keys(f.picks).sort((a,b) => Number(a)-Number(b))
+    .map(i => i + ':' + (f.picks[i] || []).join('')).join('|'),
+  save: () => {},
+  renderForms: () => {},
+  renderAnalytics: () => {},
+  alert: message => { repairSandbox.lastAlert = message; },
+  fa: value => String(value)
+};
+vm.createContext(repairSandbox);
+vm.runInContext(
+  'const OUT = ["1","X","2"];\\n' +
+  source.slice(repairStart, repairEnd),
+  repairSandbox
+);
+repairSandbox.proposeCoverageRepair();
+const repairs = repairSandbox.forms.filter(f => f.repair);
+if (repairs.length !== 30 || repairSandbox.forms.length !== 330) {
+  throw new Error('Coverage repair must append exactly 30 unique forms');
+}
+if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
+  throw new Error('Coverage repair must preserve locked match fixed pick');
+}
+
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
 );
