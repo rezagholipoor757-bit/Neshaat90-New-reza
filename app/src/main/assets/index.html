@@ -331,7 +331,9 @@ function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.len
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
 function randomPlans(ag,min,max,smartConfig=null){
- const unit=priceUnit(ag.length),free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
+ // Keep this calculation local: the GitHub VM test extracts randomPlans independently.
+ const gameCount=ag.length,unit=gameCount===14?5:gameCount===15?2:gameCount===17?1:gameCount===20?0.05:1;
+ const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
  let states=[{doubles:0,triples:0,rawCost:1}];
  for(const g of free){
   const required=requiredPicksForRandom(g,smartConfig),base=Math.max(1,required.length);
