@@ -331,21 +331,43 @@ function subset(allowed,k,w,c,state){let pool=[...allowed],out=[];while(pool.len
 function weightedPick(allowed,w){const total=allowed.reduce((a,v)=>a+Math.max(0,w[v]||0),0);if(total<=0)return allowed[Math.floor(Math.random()*allowed.length)];let r=Math.random()*total;for(const v of allowed){r-=Math.max(0,w[v]||0);if(r<=0)return v}return allowed[allowed.length-1]}
 function weightedSubset(allowed,k,w){let pool=[...allowed],out=[];while(pool.length&&out.length<k){const v=weightedPick(pool,w);out.push(v);pool=pool.filter(x=>x!==v)}return OUT.filter(v=>out.includes(v))}
 function randomPlans(ag,min,max,smartConfig=null){
- // Keep this calculation local: the GitHub VM test extracts randomPlans independently.
- const gameCount=ag.length,unit=gameCount===14?5:gameCount===15?2:gameCount===17?1:gameCount===20?0.05:1;
+ // تابع مستقل برای تست VM گیت‌هاب؛ هیچ تابع بیرونی را فراخوانی نمی‌کند.
+ const OUT=['1','X','2'];
+ const getRequired=g=>{
+  const required=new Set(Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[]);
+  if(smartConfig?.enabled){
+   const oddsRoot=typeof oddsData!=='undefined'?oddsData:null;
+   const saved=oddsRoot?.[g.index]?.programPick||'';
+   const base=smartConfig.baseByIndex?.[g.index]||saved||g.smartBase||'';
+   if(OUT.includes(base))required.add(base);
+   if(smartConfig.patternMode==='exact'){
+    const odds=oddsRoot?.[g.index]?.odds||{};
+    OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=Number(smartConfig.threshold))required.add(v)});
+   }
+  }
+  return OUT.filter(v=>required.has(v));
+ };
+ const gameCount=ag.length;
+ const unit=gameCount===14?5:gameCount===15?2:gameCount===17?1:gameCount===20?0.05:1;
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
  let states=[{doubles:0,triples:0,rawCost:1}];
  for(const g of free){
-  const required=requiredPicksForRandom(g,smartConfig),base=Math.max(1,required.length);
+  const required=getRequired(g),base=Math.max(1,required.length);
   const capacity=Math.min(3,Math.max(g.allowed.length,base,g.allowed.length===1?3:0));
   const next=[];
   for(const st of states){
    for(let size=base;size<=capacity;size++){
-    const raw=st.rawCost*size;if(!Number.isSafeInteger(raw))continue;
+    const raw=st.rawCost*size;
+    if(!Number.isSafeInteger(raw))continue;
     next.push({doubles:st.doubles+(size===2?1:0),triples:st.triples+(size===3?1:0),rawCost:raw});
    }
   }
-  const seen=new Set();states=next.filter(st=>{const cost=Math.floor(st.rawCost*unit),key=st.doubles+'|'+st.triples;if(cost>max||seen.has(key))return false;seen.add(key);return true;});
+  const seen=new Set();
+  states=next.filter(st=>{
+   const cost=Math.floor(st.rawCost*unit),key=st.doubles+'|'+st.triples;
+   if(cost>max||seen.has(key))return false;
+   seen.add(key);return true;
+  });
  }
  return states.map(st=>({...st,cost:Math.floor(st.rawCost*unit)})).filter(st=>st.cost>=min&&st.cost<=max);
 }
