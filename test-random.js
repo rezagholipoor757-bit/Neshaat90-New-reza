@@ -22,6 +22,29 @@ for (const [i, script] of scripts.entries()) {
 }
 
 const source = scripts.join('\n');
+
+// نرخ تیک مسابقات 13تایی: 10 تومان
+const priceUnitStart = source.indexOf('function priceUnit(');
+const priceUnitEnd = source.indexOf('\nfunction price(', priceUnitStart);
+if (priceUnitStart < 0 || priceUnitEnd < 0) {
+  throw new Error('priceUnit function not found');
+}
+const priceSandbox = {};
+vm.createContext(priceSandbox);
+vm.runInContext(
+  source.slice(priceUnitStart, priceUnitEnd) + '\nthis.priceUnit = priceUnit;',
+  priceSandbox
+);
+if (priceSandbox.priceUnit(13) !== 10) {
+  throw new Error('13-game ticket price must be 10 toman');
+}
+if (priceSandbox.priceUnit(14) !== 5 ||
+    priceSandbox.priceUnit(15) !== 2 ||
+    priceSandbox.priceUnit(17) !== 1 ||
+    priceSandbox.priceUnit(20) !== 0.05) {
+  throw new Error('Existing ticket prices must remain unchanged');
+}
+
 const start = source.indexOf('function randomPlans(');
 const end = source.indexOf('\nfunction makeRandomCandidate(', start);
 
