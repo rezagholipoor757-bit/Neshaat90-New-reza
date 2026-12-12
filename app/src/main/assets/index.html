@@ -168,7 +168,7 @@ function requiredPicksForRandom(g,smartConfig=null){
  return OUT.filter(v=>required.has(v));
 }
 function baseWeightsForGame(g,fallback){
- // نظر برنامه سهم ۶۰٪ و نظر شخصی سهم ۴۰٪ دارد؛ هیچ‌کدام به تیک اجباری در همه فرم‌ها تبدیل نمی‌شوند.
+ // انتخاب‌های صریح برنامه و شخصی در requiredPicksForRandom اجباری‌اند؛ وزن ۶۰/۴۰ فقط توزیع گزینه‌های تکمیلی را هدایت می‌کند.
  const p=oddsData[g.index]?.prob;let program={...fallback},hasMarket=false;
  if(p&&OUT.every(v=>Number.isFinite(Number(p[v==='X'?'X':v]))&&Number(p[v==='X'?'X':v])>=0)){
   const raw={'1':Number(p['1']),'X':Number(p.X),'2':Number(p['2'])},sum=raw['1']+raw.X+raw['2'];
@@ -334,17 +334,12 @@ function randomPlans(ag,min,max,smartConfig=null){
  // تابع مستقل برای تست VM گیت‌هاب؛ هیچ تابع بیرونی را فراخوانی نمی‌کند.
  const OUT=['1','X','2'];
  const getRequired=g=>{
+  // با تابع اصلی requiredPicksForRandom یکسان است: نظر برنامه و شخصی همیشه اجباری‌اند.
   const required=new Set(Array.isArray(g.personalPicks)?g.personalPicks.filter(v=>OUT.includes(v)):[]);
-  if(smartConfig?.enabled){
-   const oddsRoot=typeof oddsData!=='undefined'?oddsData:null;
-   const saved=oddsRoot?.[g.index]?.programPick||'';
-   const base=smartConfig.baseByIndex?.[g.index]||saved||g.smartBase||'';
-   if(OUT.includes(base))required.add(base);
-   if(smartConfig.patternMode==='exact'){
-    const odds=oddsRoot?.[g.index]?.odds||{};
-    OUT.forEach(v=>{const odd=Number(odds[v]);if(Number.isFinite(odd)&&odd>1&&odd<=Number(smartConfig.threshold))required.add(v)});
-   }
-  }
+  const oddsRoot=typeof oddsData!=='undefined'?oddsData:null;
+  const program=oddsRoot?.[g.index]?.programPick||
+   (typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  if(OUT.includes(program))required.add(program);
   return OUT.filter(v=>required.has(v));
  };
  const gameCount=ag.length;
