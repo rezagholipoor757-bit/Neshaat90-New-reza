@@ -39,17 +39,6 @@ if (priceSandbox.priceUnit(13) !== 10) {
   throw new Error('13-game ticket price must be 10 toman');
 }
 
-// 13 مسابقه با نرخ 10 تومان: بازه 2000 تا 6000 باید ترکیب معتبر داشته باشد.
-// هشت دابل و پنج تک = 2^8 × 10 = 2560 تومان.
-const thirteenGames = Array.from({ length: 13 }, (_, index) => ({
-  index,
-  allowed: index < 8 ? ['1', 'X'] : ['1'],
-  locked: false
-}));
-const thirteenPlans = sandbox.randomPlans(thirteenGames, 2000, 6000);
-if (!thirteenPlans.some(p => p.doubles === 8 && p.triples === 0 && p.cost === 2560)) {
-  throw new Error('13-game Random must find the 2560-toman plan inside 2000–6000');
-}
 if (priceSandbox.priceUnit(14) !== 5 ||
     priceSandbox.priceUnit(15) !== 2 ||
     priceSandbox.priceUnit(17) !== 1 ||
@@ -71,6 +60,18 @@ vm.runInContext(
   source.slice(start, end) + '\nthis.randomPlans = randomPlans;',
   sandbox
 );
+
+// 13 مسابقه با نرخ 10 تومان: بازه 2000 تا 6000 باید ترکیب معتبر داشته باشد.
+// هشت دابل و پنج تک = 2^8 × 10 = 2560 تومان.
+const thirteenGames = Array.from({ length: 13 }, (_, index) => ({
+  index,
+  allowed: index < 8 ? ['1', 'X'] : ['1'],
+  locked: false
+}));
+const thirteenPlans = sandbox.randomPlans(thirteenGames, 2000, 6000);
+if (!thirteenPlans.some(p => p.doubles === 8 && p.triples === 0 && p.cost === 2560)) {
+  throw new Error('13-game Random must find the 2560-toman plan inside 2000–6000');
+}
 
 // 15 مسابقه تک: قیمت پایه 2 تومان
 const singles = Array.from({ length: 15 }, (_, index) => ({
