@@ -120,7 +120,7 @@ if (
 
 // نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
 const autoStart = source.indexOf('function setAutomaticResult(');
-const autoEnd = source.indexOf('\\nfunction setActualResult(', autoStart);
+const autoEnd = source.indexOf('function setActualResult(', autoStart);
 if (autoStart < 0 || autoEnd < 0) throw new Error('setAutomaticResult helper not found');
 const resultSandbox = {
   actualResults: {},
@@ -129,7 +129,7 @@ const resultSandbox = {
   valid: value => ['1', 'X', '2'].includes(value)
 };
 vm.createContext(resultSandbox);
-vm.runInContext(source.slice(autoStart, autoEnd) + '\\nthis.setAutomaticResult = setAutomaticResult;', resultSandbox);
+vm.runInContext(source.slice(autoStart, autoEnd) + ';this.setAutomaticResult = setAutomaticResult;', resultSandbox);
 if (!resultSandbox.setAutomaticResult(0, '1') || resultSandbox.actualResults[0] !== '1') {
   throw new Error('Automatic home-win result must be stored as 1');
 }
@@ -144,7 +144,7 @@ if (resultSandbox.setAutomaticResult(1, 'invalid')) {
 
 // ترمیم باید دقیقاً 30 فرم اضافه کند و مسابقه قفل‌شده را تغییر ندهد.
 const repairStart = source.indexOf('function proposeCoverageRepair()');
-const repairEnd = source.indexOf('\\nfunction renderAnalytics()', repairStart);
+const repairEnd = source.indexOf('function renderAnalytics()', repairStart);
 if (repairStart < 0 || repairEnd < 0) throw new Error('proposeCoverageRepair function not found');
 const repairGames = Array.from({ length: 15 }, (_, index) => ({
   index,
@@ -182,7 +182,7 @@ const repairSandbox = {
 };
 vm.createContext(repairSandbox);
 vm.runInContext(
-  'const OUT = ["1","X","2"];\\n' +
+  'const OUT = ["1","X","2"];' +
   source.slice(repairStart, repairEnd),
   repairSandbox
 );
