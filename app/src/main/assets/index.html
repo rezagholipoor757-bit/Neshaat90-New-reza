@@ -720,6 +720,7 @@ async function generateRadikal(){
 function save(){try{localStorage.setItem('neshaat90_state',JSON.stringify({version:10.9,games,forms,archivedForms,formSnapshots,radikalBatches,oddsData,actualResults,manualActualResults,smartGroups}))}catch(e){alert('ذخیره‌سازی مرورگر ناموفق بود؛ پشتیبان بگیر')}}
 function load(){try{let x=JSON.parse(localStorage.getItem('neshaat90_state')||'null');if(!x)return false;if(!Array.isArray(x.games)||x.games.length<13||x.games.length>20)return false;games=x.games.map((g,index)=>normalizeGame(g,index));formSnapshots=x.formSnapshots||{};radikalBatches=x.radikalBatches||{};oddsData=x.oddsData||{};actualResults=x.actualResults||{};manualActualResults=x.manualActualResults||{};smartGroups=Array.isArray(x.smartGroups)?x.smartGroups:smartGroups;forms=Array.isArray(x.forms)?x.forms.map(normalize):[];archivedForms=Array.isArray(x.archivedForms)?x.archivedForms.map(normalize):[];return true}catch(e){return false}}
 
+function setAutomaticResult(i,v){const result=canonicalResult(v);if(!valid(result)||valid(manualActualResults[i])||actualResults[i]===result)return false;actualResults[i]=result;return true}
 function setActualResult(i,v){const result=canonicalResult(v);if(v!==''&&!result)return;if(result){actualResults[i]=result;manualActualResults[i]=result;}else{delete actualResults[i];delete manualActualResults[i];}save();renderAnalytics();renderForms()}
 async function syncFinishedResults(showAlert=false){
  const key=$('footballApiKey')?.value.trim()||'';
@@ -738,12 +739,12 @@ async function syncFinishedResults(showAlert=false){
    if(!fx){notMatched++;continue;}
    const status=String(fx.fixture?.status?.short||'').toUpperCase();
    if(!['FT','AET','PEN'].includes(status)||!Number.isFinite(Number(fx.goals?.home))||!Number.isFinite(Number(fx.goals?.away))){notFinished++;continue;}
-   const result=canonicalResult(resultFromGoals(fx.goals.home,fx.goals.away));
-   if(!valid(manualActualResults[i])&&actualResults[i]!==result){actualResults[i]=result;imported++;}
+   const result=resultFromGoals(fx.goals.home,fx.goals.away);
+   if(setAutomaticResult(i,result))imported++;
    g.fixtureId=fx.fixture?.id||g.fixtureId;g.fixtureDate=fx.fixture?.date?String(fx.fixture.date).slice(0,10):(g.fixtureDate||date);g.fixtureStatus=status;g.fixtureStatusLong=fx.fixture?.status?.long||'Finished';
   }catch(e){failed++;}
  }
- save();renderAnalytics();renderGames();
+ save();renderAnalytics();renderGames();renderForms();
  const msg=`ثبت شد: ${fa(imported)} نتیجه جدید/اصلاح‌شده | قبلاً ثبت‌شده یا بدون تغییر: ${fa(targets.length-imported-notFinished-notMatched-failed)} | هنوز نهایی نشده: ${fa(notFinished)} | تطبیق پیدا نشد: ${fa(notMatched)} | خطای سرویس: ${fa(failed)}.`;
  $('resultsSyncStatus').textContent=msg;
  if(notFinished===0&&failed===0){try{localStorage.setItem('neshaat90_last_results_sync',JSON.stringify({date,at:new Date().toISOString()}));}catch(e){}}
@@ -777,7 +778,7 @@ function proposeCoverageRepair(){
    for(const v of permitted){
     const pair=g.index+'|'+v,deficit=target-(coverage[g.index]?.[v]||0);if(deficit<=bestDeficit||blocked.has(pair)||(g.locked&&g.fixedPick!==v))continue;
     for(let offset=0;offset<base.length;offset++){
-     const source=base[(n+offset)%base.length],picks={};for(const game of ag)picks[game.index]=OUT.filter(x=>(source.picks?.[game.index]||[]).includes(x)||requiredPicksForRandom(game).includes(x));
+     const source=base[(n+offset)%base.length],picks={};for(const game of ag){if(game.locked){picks[game.index]=[game.fixedPick];continue;}picks[game.index]=OUT.filter(x=>(source.picks?.[game.index]||[]).includes(x)||requiredPicksForRandom(game).includes(x));}
      const old=picks[g.index]||[];if(old.includes(v)||old.length>=3)continue;
      picks[g.index]=OUT.filter(x=>old.includes(x)||x===v);
      const candidate=makeForm('Random ترمیم',picks,ag,{repair:true,repairReason:`تقویت گزینه ${v} در مسابقه ${g.index+1}`});
@@ -787,7 +788,7 @@ function proposeCoverageRepair(){
    }
   }
   if(!best||!bestForm)break;
-  seen.add(formKey(bestForm));added.push(bestForm);coverage[best.index][best.value]++;
+  seen.add(formKey(bestForm));added.push(bestForm);for(const game of ag)for(const pick of bestForm.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][pick]++;
  }
  if(!added.length)return alert('با توجه به فرم‌های موجود، گزینه کم‌پوششِ قابل افزودن و فرم یکتای تازه پیدا نشد.');
  forms.push(...added);formPage=0;save();renderForms();renderAnalytics();
