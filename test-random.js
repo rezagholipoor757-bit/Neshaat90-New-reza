@@ -95,6 +95,29 @@ if (
   throw new Error('Locked game must not add a tick');
 }
 
+// نظر برنامه و انتخاب‌های شخصی حتی با خاموش بودن سوییچ هوشمند باید در قیمت پایه لحاظ شوند.
+sandbox.oddsData = { 0: { programPick: '1' } };
+const requiredPicks = Array.from({ length: 15 }, (_, index) => ({
+  index,
+  allowed: ['1'],
+  personalPicks: index === 0 ? ['X', '2'] : [],
+  locked: false
+}));
+const requiredPlans = sandbox.randomPlans(
+  requiredPicks,
+  6,
+  6,
+  { enabled: false }
+);
+if (
+  requiredPlans.length !== 1 ||
+  requiredPlans[0].triples !== 1 ||
+  requiredPlans[0].doubles !== 0 ||
+  requiredPlans[0].cost !== 6
+) {
+  throw new Error('Program pick 1 + personal picks X/2 must require one triple at cost 6');
+}
+
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
 );
