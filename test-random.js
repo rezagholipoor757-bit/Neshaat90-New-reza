@@ -384,6 +384,14 @@ if (singleRepairs.some(f => singleRepairGames.some(g =>
 ))) {
   throw new Error('Single-game repair picks must remain valid 1/X/2 outcomes');
 }
+const expandedGamesPerRepair = singleRepairs.map(f => singleRepairGames.filter(g => (f.picks[g.index] || []).length > 1).length);
+if (expandedGamesPerRepair.some(count => count > 2)) {
+  throw new Error('Each backup form must expand no more than two matches to control its price');
+}
+const diversifiedMatchCount = new Set(singleRepairs.flatMap(f => singleRepairGames.filter(g => (f.picks[g.index] || []).length > 1).map(g => g.index))).size;
+if (diversifiedMatchCount < 8) {
+  throw new Error('Backup forms must distribute coverage across at least eight different matches');
+}
 
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
