@@ -769,60 +769,90 @@ function toggleErrorStats(){const el=$('errorStatsDetails');if(!el)return;el.ope
 function proposeCoverageRepair(options={}){
  const silent=!!options.silent;
  const base=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
- const result=(added,reason,target,detail='')=>({added,reason,target,detail,message:reason==='coverage-sufficient'?'پوشش گزینه‌های مجاز به حد هدف رسیده است؛ ترمیمی لازم نبود.':reason==='no-unique-candidate'?'کمبود پوشش وجود داشت، اما با حفظ قفل‌ها و انتخاب‌های اجباری فرم یکتای مجاز پیدا نشد.':reason==='already-repaired'?'برای این مجموعه قبلاً فرم ترمیمی ثبت شده است.':reason==='no-base-forms'?'فرم پایه Random برای بررسی پوشش پیدا نشد.':added?fa(added)+' فرم پشتیبان اضافه شد.':'ترمیم انجام نشد.'});
+ const result=(added,reason,target,detail='')=>({added,reason,target,detail,message:reason==='coverage-sufficient'?'پوشش ریسک و ترکیب گزینه‌های مجاز به حد هدف رسیده است؛ ترمیمی لازم نبود.':reason==='no-unique-candidate'?'کمبود پوشش ریسک وجود داشت، اما با حفظ قفل‌ها و انتخاب‌های اجباری فرم یکتای مجاز پیدا نشد.':reason==='already-repaired'?'برای این مجموعه قبلاً فرم ترمیمی ثبت شده است.':reason==='no-base-forms'?'فرم پایه Random برای بررسی پوشش پیدا نشد.':added?fa(added)+' فرم پشتیبان اضافه شد.':'ترمیم انجام نشد.'});
  if(forms.some(f=>f.repair)){const r=result(0,'already-repaired');if(!silent)alert(r.message);return r;}
  if(!base.length){const r=result(0,'no-base-forms');if(!silent)alert(r.message);return r;}
  const ag=active(),coverage={};for(const g of ag)coverage[g.index]={'1':0,X:0,'2':0};
  base.forEach(f=>{for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++});
- const fallback={'1':45,X:30,'2':25},targets={};
+ const fallback={'1':45,X:30,'2':25},targets={},riskPairs=[];
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ const marketData=typeof oddsData==='object'&&oddsData?oddsData:{};
  for(const g of ag){
-  let weights=fallback;
-  try{if(typeof baseWeightsForGame==='function')weights=baseWeightsForGame(g,fallback)||fallback;}catch(e){}
-  const sum=OUT.reduce((n,v)=>n+Math.max(0,Number(weights[v])||0),0)||100;
-  targets[g.index]={};
-  for(const v of OUT)targets[g.index][v]=Math.max(3,Math.ceil(base.length*(Math.max(0,Number(weights[v])||0)/sum)*.55));
- }
- const added=[],seen=new Set(forms.map(formKey));
- let hadDeficit=false;
- for(let n=0;n<30;n++){
-  let bestForm=null,bestDeficit=0,bestPair=null;
-  for(const g of ag){
-   const required=requiredPicksForRandom(g),permitted=OUT.filter(v=>g.allowed.includes(v)||required.includes(v));
-   for(const v of permitted){
-    if(g.locked&&g.fixedPick!==v)continue;
-    const deficit=(targets[g.index]?.[v]||3)-(coverage[g.index]?.[v]||0);
-    if(deficit<=0)continue;
-    hadDeficit=true;
-    for(let offset=0;offset<base.length;offset++){
-     const source=base[(n+offset)%base.length],picks={};
-     for(const game of ag){
-      if(game.locked){picks[game.index]=[game.fixedPick];continue;}
-      const must=requiredPicksForRandom(game);
-      picks[game.index]=OUT.filter(x=>(source.picks?.[game.index]||[]).includes(x)||must.includes(x));
-     }
-     const old=picks[g.index]||[];
-     if(old.includes(v)||old.length>=3)continue;
-     picks[g.index]=OUT.filter(x=>old.includes(x)||x===v);
-     const candidate=makeForm('Random ترمیم',picks,ag,{repair:true,repairReason:`تقویت گزینه ${v} در مسابقه ${g.index+1}`});
-     const key=formKey(candidate);
-     if(seen.has(key))continue;
-     if(deficit>bestDeficit){bestDeficit=deficit;bestForm=candidate;bestPair={index:g.index,value:v};}
-     break;
-    }
-   }
+  const required=requiredPicksForRandom(g),permitted=OUT.filter(v=>g.allowed.includes(v)||required.includes(v));
+  let weights=fallback;try{if(typeof baseWeightsForGame==='function')weights=baseWeightsForGame(g,fallback)||fallback;}catch(e){}
+  const weightSum=permitted.reduce((n,v)=>n+Math.max(0,Number(weights[v])||0),0)||permitted.length||1;
+  const normalized=Object.fromEntries(OUT.map(v=>[v,permitted.includes(v)?(Math.max(0,Number(weights[v])||0)||1)/weightSum:0]));
+  const data=marketData[g.index]||{},raw=data.prob||{},market={};
+  let marketSum=0;
+  for(const v of OUT){const n=Number(raw[v]);market[v]=Number.isFinite(n)&&n>=0?n:0;marketSum+=market[v];}
+  const program=data.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const mainPick=OUT.includes(program)?program:OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,permitted[0]||'1');
+  let risk,entropy=0;
+  if(marketSum>0){
+   const probs=OUT.map(v=>market[v]/marketSum).filter(p=>p>0);
+   entropy=probs.reduce((n,p)=>n-p*Math.log(p),0)/Math.log(3);
+   risk=clamp(.65*(1-market[mainPick]/marketSum)+.35*entropy,.05,.95);
+  }else{
+   const probs=permitted.map(v=>normalized[v]).filter(p=>p>0);
+   entropy=probs.length>1?probs.reduce((n,p)=>n-p*Math.log(p),0)/Math.log(Math.max(2,permitted.length)):0;
+   // بدون ضریب معتبر، انتخاب برنامه را قطعی فرض نمی‌کنیم؛ ریسک پایه متوسط می‌ماند.
+   risk=OUT.includes(program)?Math.max(.42,.65*(1-normalized[mainPick])+.35*entropy):clamp(.65*(1-normalized[mainPick])+.35*entropy,.15,.9);
   }
-  if(!bestForm)break;
-  const key=formKey(bestForm);seen.add(key);added.push(bestForm);
-  for(const game of ag)for(const pick of bestForm.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][pick]++;
+  targets[g.index]={};
+  const alternatives=permitted.filter(v=>!required.includes(v)&&!(g.locked&&g.fixedPick!==v)&&v!==mainPick);
+  const altWeight=alternatives.reduce((n,v)=>n+(normalized[v]||0),0)||alternatives.length||1;
+  for(const v of alternatives){
+   const share=(normalized[v]||1)/altWeight;
+   const target=Math.max(2,Math.ceil(base.length*risk*share*.72));
+   targets[g.index][v]=target;
+   const deficit=target-(coverage[g.index]?.[v]||0);
+   if(deficit>0)riskPairs.push({index:g.index,value:v,target,deficit,risk,score:risk*share*(1+Math.min(1,deficit/Math.max(1,target)))});
+  }
  }
- if(!added.length){
-  const reason=hadDeficit?'no-unique-candidate':'coverage-sufficient',r=result(0,reason,targets);
-  if(!silent)alert(r.message);return r;
+ riskPairs.sort((a,b)=>b.score-a.score||b.deficit-a.deficit);
+ if(!riskPairs.length){const r=result(0,'coverage-sufficient',targets);if(!silent)alert(r.message);return r;}
+ const added=[],seen=new Set(forms.map(formKey));
+ // هر فرم پشتیبان چند مسابقه پرریسک را هم‌زمان تقویت می‌کند تا پوشش ترکیبی بهتر شود.
+ for(let n=0;n<30;n++){
+  let candidate=null;
+  for(let offset=0;offset<base.length&&!candidate;offset++){
+   const source=base[(n+offset)%base.length],picks={};
+   for(const game of ag){
+    if(game.locked){picks[game.index]=[game.fixedPick];continue;}
+    const must=requiredPicksForRandom(game);
+    picks[game.index]=OUT.filter(x=>(source.picks?.[game.index]||[]).includes(x)||must.includes(x));
+   }
+   const selectedGames=new Set(),chosen=[];
+   const ordered=[...riskPairs].sort((a,b)=>{
+    const da=(targets[a.index]?.[a.value]||0)-(coverage[a.index]?.[a.value]||0);
+    const db=(targets[b.index]?.[b.value]||0)-(coverage[b.index]?.[b.value]||0);
+    return db-da||b.score-a.score;
+   });
+   const shift=n%Math.max(1,ordered.length);
+   const rotated=ordered.slice(shift).concat(ordered.slice(0,shift));
+   for(const pair of rotated){
+    if(selectedGames.has(pair.index))continue;
+    const game=ag.find(x=>x.index===pair.index);if(!game||game.locked)continue;
+    const old=picks[pair.index]||[];
+    if(old.includes(pair.value)||old.length>=3)continue;
+    picks[pair.index]=OUT.filter(x=>old.includes(x)||x===pair.value);
+    selectedGames.add(pair.index);chosen.push(pair);
+    if(chosen.length>=Math.min(4,Math.max(2,ag.length>=8?3:2)))break;
+   }
+   if(!chosen.length)continue;
+   const form=makeForm('Random ترمیم',picks,ag,{repair:true,repairReason:'تقویت ترکیبی مسابقات پرریسک: '+chosen.map(x=>`${x.index+1}=${x.value}`).join('، ')});
+   const key=formKey(form);if(seen.has(key))continue;
+   candidate=form;seen.add(key);
+  }
+  if(!candidate)break;
+  added.push(candidate);
+  for(const game of ag)for(const pick of candidate.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][pick]++;
  }
+ if(!added.length){const r=result(0,'no-unique-candidate',targets);if(!silent)alert(r.message);return r;}
  forms.push(...added);formPage=0;save();renderForms();renderAnalytics();
  const summary=added.map(f=>f.repairReason).reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{});
- const detail=Object.entries(summary).map(([k,v])=>`${k}: ${fa(v)} فرم`).join(' | ');
- const r=result(added.length,'added',targets,detail);r.message=`${fa(added.length)} فرم پشتیبان اضافه شد. ${detail}`;
+ const detail=Object.entries(summary).slice(0,4).map(([k,v])=>`${k}: ${fa(v)} فرم`).join(' | ');
+ const r=result(added.length,'added',targets,detail);r.message=`${fa(added.length)} فرم پشتیبان با تقویت ترکیبی مسابقات پرریسک اضافه شد. ${detail}`;
  if(!silent)alert(r.message);
  return r;
 }
