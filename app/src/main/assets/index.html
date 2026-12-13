@@ -267,7 +267,10 @@ function recordSelectedRotationCoverage(form,ag,state){
  for(const g of ag){
   if(g.locked)continue;
   const entry=state[g.index];if(!entry)continue;
-  for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick))entry.coverage[pick]++;
+  const picks=form.picks?.[g.index]||[];
+  for(const pick of picks)if(OUT.includes(pick))entry.coverage[pick]++;
+  const size=picks.length;
+  if(size===2||size===3){if(!entry.sizeCounts)entry.sizeCounts={2:0,3:0};entry.sizeCounts[size]++;}
  }
 }
 function smartRecommendation(g,index){
