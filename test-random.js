@@ -396,3 +396,5 @@ if (diversifiedMatchCount < 8) {
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
 );
+
+// Trigger CI for the latest Random repair cost and diversification assertions.
