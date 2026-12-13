@@ -776,7 +776,46 @@ function proposeCoverageRepair(options={}){
  const base=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
  const result=(added,reason,target,detail='')=>({added,reason,target,detail,message:reason==='coverage-sufficient'?'پوشش ریسک و ترکیب گزینه‌های مجاز به حد هدف رسیده است؛ ترمیمی لازم نبود.':reason==='no-unique-candidate'?'کمبود پوشش ریسک وجود داشت، اما با حفظ قفل‌ها و انتخاب‌های اجباری فرم یکتای مجاز پیدا نشد.':reason==='already-repaired'?'برای این مجموعه قبلاً فرم ترمیمی ثبت شده است.':reason==='no-base-forms'?'فرم پایه Random برای بررسی پوشش پیدا نشد.':added?fa(added)+' فرم پشتیبان اضافه شد.':'ترمیم انجام نشد.'});
  if(!base.length){const r=result(0,'no-base-forms');if(!silent)alert(r.message);return r;}
- const ag=active(),coverage={};for(const g of ag)coverage[g.index]={'1':0,X:0,'2':0};
+ const ag=active();
+ // وقتی نتایج همه مسابقات ثبت شده‌اند، فرم‌های تک‌خطای واقعی را مستقیماً ترمیم کن.
+ // فقط نتیجه همان بازیِ جاافتاده اضافه می‌شود؛ انتخاب‌های دیگر و قفل‌ها دست‌نخورده می‌مانند.
+ const resultsComplete=ag.length>0&&ag.every(g=>valid(actualResults?.[g.index]));
+ if(resultsComplete){
+  const seenResultRepairs=new Set(forms.map(formKey)),targeted=[];
+  for(const source of base){
+   if(targeted.length>=30)break;
+   const ids=Array.isArray(source.activeIndices)&&source.activeIndices.length?source.activeIndices:ag.map(g=>g.index);
+   let errors=0,missedIndex=null,blocked=false;
+   for(const index of ids){
+    const actual=actualResults[index],game=ag.find(g=>g.index===index);
+    if(!valid(actual)){blocked=true;break;}
+    if(!(source.picks?.[index]||[]).includes(actual)){errors++;missedIndex=index;}
+   }
+   if(blocked||errors!==1||missedIndex===null)continue;
+   const missedGame=ag.find(g=>g.index===missedIndex);
+   if(!missedGame||missedGame.locked)continue;
+   const picks={};
+   for(const game of ag){
+    const required=requiredPicksForRandom(game);
+    if(game.locked){picks[game.index]=[game.fixedPick];continue;}
+    const old=source.picks?.[game.index]||[];
+    picks[game.index]=OUT.filter(v=>old.includes(v)||required.includes(v)||(game.index===missedIndex&&v===actualResults[missedIndex]));
+   }
+   const form=makeForm('Random ترمیم نتیجه',picks,ag,{repair:true,repairReason:'اصلاح تک‌خطا بر اساس نتیجه واقعی مسابقه '+(missedIndex+1)});
+   const key=formKey(form);
+   if(seenResultRepairs.has(key))continue;
+   seenResultRepairs.add(key);targeted.push(form);
+  }
+  if(targeted.length){
+   forms.push(...targeted);formPage=0;save();renderForms();renderAnalytics();
+   const detail='اصلاح مستقیم '+fa(targeted.length)+' فرم تک‌خطا با افزودن نتیجه واقعیِ بازی اشتباه';
+   const r=result(targeted.length,'result-targeted',{},detail);
+   r.message=detail+' انجام شد؛ قفل‌ها و انتخاب‌های دیگر حفظ شدند.';
+   if(!silent)alert(r.message);
+   return r;
+  }
+ }
+ const coverage={};for(const g of ag)coverage[g.index]={'1':0,X:0,'2':0};
  // پوشش فرم‌های پشتیبان قبلی نیز شمرده می‌شود تا ترمیم قابل تکرار و افزایشی باشد.
  forms.filter(f=>String(f.method||'').startsWith('Random')).forEach(f=>{for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++});
  const fallback={'1':45,X:30,'2':25},targets={},riskPairs=[];
