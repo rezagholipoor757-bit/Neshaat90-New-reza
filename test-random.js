@@ -331,6 +331,40 @@ if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
 }
 
+// با ثبت نتایج واقعی، هر فرم تک‌خطا باید با افزودن همان نتیجه جاافتاده به فرم سالم تبدیل شود.
+const targetedGames = Array.from({ length: 15 }, (_, index) => ({
+  index, allowed: ['1', 'X', '2'], locked: false, fixedPick: '1', personalPicks: []
+}));
+const targetedActual = Object.fromEntries(targetedGames.map(g => [g.index, g.index === 3 ? 'X' : '1']));
+const targetedForms = Array.from({ length: 30 }, (_, n) => {
+  const picks = Object.fromEntries(targetedGames.map(g => [g.index, g.index === 3 ? ['1'] : ['1']]));
+  for (let bit = 0; bit < 5; bit++) if ((n >> bit) & 1) picks[bit + 5] = ['1', 'X'];
+  return { method: 'Random', picks, activeIndices: targetedGames.map(g => g.index) };
+});
+const targetedSandbox = {
+  forms: targetedForms, games: targetedGames, actualResults: targetedActual, formPage: 0,
+  OUT: ['1', 'X', '2'], active: () => targetedGames,
+  requiredPicksForRandom: () => [],
+  makeForm: (method, picks, ag, extra) => ({ method, picks, activeIndices: ag.map(g => g.index), ...extra }),
+  formKey: f => Object.keys(f.picks).sort((a,b) => Number(a)-Number(b)).map(i => i + ':' + (f.picks[i] || []).join('')).join('|'),
+  save: () => {}, renderForms: () => {}, renderAnalytics: () => {},
+  alert: message => { targetedSandbox.lastAlert = message; }, fa: value => String(value),
+  valid: value => ['1', 'X', '2'].includes(value)
+};
+vm.createContext(targetedSandbox);
+vm.runInContext('const OUT = ["1","X","2"];' + source.slice(repairStart, repairEnd), targetedSandbox);
+targetedSandbox.proposeCoverageRepair();
+const targetedRepairs = targetedSandbox.forms.filter(f => f.repair);
+if (targetedRepairs.length !== 30 || targetedSandbox.forms.length !== 60) {
+  throw new Error('Result-targeted repair must append 30 unique forms from 30 one-error bases');
+}
+if (targetedRepairs.some(f => JSON.stringify(f.picks[3]) !== JSON.stringify(['1', 'X']))) {
+  throw new Error('Each result-targeted repair must add the actual missed result to the one wrong match');
+}
+if (targetedRepairs.some(f => targetedGames.some(g => !(f.picks[g.index] || []).includes(targetedActual[g.index])))) {
+  throw new Error('Every result-targeted repair must be healthy against the recorded actual results');
+}
+
 // مسابقه تک‌گزینه‌ایِ آزاد باید در ترمیم هم مثل موتور اصلی به دابل/تریپل قابل گسترش باشد.
 const singleRepairGames = Array.from({ length: 15 }, (_, index) => ({
   index,
