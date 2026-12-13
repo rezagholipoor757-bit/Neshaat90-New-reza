@@ -496,12 +496,12 @@ for (const size of [2, 3]) {
 }
 
 // انتخاب نهایی باید با امتیاز نرم، مسابقه کم‌سهم‌تر را برای دابل/تریپل ترجیح دهد؛ بدون سقف اجباری.
-const rotationStart = source.indexOf('function randomStructureBalanceScore(');
-const rotationEnd = source.indexOf('function recordSelectedRotationCoverage(', rotationStart);
-if (rotationStart < 0 || rotationEnd < 0) throw new Error('Soft structure balance helper not found');
+const softRotationStart = source.indexOf('function randomStructureBalanceScore(');
+const softRotationEnd = source.indexOf('function recordSelectedRotationCoverage(', softRotationStart);
+if (softRotationStart < 0 || softRotationEnd < 0) throw new Error('Soft structure balance helper not found');
 const rotationSandbox = {};
 vm.createContext(rotationSandbox);
-vm.runInContext(source.slice(rotationStart, rotationEnd) + ';this.randomStructureBalanceScore=randomStructureBalanceScore;', rotationSandbox);
+vm.runInContext(source.slice(softRotationStart, softRotationEnd) + ';this.randomStructureBalanceScore=randomStructureBalanceScore;', rotationSandbox);
 const rotationGames = Array.from({ length: 3 }, (_, index) => ({ index, locked: false }));
 const rotationPool = [
   { picks: { 0: ['1','X'], 1: ['1'], 2: ['1'] } },
