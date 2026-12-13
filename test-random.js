@@ -298,6 +298,8 @@ const repairForms = Array.from({ length: 200 }, (_, n) => {
 const repairSandbox = {
   forms: repairForms,
   games: repairGames,
+  actualResults: {},
+  valid: value => ['1', 'X', '2'].includes(value),
   formPage: 0,
   OUT: ['1', 'X', '2'],
   active: () => repairGames,
@@ -381,6 +383,8 @@ const singleRepairForms = Array.from({ length: 200 }, () => ({
 const singleRepairSandbox = {
   forms: singleRepairForms,
   games: singleRepairGames,
+  actualResults: {},
+  valid: value => ['1', 'X', '2'].includes(value),
   formPage: 0,
   OUT: ['1', 'X', '2'],
   active: () => singleRepairGames,
