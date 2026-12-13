@@ -356,7 +356,26 @@ const targetedSandbox = {
 };
 vm.createContext(targetedSandbox);
 vm.runInContext('const OUT = ["1","X","2"];' + source.slice(repairStart, repairEnd), targetedSandbox);
-targetedSandbox.proposeCoverageRepair();
+// ساخت خودکار یا اجرای دکمهٔ «ترمیم هوشمند پوشش» نباید ترمیم نتیجه‌محور بسازد، حتی اگر نتایج از قبل کامل باشند.
+const automaticResultSandbox = {
+  forms: targetedForms.map(f => ({...f, picks: {...f.picks}})),
+  games: targetedGames, actualResults: targetedActual, formPage: 0,
+  OUT: ['1', 'X', '2'], active: () => targetedGames,
+  requiredPicksForRandom: () => [],
+  makeForm: (method, picks, ag, extra) => ({ method, picks, activeIndices: ag.map(g => g.index), ...extra }),
+  formKey: f => Object.keys(f.picks).sort((a,b) => Number(a)-Number(b)).map(i => i + ':' + (f.picks[i] || []).join('')).join('|'),
+  save: () => {}, renderForms: () => {}, renderAnalytics: () => {},
+  alert: () => {}, fa: value => String(value),
+  valid: value => ['1', 'X', '2'].includes(value)
+};
+vm.createContext(automaticResultSandbox);
+vm.runInContext('const OUT = ["1","X","2"];' + source.slice(repairStart, repairEnd), automaticResultSandbox);
+automaticResultSandbox.proposeCoverageRepair({silent:true});
+if (automaticResultSandbox.forms.some(f => f.method === 'Random ترمیم نتیجه')) {
+  throw new Error('Automatic coverage repair must never create result-based repairs');
+}
+
+targetedSandbox.proposeCoverageRepair({allowResultRepair:true});
 const targetedRepairs = targetedSandbox.forms.filter(f => f.repair);
 if (targetedRepairs.length !== 30 || targetedSandbox.forms.length !== 60) {
   throw new Error('Result-targeted repair must append 30 unique forms from 30 one-error bases');
