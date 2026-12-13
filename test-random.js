@@ -274,7 +274,7 @@ if (resultSandbox.setAutomaticResult(1, 'invalid')) {
 }
 
 // ترمیم باید دقیقاً 30 فرم اضافه کند و مسابقه قفل‌شده را تغییر ندهد.
-const repairStart = source.indexOf('function proposeCoverageRepair()');
+const repairStart = source.indexOf('function proposeCoverageRepair(options={})');
 const repairEnd = source.indexOf('function renderAnalytics()', repairStart);
 if (repairStart < 0 || repairEnd < 0) throw new Error('proposeCoverageRepair function not found');
 const repairGames = Array.from({ length: 15 }, (_, index) => ({
