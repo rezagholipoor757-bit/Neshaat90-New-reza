@@ -495,7 +495,7 @@ for (const size of [2, 3]) {
   }
 }
 
-// انتخاب نهایی باید سهمیه سخت‌گیرانه ساختار دابل/تریپل را رعایت کند، نه صرفاً امتیاز تشویقی.
+// انتخاب نهایی باید سقف ساختاری هر مسابقه را رعایت کند و گردش را متعادل نگه دارد.
 const quotaStart = source.indexOf('function randomStructureQuotaPlan(');
 const quotaEnd = source.indexOf('async function generateBestRandom(', quotaStart);
 if (quotaStart < 0 || quotaEnd < 0) throw new Error('Final structure quota helpers not found');
@@ -514,9 +514,7 @@ const quotaPool = Array.from({ length: 260 }, (_, n) => {
   const others = Array.from({ length: 13 }, (_, j) => j).filter(j => j !== tripleAt);
   const doubleStart = (n * 7) % 12;
   const doubleGames = new Set(Array.from({ length: 7 }, (_, k) => others[(doubleStart + k) % 12]));
-  for (let j = 0; j < 13; j++) {
-    picks[j] = j === tripleAt ? ['1','X','2'] : doubleGames.has(j) ? ['1','X'] : ['1'];
-  }
+  for (let j = 0; j < 13; j++) picks[j] = j === tripleAt ? ['1','X','2'] : doubleGames.has(j) ? ['1','X'] : ['1'];
   return { picks };
 });
 const quotaPlan = quotaSandbox.randomStructureQuotaPlan(quotaPool, quotaGames, 200);
@@ -524,29 +522,27 @@ const quotaState = Object.fromEntries(quotaGames.map(g => [g.index, { sizeCounts
 const quotaSelected = [];
 const remainingPool = [...quotaPool];
 for (let round = 0; round < 200; round++) {
-  const at = remainingPool.findIndex(f =>
-    quotaSandbox.randomStructureQuotaAllows(f, quotaGames, quotaState, quotaPlan, 199-round)
-  );
-  if (at < 0) throw new Error('Hard structure quotas must allow all 200 valid candidate forms; stopped at ' + round);
-  const chosen = remainingPool.splice(at, 1)[0];
-  quotaSelected.push(chosen);
-  for (const g of quotaGames) {
-    const size = chosen.picks[g.index].length;
-    if (size === 2 || size === 3) quotaState[g.index].sizeCounts[size]++;
+  let best=-1,bestScore=-Infinity;
+  for(let i=0;i<remainingPool.length;i++){
+    const f=remainingPool[i];
+    if(!quotaSandbox.randomStructureQuotaAllows(f,quotaGames,quotaState,quotaPlan))continue;
+    let score=0;
+    for(const g of quotaGames){
+      const size=f.picks[g.index].length;
+      if(size===2||size===3)score+=1/(1+quotaState[g.index].sizeCounts[size]);
+    }
+    if(score>bestScore){best=i;bestScore=score;}
   }
+  if(best<0)throw new Error('Balanced structure caps must allow all 200 candidates; stopped at '+round);
+  const chosen=remainingPool.splice(best,1)[0];quotaSelected.push(chosen);
+  for(const g of quotaGames){const size=chosen.picks[g.index].length;if(size===2||size===3)quotaState[g.index].sizeCounts[size]++;}
 }
-for (const size of [2,3]) {
-  const counts = quotaGames.map(g => quotaState[g.index].sizeCounts[size]);
-  if (Math.max(...counts)-Math.min(...counts)>1) {
-    throw new Error('Hard final-selection quota must balance '+size+'-tick placements within one: '+counts.join(','));
-  }
+for(const size of [2,3]){
+  const counts=quotaGames.map(g=>quotaState[g.index].sizeCounts[size]);
+  if(Math.max(...counts)-Math.min(...counts)>1)throw new Error('Final '+size+'-tick rotation must be balanced within one: '+counts.join(','));
 }
-if (quotaSelected.some(f =>
-  Object.values(f.picks).filter(p => p.length===1).length!==5 ||
-  Object.values(f.picks).filter(p => p.length===2).length!==7 ||
-  Object.values(f.picks).filter(p => p.length===3).length!==1
-)) {
-  throw new Error('Every selected candidate must preserve the exact 5-single/7-double/1-triple form structure');
+if(quotaSelected.some(f=>Object.values(f.picks).filter(p=>p.length===1).length!==5||Object.values(f.picks).filter(p=>p.length===2).length!==7||Object.values(f.picks).filter(p=>p.length===3).length!==1)){
+ throw new Error('Every selected candidate must preserve exact 5-single/7-double/1-triple structure');
 }
 
 console.log(
