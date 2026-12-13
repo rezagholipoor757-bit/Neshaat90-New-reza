@@ -331,6 +331,57 @@ if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
 }
 
+// مسابقه تک‌گزینه‌ایِ آزاد باید در ترمیم هم مثل موتور اصلی به دابل/تریپل قابل گسترش باشد.
+const singleRepairGames = Array.from({ length: 15 }, (_, index) => ({
+  index,
+  allowed: ['1'],
+  locked: false,
+  fixedPick: '1',
+  personalPicks: []
+}));
+const singleRepairForms = Array.from({ length: 200 }, () => ({
+  method: 'Random',
+  picks: Object.fromEntries(singleRepairGames.map(g => [g.index, ['1']])),
+  activeIndices: singleRepairGames.map(g => g.index)
+}));
+const singleRepairSandbox = {
+  forms: singleRepairForms,
+  games: singleRepairGames,
+  formPage: 0,
+  OUT: ['1', 'X', '2'],
+  active: () => singleRepairGames,
+  requiredPicksForRandom: () => [],
+  makeForm: (method, picks, ag, extra) => ({
+    method,
+    picks,
+    activeIndices: ag.map(g => g.index),
+    ...extra
+  }),
+  formKey: f => Object.keys(f.picks).sort((a,b) => Number(a)-Number(b))
+    .map(i => i + ':' + (f.picks[i] || []).join('')).join('|'),
+  save: () => {},
+  renderForms: () => {},
+  renderAnalytics: () => {},
+  alert: message => { singleRepairSandbox.lastAlert = message; },
+  fa: value => String(value)
+};
+vm.createContext(singleRepairSandbox);
+vm.runInContext(
+  'const OUT = ["1","X","2"];' +
+  source.slice(repairStart, repairEnd),
+  singleRepairSandbox
+);
+singleRepairSandbox.proposeCoverageRepair();
+const singleRepairs = singleRepairSandbox.forms.filter(f => f.repair);
+if (singleRepairs.length !== 30) {
+  throw new Error('Random repair must create 30 backup forms when all unlocked games start as singles');
+}
+if (singleRepairs.some(f => singleRepairGames.some(g =>
+  !g.locked && (f.picks[g.index] || []).some(v => !['1', 'X', '2'].includes(v))
+))) {
+  throw new Error('Single-game repair picks must remain valid 1/X/2 outcomes');
+}
+
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
 );
