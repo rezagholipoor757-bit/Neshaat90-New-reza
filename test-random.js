@@ -431,6 +431,44 @@ if (diversifiedMatchCount < 8) {
   throw new Error('Backup forms must distribute coverage across at least eight different matches');
 }
 
+// توزیع ساختاری: در ۲۰۰ فرم، یک تریپل و هفت دابل باید تقریباً مساوی بین ۱۳ بازی بچرخند.
+const rotationStart = source.indexOf('function createRandomBatchRotation(');
+const rotationEnd = source.indexOf('function balancedWeightedPick(', rotationStart);
+const recordStart = source.indexOf('function recordRandomBatchRotation(');
+const recordEnd = source.indexOf('function recordSelectedRotationCoverage(', recordStart);
+if (rotationStart < 0 || rotationEnd < 0 || recordStart < 0 || recordEnd < 0) {
+  throw new Error('Random structure rotation helpers not found');
+}
+const structureSandbox = { OUT: ['1', 'X', '2'] };
+vm.createContext(structureSandbox);
+vm.runInContext(
+  source.slice(rotationStart, rotationEnd) +
+  source.slice(recordStart, recordEnd) +
+  ';this.createRandomBatchRotation=createRandomBatchRotation;' +
+  ';this.selectBalancedStructureGames=selectBalancedStructureGames;' +
+  ';this.recordRandomBatchRotation=recordRandomBatchRotation;',
+  structureSandbox
+);
+const structureGames = Array.from({ length: 13 }, (_, index) => ({
+  index, allowed: ['1', 'X', '2'], locked: false
+}));
+const structureState = structureSandbox.createRandomBatchRotation(structureGames, 200);
+for (let n = 0; n < 200; n++) {
+  const triple = structureSandbox.selectBalancedStructureGames(structureGames, 1, structureState, 3);
+  const remaining = structureGames.filter(g => !triple.includes(g));
+  const doubles = structureSandbox.selectBalancedStructureGames(remaining, 7, structureState, 2);
+  const picks = Object.fromEntries(structureGames.map(g => [
+    g.index, triple.includes(g) ? ['1', 'X', '2'] : doubles.includes(g) ? ['1', 'X'] : ['1']
+  ]));
+  structureSandbox.recordRandomBatchRotation({ picks }, structureGames, structureState);
+}
+for (const size of [2, 3]) {
+  const counts = structureGames.map(g => structureState[g.index].sizeCounts[size]);
+  if (Math.max(...counts) - Math.min(...counts) > 1) {
+    throw new Error('Random ' + size + '-tick placements must stay balanced across 13 matches: ' + counts.join(','));
+  }
+}
+
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
 );
