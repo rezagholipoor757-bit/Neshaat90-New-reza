@@ -391,6 +391,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
    if(selected.length!==targetSize)return null;
    rotationPrimary[g.index]=selected[0];
+   // امتیاز احتمال مستقل از گردش و سهمیه‌بندی بچ محاسبه می‌شود.
    const probabilityWeights=baseWeightsForGame(g,w);
    const probabilityUniverse=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
    const probabilityTotal=probabilityUniverse.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
