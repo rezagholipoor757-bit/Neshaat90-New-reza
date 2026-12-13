@@ -231,6 +231,7 @@ const candidateSandbox = {
 };
 vm.createContext(candidateSandbox);
 vm.runInContext(
+  source.slice(source.indexOf('function selectBalancedStructureGames('), source.indexOf('\nfunction balancedWeightedPick(')) + '\n' +
   source.slice(candidateStart, candidateEnd) +
   ';this.makeRandomCandidate=makeRandomCandidate;',
   candidateSandbox
