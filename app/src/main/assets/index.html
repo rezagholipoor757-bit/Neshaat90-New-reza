@@ -842,7 +842,8 @@ function proposeCoverageRepair(options={}){
     if(old.includes(pair.value)||old.length>=3)continue;
     picks[pair.index]=OUT.filter(x=>old.includes(x)||x===pair.value);
     selectedGames.add(pair.index);chosen.push(pair);
-    if(chosen.length>=Math.min(4,Math.max(2,ag.length>=8?3:2)))break;
+    // حداکثر دو مسابقه در هر فرم پشتیبان گسترش می‌یابد؛ قیمت هر فرم از این مسیر بیش از 4 برابر پایه نمی‌شود.
+    if(chosen.length>=2)break;
    }
    if(!chosen.length)continue;
    const form=makeForm('Random ترمیم',picks,ag,{repair:true,repairReason:'تقویت ترکیبی مسابقات پرریسک: '+chosen.map(x=>`${x.index+1}=${x.value}`).join('، ')});
