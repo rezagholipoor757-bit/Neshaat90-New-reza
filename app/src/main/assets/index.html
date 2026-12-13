@@ -451,7 +451,9 @@ function randomStructureQuotaPlan(pool,ag,count){
    if(seen.every(n=>n===size))forced.push(g.index);
    else variable.push(g.index);
   }
-  const average=pool.length?pool.reduce((sum,f)=>sum+ag.filter(g=>!g.locked&&(f.picks?.[g.index]||[]).length===size).length,0)/pool.length:0;
+  const perFormCounts=pool.map(f=>ag.filter(g=>!g.locked&&(f.picks?.[g.index]||[]).length===size).length);
+  const average=perFormCounts.length?perFormCounts.reduce((sum,n)=>sum+n,0)/perFormCounts.length:0;
+  const maxPerForm=perFormCounts.length?Math.max(...perFormCounts):0;
   const total=Math.max(forced.length*count,Math.round(average*count));
   const slots=Math.max(0,total-forced.length*count);
   const low=variable.length?Math.floor(slots/variable.length):0;
@@ -459,6 +461,7 @@ function randomStructureQuotaPlan(pool,ag,count){
   const limits={};
   for(const id of forced)limits[id]={min:count,max:count};
   for(const id of variable)limits[id]={min:low,max:high};
+  limits._maxPerForm=maxPerForm;
   plan[size]=limits;
  }
  return plan;
@@ -471,6 +474,18 @@ function randomStructureQuotaAllows(form,ag,state,plan,remainingAfter){
   const limit=plan[size]?.[g.index];if(!limit)continue;
   const current=state[g.index]?.sizeCounts?.[size]||0;
   if(current+1>limit.max||current+1+remainingAfter<limit.min)return false;
+ }
+ for(const size of [2,3]){
+  const limits=plan[size]||{},maxPerForm=limits._maxPerForm||0;
+  let deficit=0;
+  for(const g of ag){
+   if(g.locked)continue;
+   const limit=limits[g.index];if(!limit)continue;
+   const increment=(form.picks?.[g.index]||[]).length===size?1:0;
+   const current=state[g.index]?.sizeCounts?.[size]||0;
+   deficit+=Math.max(0,limit.min-current-increment);
+  }
+  if(deficit>remainingAfter*maxPerForm)return false;
  }
  return true;
 }
