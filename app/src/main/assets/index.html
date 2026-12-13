@@ -256,29 +256,14 @@ function recordRandomBatchRotation(form,ag,state){
  }
  delete form._rotationPrimary;
 }
-function randomStructureBalanceScore(form,ag,state,pool=[form],round=0){
- // آمار هدفِ گردش فقط یک‌بار برای هر مخزن نامزد محاسبه و روی همان آرایه نگهداری می‌شود.
- let targets=pool._structureBalanceTargets;
- if(!targets){
-  targets={};
-  for(const size of [2,3]){
-   const games=ag.filter(g=>!g.locked&&pool.some(f=>(f.picks?.[g.index]||[]).length===size));
-   let total=0;
-   for(const candidate of pool)for(const g of games)if((candidate.picks?.[g.index]||[]).length===size)total++;
-   targets[size]={games,perRound:total/Math.max(1,pool.length)/Math.max(1,games.length)};
-  }
-  Object.defineProperty(pool,'_structureBalanceTargets',{value:targets,configurable:true});
- }
+function randomStructureBalanceScore(form,ag,state){
  let score=0;
- for(const size of [2,3]){
-  const targetData=targets[size],target=targetData.perRound*(round+1);
-  if(!targetData.games.length)continue;
-  for(const g of targetData.games){
-   const current=state[g.index]?.sizeCounts?.[size]||0;
-   const projected=current+((form.picks?.[g.index]||[]).length===size?1:0);
-   const deviation=(projected-target)/Math.max(1,target);
-   score-=deviation*deviation;
-  }
+ for(const g of ag){
+  if(g.locked)continue;
+  const size=(form.picks?.[g.index]||[]).length;
+  if(size!==2&&size!==3)continue;
+  const count=state[g.index]?.sizeCounts?.[size]||0;
+  score+=1/(1+count);
  }
  return score;
 }
@@ -486,31 +471,22 @@ for(let i=0;i<pool.length&&comparableExisting.length;i++){
 for(let round=0;round<count;round++){
  if(hint)hint.textContent=`مرحله ۳ از ۳: انتخاب فرم‌های نهایی… ${fa(selected.length)} از ${fa(count)}`;
  await yieldToUI();
- let best=-1,bestCoverageGain=-1,bestStructureScore=-Infinity,bestQualityScore=-Infinity;
+ let best=-1,bestScore=-Infinity;
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;
-  const tieBreakScore=objective==='coverage'?pool[i].probabilityScore:pool[i].rankScore;const baseScore=tieBreakScore*.72+(1-maxSimilarity[i])*.28;
-  const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation,pool,round);
-  let gain=0;
+  const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;
+  const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);
+  let need=0,gain=0;
   for(const g of ag){
    if(g.locked)continue;const state=selectedRotation[g.index];if(!state)continue;
    const picked=pool[i].picks?.[g.index]||[];
-   for(const v of g.allowed)if((state.coverage[v]||0)<state.minimumCoverage&&picked.includes(v))gain++;
+   for(const v of g.allowed){if((state.coverage[v]||0)<state.minimumCoverage){need++;if(picked.includes(v))gain++;}}
   }
-  // اولویت قطعی: ترمیم پوشش، سپس تعادل ساختار، و در نهایت احتمال + تنوع.
-  // در هدف «بیشترین احتمال»، کیفیت احتمالی نامزد اولویت اول است؛ تعادل ساختار دوم و پوشش سوم می‌ماند.
-  // در هدف‌های پوشش/متعادل، پوشش و تعادل قبلی حفظ می‌شوند.
-  const better=objective==='probability'
-   ? (baseScore>bestQualityScore+1e-12||
-     (Math.abs(baseScore-bestQualityScore)<=1e-12&&(structureScore>bestStructureScore+1e-12||
-     (Math.abs(structureScore-bestStructureScore)<=1e-12&&gain>bestCoverageGain))))
-   : (gain>bestCoverageGain||
-     (gain===bestCoverageGain&&(structureScore>bestStructureScore+1e-12||
-     (Math.abs(structureScore-bestStructureScore)<=1e-12&&baseScore>bestQualityScore))));
-  if(better){best=i;bestCoverageGain=gain;bestStructureScore=structureScore;bestQualityScore=baseScore}
+  const score=(need&&gain?1000+gain*10:0)+structureScore+baseScore*.001;
+  if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
- used[best]=1;const chosen=pool[best];chosen.qualityScore=+(bestQualityScore*100).toFixed(2);selected.push(chosen);recordSelectedRotationCoverage(chosen,ag,selectedRotation);spent+=price(chosen);
+ used[best]=1;const chosen=pool[best];chosen.qualityScore=+(bestScore*100).toFixed(2);selected.push(chosen);recordSelectedRotationCoverage(chosen,ag,selectedRotation);spent+=price(chosen);
  const chosenSig=signatures[best];
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;let totalSimilarity=0;const sig=signatures[i];for(let j=0;j<sig.length;j++)totalSimilarity+=maskSimilarity[sig[j]]?.[chosenSig[j]]||0;
