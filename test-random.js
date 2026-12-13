@@ -511,9 +511,11 @@ const quotaGames = Array.from({ length: 13 }, (_, index) => ({ index, locked: fa
 const quotaPool = Array.from({ length: 260 }, (_, n) => {
   const tripleAt = n % 13;
   const picks = {};
+  const others = Array.from({ length: 13 }, (_, j) => j).filter(j => j !== tripleAt);
+  const doubleStart = (n * 7) % 12;
+  const doubleGames = new Set(Array.from({ length: 7 }, (_, k) => others[(doubleStart + k) % 12]));
   for (let j = 0; j < 13; j++) {
-    const distance = (j - ((n * 7) % 13) + 13) % 13;
-    picks[j] = j === tripleAt ? ['1','X','2'] : distance < 7 ? ['1','X'] : ['1'];
+    picks[j] = j === tripleAt ? ['1','X','2'] : doubleGames.has(j) ? ['1','X'] : ['1'];
   }
   return { picks };
 });
