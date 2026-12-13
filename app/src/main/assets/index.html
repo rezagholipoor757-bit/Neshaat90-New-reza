@@ -256,14 +256,19 @@ function recordRandomBatchRotation(form,ag,state){
  }
  delete form._rotationPrimary;
 }
-function randomStructureBalanceScore(form,ag,state){
+function randomStructureBalanceScore(form,ag,state,pool,round){
  let score=0;
- for(const g of ag){
-  if(g.locked)continue;
-  const size=(form.picks?.[g.index]||[]).length;
-  if(size!==2&&size!==3)continue;
-  const count=state[g.index]?.sizeCounts?.[size]||0;
-  score+=1/(1+count);
+ for(const size of [2,3]){
+  const eligible=ag.filter(g=>!g.locked&&pool.some(f=>(f.picks?.[g.index]||[]).length===size));
+  if(!eligible.length)continue;
+  const total=pool.reduce((sum,f)=>sum+ag.filter(g=>!g.locked&&(f.picks?.[g.index]||[]).length===size).length,0);
+  const target=(total/Math.max(1,pool.length)/eligible.length)*(round+1);
+  for(const g of eligible){
+   const current=state[g.index]?.sizeCounts?.[size]||0;
+   const projected=current+((form.picks?.[g.index]||[]).length===size?1:0);
+   const deviation=(projected-target)/Math.max(1,target);
+   score-=deviation*deviation;
+  }
  }
  return score;
 }
@@ -440,39 +445,6 @@ async function simulateRandomScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++)
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(let s=0;s<scenarios.length;s++){const sc=scenarios[s];let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
 function searchProfile(level){return level==='fast'?{pool:300,scenarios:150,label:'سریع'}:level==='max'?{pool:900,scenarios:350,label:'حداکثری'}:{pool:500,scenarios:220,label:'دقیق'}}
 function updateSearchInfo(){const level=$('searchLevel')?.value||'precise',p=searchProfile(level),cores=Math.max(1,Number(navigator.hardwareConcurrency)||2),units=p.pool*p.scenarios* Math.max(13,active().length);const rate=cores>=8?180000:cores>=4?100000:50000;const seconds=Math.max(1,Math.ceil(units/rate));$('searchInfo').textContent=`سطح ${p.label}: حداکثر ${fa(p.pool)} نامزد و ${fa(p.scenarios)} سناریو؛ حدود ${fa(seconds)} تا ${fa(Math.ceil(seconds*1.8))} ثانیه تخمین اولیه روی این دستگاه. توان واقعی گوشی و تعداد مسابقات می‌تواند زمان را تغییر دهد. این اعداد سقف بررسی موتورند، نه تضمین بررسی همه حالت‌های ممکن.`}
-function randomStructureQuotaPlan(pool,ag,count){
- const plan={};
- for(const size of [2,3]){
-  const forced=[],variable=[];
-  for(const g of ag){
-   if(g.locked)continue;
-   const seen=pool.map(f=>(f.picks?.[g.index]||[]).length);
-   if(!seen.length||!seen.some(n=>n===size))continue;
-   if(seen.every(n=>n===size))forced.push(g.index);
-   else variable.push(g.index);
-  }
-  const average=pool.length?pool.reduce((sum,f)=>sum+ag.filter(g=>!g.locked&&(f.picks?.[g.index]||[]).length===size).length,0)/pool.length:0;
-  const total=Math.max(forced.length*count,Math.round(average*count));
-  const slots=Math.max(0,total-forced.length*count);
-  const high=variable.length?Math.ceil(slots/variable.length):0;
-  const limits={};
-  for(const id of forced)limits[id]={max:count};
-  for(const id of variable)limits[id]={max:high};
-  plan[size]=limits;
- }
- return plan;
-}
-function randomStructureQuotaAllows(form,ag,state,plan){
- for(const g of ag){
-  if(g.locked)continue;
-  const size=(form.picks?.[g.index]||[]).length;
-  if(size!==2&&size!==3)continue;
-  const limit=plan[size]?.[g.index];if(!limit)continue;
-  const current=state[g.index]?.sizeCounts?.[size]||0;
-  if(current+1>limit.max)return false;
- }
- return true;
-}
 async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
@@ -484,7 +456,7 @@ const signatures=pool.map(f=>ids.map(id=>OUT.reduce((mask,v,bit)=>mask|((f.picks
 // شباهت انتخاب‌ها با نسبت اشتراک به اجتماع سنجیده می‌شود؛ بنابراین ۱ و ۱X نیز مشابه محسوب می‌شوند.
 const bitCount=n=>{let c=0;for(;n;n&=n-1)c++;return c};
 const maskSimilarity=Array.from({length:1<<OUT.length},(_,a)=>Array.from({length:1<<OUT.length},(_,b)=>{const union=bitCount(a|b);return union?bitCount(a&b)/union:1}));
-const maxSimilarity=new Float32Array(pool.length),used=new Uint8Array(pool.length);const structureQuotaPlan=randomStructureQuotaPlan(pool,ag,count);
+const maxSimilarity=new Float32Array(pool.length),used=new Uint8Array(pool.length);
 // فرم‌های قبلی فقط وقتی در سنجش تنوع وارد می‌شوند که فهرست مسابقات و میزبان/مهمان دقیقاً با این نوبت یکسان باشد.
 const comparableExisting=[];
 for(const oldForm of existingForms){
@@ -506,9 +478,9 @@ for(let round=0;round<count;round++){
  await yieldToUI();
  let best=-1,bestCoverageGain=-1,bestStructureScore=-Infinity,bestQualityScore=-Infinity;
  for(let i=0;i<pool.length;i++){
-  if(used[i]||!randomStructureQuotaAllows(pool[i],ag,selectedRotation,structureQuotaPlan))continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;
+  if(used[i])continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;
   const tieBreakScore=objective==='coverage'?pool[i].probabilityScore:pool[i].rankScore;const baseScore=tieBreakScore*.72+(1-maxSimilarity[i])*.28;
-  const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);
+  const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation,pool,round);
   let gain=0;
   for(const g of ag){
    if(g.locked)continue;const state=selectedRotation[g.index];if(!state)continue;
