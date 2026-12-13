@@ -257,13 +257,23 @@ function recordRandomBatchRotation(form,ag,state){
  delete form._rotationPrimary;
 }
 function randomStructureBalanceScore(form,ag,state,pool=[form],round=0){
+ // آمار هدفِ گردش فقط یک‌بار برای هر مخزن نامزد محاسبه و روی همان آرایه نگهداری می‌شود.
+ let targets=pool._structureBalanceTargets;
+ if(!targets){
+  targets={};
+  for(const size of [2,3]){
+   const games=ag.filter(g=>!g.locked&&pool.some(f=>(f.picks?.[g.index]||[]).length===size));
+   let total=0;
+   for(const candidate of pool)for(const g of games)if((candidate.picks?.[g.index]||[]).length===size)total++;
+   targets[size]={games,perRound:total/Math.max(1,pool.length)/Math.max(1,games.length)};
+  }
+  Object.defineProperty(pool,'_structureBalanceTargets',{value:targets,configurable:true});
+ }
  let score=0;
  for(const size of [2,3]){
-  const eligible=ag.filter(g=>!g.locked&&pool.some(f=>(f.picks?.[g.index]||[]).length===size));
-  if(!eligible.length)continue;
-  const total=pool.reduce((sum,f)=>sum+ag.filter(g=>!g.locked&&(f.picks?.[g.index]||[]).length===size).length,0);
-  const target=(total/Math.max(1,pool.length)/eligible.length)*(round+1);
-  for(const g of eligible){
+  const targetData=targets[size],target=targetData.perRound*(round+1);
+  if(!targetData.games.length)continue;
+  for(const g of targetData.games){
    const current=state[g.index]?.sizeCounts?.[size]||0;
    const projected=current+((form.picks?.[g.index]||[]).length===size?1:0);
    const deviation=(projected-target)/Math.max(1,target);
