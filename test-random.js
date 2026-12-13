@@ -461,8 +461,10 @@ if (selectedState[4].sizeCounts[3] !== 16) {
   throw new Error('Final selected triple placements must update selected-batch structure counts');
 }
 if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
-    !source.includes('(need&&gain?1000+gain*10:0)+structureScore+baseScore*.001')) {
-  throw new Error('generateBestRandom must apply final-selection structure balancing');
+    !source.includes('gain>bestCoverageGain') ||
+    !source.includes('structureScore>bestStructureScore+1e-12') ||
+    !source.includes('baseScore>bestQualityScore')) {
+  throw new Error('Final selection must prioritize coverage, preserve structure balance, then use quality/diversity as a real tie-breaker');
 }
 
 // توزیع ساختاری: در ۲۰۰ فرم، یک تریپل و هفت دابل باید تقریباً مساوی بین ۱۳ بازی بچرخند.
