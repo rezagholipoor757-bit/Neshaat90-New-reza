@@ -256,12 +256,29 @@ function recordRandomBatchRotation(form,ag,state){
  }
  delete form._rotationPrimary;
 }
+function randomStructureBalanceScore(form,ag,state){
+ let score=0;
+ for(const g of ag){
+  if(g.locked)continue;
+  const size=(form.picks?.[g.index]||[]).length;
+  if(size!==2&&size!==3)continue;
+  const count=state[g.index]?.sizeCounts?.[size]||0;
+  score+=1/(1+count);
+ }
+ return score;
+}
 function recordSelectedRotationCoverage(form,ag,state){
  for(const g of ag){
   if(g.locked)continue;
   const entry=state[g.index];if(!entry)continue;
-  for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick))entry.coverage[pick]++;
- }
+  const picks=form.picks?.[g.index]||[];
+  for(const pick of picks)if(OUT.includes(pick))entry.coverage[pick]++;
+  const size=picks.length;
+  if(size===2||size===3){
+   if(!entry.sizeCounts)entry.sizeCounts={2:0,3:0};
+   entry.sizeCounts[size]++;
+  }
+ } 
 }
 function smartRecommendation(g,index){
  const data=oddsData[index]||{},p=data.prob;if(!p)return null;
@@ -458,13 +475,14 @@ for(let round=0;round<count;round++){
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;
   const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;
+  const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);
   let need=0,gain=0;
   for(const g of ag){
    if(g.locked)continue;const state=selectedRotation[g.index];if(!state)continue;
    const picked=pool[i].picks?.[g.index]||[];
    for(const v of g.allowed){if((state.coverage[v]||0)<state.minimumCoverage){need++;if(picked.includes(v))gain++;}}
   }
-  const score=need&&gain?100+gain+baseScore*.001:baseScore;
+  const score=(need&&gain?1000+gain*10:0)+structureScore+baseScore*.001;
   if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
