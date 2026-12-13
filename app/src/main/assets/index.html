@@ -256,7 +256,7 @@ function recordRandomBatchRotation(form,ag,state){
  }
  delete form._rotationPrimary;
 }
-function randomStructureBalanceScore(form,ag,state,pool,round){
+function randomStructureBalanceScore(form,ag,state,pool=[form],round=0){
  let score=0;
  for(const size of [2,3]){
   const eligible=ag.filter(g=>!g.locked&&pool.some(f=>(f.picks?.[g.index]||[]).length===size));
