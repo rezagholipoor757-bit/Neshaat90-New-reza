@@ -841,7 +841,7 @@ function proposeCoverageRepair(options={}){
   const altWeight=alternatives.reduce((n,v)=>n+(normalized[v]||0),0)||alternatives.length||1;
   for(const v of alternatives){
    const share=(normalized[v]||1)/altWeight;
-   const target=Math.max(2,Math.ceil(base.length*risk*share*.72));
+   const riskTarget=Math.ceil(base.length*risk*share*.72);\n   // حداقل پوشش مستقل هر گزینه جایگزین: 35٪ فرم‌های پایه؛ مانع کافی اعلام‌شدن پوشش‌های 25٪ می‌شود.\n   const target=Math.max(2,riskTarget,Math.ceil(base.length*.35));
    targets[g.index][v]=target;
    const deficit=target-(coverage[g.index]?.[v]||0);
    if(deficit>0)riskPairs.push({index:g.index,value:v,target,deficit,risk,score:risk*share*(1+Math.min(1,deficit/Math.max(1,target)))});
