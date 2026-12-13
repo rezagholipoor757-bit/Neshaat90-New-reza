@@ -215,7 +215,7 @@ const candidateEnd = source.indexOf('\nfunction randomMaxPrice(', candidateStart
 if (candidateStart < 0 || candidateEnd < 0) throw new Error('makeRandomCandidate function not found');
 const candidateGames = Array.from({ length: 15 }, (_, index) => ({
   index,
-  allowed: ['1'],
+  allowed: ['1', 'X', '2'],
   locked: false,
   fixedPick: '1',
   personalPicks: index === 0 ? ['X', '2'] : []
@@ -223,7 +223,8 @@ const candidateGames = Array.from({ length: 15 }, (_, index) => ({
 const candidateSandbox = {
   OUT: ['1', 'X', '2'],
   requiredPicksForRandom: g => g.index === 0 ? ['1', 'X', '2'] : [],
-  weightsForGame: () => ({ '1': 100, X: 0, '2': 0 }),
+  weightsForGame: () => ({ '1': 1, X: 98, '2': 1 }),
+  baseWeightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
   balancedWeightedPick: pool => pool[0],
   makeForm: (method, picks) => ({ method, picks }),
   price: () => 6
@@ -247,6 +248,10 @@ if (candidateGames.slice(1).some(g =>
   JSON.stringify(candidate.picks[g.index]) !== JSON.stringify(['1'])
 )) {
   throw new Error('Unselected single matches must retain their allowed single pick');
+}
+const expectedLogProbability = 14 * Math.log(0.8);
+if (Math.abs(candidate.qualityScore - expectedLogProbability) > 1e-9) {
+  throw new Error('Candidate probability score must use static base probabilities, not rotation-adjusted weights');
 }
 
 // نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
