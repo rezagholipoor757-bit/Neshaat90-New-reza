@@ -474,7 +474,7 @@ for(let round=0;round<count;round++){
  let best=-1,bestCoverageGain=-1,bestStructureScore=-Infinity,bestQualityScore=-Infinity;
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;
-  const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;
+  const tieBreakScore=objective==='coverage'?pool[i].probabilityScore:pool[i].rankScore;const baseScore=tieBreakScore*.72+(1-maxSimilarity[i])*.28;
   const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);
   let gain=0;
   for(const g of ag){
