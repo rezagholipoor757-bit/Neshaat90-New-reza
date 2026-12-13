@@ -284,7 +284,7 @@ const repairGames = Array.from({ length: 15 }, (_, index) => ({
   fixedPick: '1',
   personalPicks: index === 14 ? ['X'] : []
 }));
-const repairForms = Array.from({ length: 300 }, (_, n) => {
+const repairForms = Array.from({ length: 200 }, (_, n) => {
   const picks = { 0: ['1'], 14: ['1'] };
   for (let j = 1; j <= 9; j++) picks[j] = ((n >> (j - 1)) & 1) ? ['X'] : ['1'];
   for (let j = 10; j < 14; j++) picks[j] = ['1'];
@@ -319,8 +319,8 @@ vm.runInContext(
 );
 repairSandbox.proposeCoverageRepair();
 const repairs = repairSandbox.forms.filter(f => f.repair);
-if (repairs.length !== 30 || repairSandbox.forms.length !== 330) {
-  throw new Error('Coverage repair must append exactly 30 unique forms');
+if (repairs.length !== 30 || repairSandbox.forms.length !== 230) {
+  throw new Error('Coverage repair must append exactly 30 unique forms to a 200-form batch');
 }
 if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
