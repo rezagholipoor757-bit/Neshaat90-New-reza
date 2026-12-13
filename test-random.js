@@ -441,7 +441,7 @@ const probabilityPriorityStart = source.indexOf("const better=objective==='proba
 const probabilityQualityPriority = source.indexOf('baseScore>bestQualityScore+1e-12', probabilityPriorityStart);
 const probabilityStructurePriority = source.indexOf('structureScore>bestStructureScore+1e-12', probabilityPriorityStart);
 const probabilityCoveragePriority = source.indexOf('gain>bestCoverageGain', probabilityPriorityStart);
-if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
+if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation,pool,round);') ||
     probabilityPriorityStart < 0 ||
     probabilityQualityPriority < probabilityPriorityStart ||
     probabilityStructurePriority < probabilityQualityPriority ||
