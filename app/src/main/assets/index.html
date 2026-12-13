@@ -775,15 +775,15 @@ function proposeCoverageRepair(options={}){
  const silent=!!options.silent;
  const base=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
  const result=(added,reason,target,detail='')=>({added,reason,target,detail,message:reason==='coverage-sufficient'?'پوشش ریسک و ترکیب گزینه‌های مجاز به حد هدف رسیده است؛ ترمیمی لازم نبود.':reason==='no-unique-candidate'?'کمبود پوشش ریسک وجود داشت، اما با حفظ قفل‌ها و انتخاب‌های اجباری فرم یکتای مجاز پیدا نشد.':reason==='already-repaired'?'برای این مجموعه قبلاً فرم ترمیمی ثبت شده است.':reason==='no-base-forms'?'فرم پایه Random برای بررسی پوشش پیدا نشد.':added?fa(added)+' فرم پشتیبان اضافه شد.':'ترمیم انجام نشد.'});
- if(forms.some(f=>f.repair)){const r=result(0,'already-repaired');if(!silent)alert(r.message);return r;}
  if(!base.length){const r=result(0,'no-base-forms');if(!silent)alert(r.message);return r;}
  const ag=active(),coverage={};for(const g of ag)coverage[g.index]={'1':0,X:0,'2':0};
- base.forEach(f=>{for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++});
+ // پوشش فرم‌های پشتیبان قبلی نیز شمرده می‌شود تا ترمیم قابل تکرار و افزایشی باشد.
+ forms.filter(f=>String(f.method||'').startsWith('Random')).forEach(f=>{for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++});
  const fallback={'1':45,X:30,'2':25},targets={},riskPairs=[];
  const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
  const marketData=typeof oddsData==='object'&&oddsData?oddsData:{};
  for(const g of ag){
-  const required=requiredPicksForRandom(g),permitted=OUT.filter(v=>g.allowed.includes(v)||required.includes(v));
+  const required=requiredPicksForRandom(g),permitted=OUT.filter(v=>g.allowed.includes(v)||required.includes(v)||(!g.locked&&g.allowed.length===1));
   let weights=fallback;try{if(typeof baseWeightsForGame==='function')weights=baseWeightsForGame(g,fallback)||fallback;}catch(e){}
   const weightSum=permitted.reduce((n,v)=>n+Math.max(0,Number(weights[v])||0),0)||permitted.length||1;
   const normalized=Object.fromEntries(OUT.map(v=>[v,permitted.includes(v)?(Math.max(0,Number(weights[v])||0)||1)/weightSum:0]));
