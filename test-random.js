@@ -279,7 +279,7 @@ if (resultSandbox.setAutomaticResult(1, 'invalid')) {
   throw new Error('Invalid automatic result must be rejected');
 }
 
-// ترمیم باید دقیقاً 30 فرم اضافه کند و مسابقه قفل‌شده را تغییر ندهد.
+// ترمیم باید کمبود گزینه‌های جایگزین زیر حداقل 35٪ را تشخیص دهد، حداکثر 30 فرم اضافه کند و مسابقه قفل‌شده را تغییر ندهد.
 const repairStart = source.indexOf('function proposeCoverageRepair(options={})');
 const repairEnd = source.indexOf('function renderAnalytics()', repairStart);
 if (repairStart < 0 || repairEnd < 0) throw new Error('proposeCoverageRepair function not found');
