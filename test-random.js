@@ -437,11 +437,19 @@ selectedSandbox.recordSelectedRotationCoverage(candidateOnOther, selectedGames, 
 if (selectedState[4].sizeCounts[3] !== 16) {
   throw new Error('Final selected triple placements must update selected-batch structure counts');
 }
+const probabilityPriorityStart = source.indexOf("const better=objective==='probability'");
+const probabilityQualityPriority = source.indexOf('baseScore>bestQualityScore+1e-12', probabilityPriorityStart);
+const probabilityStructurePriority = source.indexOf('structureScore>bestStructureScore+1e-12', probabilityPriorityStart);
+const probabilityCoveragePriority = source.indexOf('gain>bestCoverageGain', probabilityPriorityStart);
 if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
+    probabilityPriorityStart < 0 ||
+    probabilityQualityPriority < probabilityPriorityStart ||
+    probabilityStructurePriority < probabilityQualityPriority ||
+    probabilityCoveragePriority < probabilityStructurePriority ||
     !source.includes('gain>bestCoverageGain') ||
     !source.includes('structureScore>bestStructureScore+1e-12') ||
     !source.includes('baseScore>bestQualityScore')) {
-  throw new Error('Final selection must prioritize coverage, preserve structure balance, then use quality/diversity as a real tie-breaker');
+  throw new Error('Probability objective must prioritize quality first, preserve structure balance second, and coverage third; other objectives must retain coverage-first selection');
 }
 
 // توزیع ساختاری: در ۲۰۰ فرم، یک تریپل و هفت دابل باید تقریباً مساوی بین ۱۳ بازی بچرخند.

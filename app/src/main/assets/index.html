@@ -483,9 +483,15 @@ for(let round=0;round<count;round++){
    for(const v of g.allowed)if((state.coverage[v]||0)<state.minimumCoverage&&picked.includes(v))gain++;
   }
   // اولویت قطعی: ترمیم پوشش، سپس تعادل ساختار، و در نهایت احتمال + تنوع.
-  const better=gain>bestCoverageGain||
-   (gain===bestCoverageGain&&(structureScore>bestStructureScore+1e-12||
-   (Math.abs(structureScore-bestStructureScore)<=1e-12&&baseScore>bestQualityScore)));
+  // در هدف «بیشترین احتمال»، کیفیت احتمالی نامزد اولویت اول است؛ تعادل ساختار دوم و پوشش سوم می‌ماند.
+  // در هدف‌های پوشش/متعادل، پوشش و تعادل قبلی حفظ می‌شوند.
+  const better=objective==='probability'
+   ? (baseScore>bestQualityScore+1e-12||
+     (Math.abs(baseScore-bestQualityScore)<=1e-12&&(structureScore>bestStructureScore+1e-12||
+     (Math.abs(structureScore-bestStructureScore)<=1e-12&&gain>bestCoverageGain))))
+   : (gain>bestCoverageGain||
+     (gain===bestCoverageGain&&(structureScore>bestStructureScore+1e-12||
+     (Math.abs(structureScore-bestStructureScore)<=1e-12&&baseScore>bestQualityScore))));
   if(better){best=i;bestCoverageGain=gain;bestStructureScore=structureScore;bestQualityScore=baseScore}
  }
  if(best<0)break;
