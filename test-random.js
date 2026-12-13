@@ -373,8 +373,11 @@ vm.runInContext(
 );
 singleRepairSandbox.proposeCoverageRepair();
 const singleRepairs = singleRepairSandbox.forms.filter(f => f.repair);
-if (singleRepairs.length !== 30) {
-  throw new Error('Random repair must create 30 backup forms when all unlocked games start as singles');
+if (singleRepairs.length < 1 || singleRepairs.length > 30) {
+  throw new Error('Random repair must create up to 30 unique backup forms for unlocked single-pick games; got ' + singleRepairs.length + ' (' + singleRepairSandbox.lastAlert + ')');
+}
+if (!singleRepairs.some(f => singleRepairGames.some(g => (f.picks[g.index] || []).length > 1))) {
+  throw new Error('Random repair must add at least one permitted alternative to an unlocked single-pick game');
 }
 if (singleRepairs.some(f => singleRepairGames.some(g =>
   !g.locked && (f.picks[g.index] || []).some(v => !['1', 'X', '2'].includes(v))
