@@ -432,6 +432,39 @@ if (diversifiedMatchCount < 8) {
   throw new Error('Backup forms must distribute coverage across at least eight different matches');
 }
 
+// مرحله انتخاب نهایی هم باید توزیع ساختاری را حفظ کند، نه فقط مخزن نامزدها را.
+const selectedRotationStart = source.indexOf('function randomStructureBalanceScore(');
+const selectedRotationEnd = source.indexOf('\nfunction smartRecommendation(', selectedRotationStart);
+if (selectedRotationStart < 0 || selectedRotationEnd < 0) {
+  throw new Error('Final selected-form structure balancing helper not found');
+}
+const selectedSandbox = { OUT: ['1', 'X', '2'] };
+vm.createContext(selectedSandbox);
+vm.runInContext(
+  source.slice(selectedRotationStart, selectedRotationEnd) +
+  ';this.randomStructureBalanceScore=randomStructureBalanceScore;' +
+  ';this.recordSelectedRotationCoverage=recordSelectedRotationCoverage;',
+  selectedSandbox
+);
+const selectedGames = Array.from({ length: 13 }, (_, index) => ({ index, locked: false }));
+const selectedState = Object.fromEntries(selectedGames.map(g => [g.index, {
+  coverage: { '1': 0, X: 0, '2': 0 }, sizeCounts: { 2: 100, 3: g.index === 5 ? 43 : 15 }
+}]));
+const candidateOnSix = { picks: Object.fromEntries(selectedGames.map(g => [g.index, g.index === 5 ? ['1','X','2'] : ['1']])) };
+const candidateOnOther = { picks: Object.fromEntries(selectedGames.map(g => [g.index, g.index === 4 ? ['1','X','2'] : ['1']])) };
+if (!(selectedSandbox.randomStructureBalanceScore(candidateOnOther, selectedGames, selectedState) >
+      selectedSandbox.randomStructureBalanceScore(candidateOnSix, selectedGames, selectedState))) {
+  throw new Error('Final selection must prefer placing a triple on a less-used match over match 6 at 43 triples');
+}
+selectedSandbox.recordSelectedRotationCoverage(candidateOnOther, selectedGames, selectedState);
+if (selectedState[4].sizeCounts[3] !== 16) {
+  throw new Error('Final selected triple placements must update selected-batch structure counts');
+}
+if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
+    !source.includes('(need&&gain?1000+gain*10:0)+structureScore+baseScore*.001')) {
+  throw new Error('generateBestRandom must apply final-selection structure balancing');
+}
+
 // توزیع ساختاری: در ۲۰۰ فرم، یک تریپل و هفت دابل باید تقریباً مساوی بین ۱۳ بازی بچرخند.
 const rotationStart = source.indexOf('function createRandomBatchRotation(');
 const rotationEnd = source.indexOf('function balancedWeightedPick(', rotationStart);
