@@ -527,7 +527,7 @@ async function generateRandom(){
   if(exactResult.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+exactResult.issues.map(esc).join('<br>');return alert(exactResult.issues[0]);}
   made=exactResult.made;forms=preserved.concat(made);formPage=0;
   try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,smartOddsThreshold:$('smartOddsThreshold').value,smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
-  renderForms();save();const repair=proposeCoverageRepair({silent:true});const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم تازه ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی نیز اضافه شد.`:'ترمیم اضافه لازم نبود یا فرم یکتای قابل افزودن پیدا نشد.'} سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
+  renderForms();save();const repair=proposeCoverageRepair({silent:true});const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم تازه ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی نیز اضافه شد.`:repair.message} سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
  }
  const availablePlans=randomPlans(ag,min,max,smartConfig);
  if(targetCount>0&&!availablePlans.length){
@@ -563,7 +563,7 @@ async function generateRandom(){
  const randomTotal=forms.filter(f=>String(f.method||'').startsWith('Random')).length;
  const prices=[...new Set(made.map(f=>price(f)))].sort((a,b)=>a-b);
  const total=made.reduce((v,f)=>v+price(f),0);
- $('randomHint').textContent=`تعداد فرم‌های Random اکنون ${fa(randomTotal)} است؛ ${fa(made.length)} فرم تازه ساخته شد و ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت فرم‌های تازه: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع فرم‌های تازه: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی خودکار اضافه شد. `:'ترمیم اضافه لازم نبود یا فرم یکتای قابل افزودن پیدا نشد. '}${reason}`;
+ $('randomHint').textContent=`تعداد فرم‌های Random اکنون ${fa(randomTotal)} است؛ ${fa(made.length)} فرم تازه ساخته شد و ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت فرم‌های تازه: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع فرم‌های تازه: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی خودکار اضافه شد. `:repair.message+' '}${reason}`;
  if(randomTotal<count)alert(`درخواست ${fa(count)} فرم بود؛ اکنون ${fa(randomTotal)} فرم Random موجود است. ${reason||'با شرایط فعلی فرم یکتای کافی ساخته نشد.'}`);
 }
 function formKey(f){const gs=snapGames(f).slice().sort((a,b)=>a.index-b.index);return gs.map(g=>`${g.index}:${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}=${OUT.filter(v=>(f.picks?.[g.index]||[]).includes(v)).join('')}`).join('|')}
@@ -769,36 +769,62 @@ function toggleErrorStats(){const el=$('errorStatsDetails');if(!el)return;el.ope
 function proposeCoverageRepair(options={}){
  const silent=!!options.silent;
  const base=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
- if(forms.some(f=>f.repair)){if(!silent)alert('برای این مجموعه قبلاً فرم ترمیمی ساخته شده است.');return{added:0,reason:'already-repaired'};}
- if(!base.length){if(!silent)alert('فرم اولیه Random برای بررسی پوشش وجود ندارد.');return{added:0,reason:'no-base-forms'};}
+ const result=(added,reason,target,detail='')=>({added,reason,target,detail,message:reason==='coverage-sufficient'?'پوشش گزینه‌های مجاز به حد هدف رسیده است؛ ترمیمی لازم نبود.':reason==='no-unique-candidate'?'کمبود پوشش وجود داشت، اما با حفظ قفل‌ها و انتخاب‌های اجباری فرم یکتای مجاز پیدا نشد.':reason==='already-repaired'?'برای این مجموعه قبلاً فرم ترمیمی ثبت شده است.':reason==='no-base-forms'?'فرم پایه Random برای بررسی پوشش پیدا نشد.':added?fa(added)+' فرم پشتیبان اضافه شد.':'ترمیم انجام نشد.'});
+ if(forms.some(f=>f.repair)){const r=result(0,'already-repaired');if(!silent)alert(r.message);return r;}
+ if(!base.length){const r=result(0,'no-base-forms');if(!silent)alert(r.message);return r;}
  const ag=active(),coverage={};for(const g of ag)coverage[g.index]={'1':0,X:0,'2':0};
  base.forEach(f=>{for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++});
- const target=Math.max(3,Math.ceil(base.length*.10)),added=[],seen=new Set(forms.map(formKey)),blocked=new Set();
+ const fallback={'1':45,X:30,'2':25},targets={};
+ for(const g of ag){
+  let weights=fallback;
+  try{if(typeof baseWeightsForGame==='function')weights=baseWeightsForGame(g,fallback)||fallback;}catch(e){}
+  const sum=OUT.reduce((n,v)=>n+Math.max(0,Number(weights[v])||0),0)||100;
+  targets[g.index]={};
+  for(const v of OUT)targets[g.index][v]=Math.max(3,Math.ceil(base.length*(Math.max(0,Number(weights[v])||0)/sum)*.55));
+ }
+ const added=[],seen=new Set(forms.map(formKey));
+ let hadDeficit=false;
  for(let n=0;n<30;n++){
-  let best=null,bestDeficit=0,bestForm=null;
+  let bestForm=null,bestDeficit=0,bestPair=null;
   for(const g of ag){
    const required=requiredPicksForRandom(g),permitted=OUT.filter(v=>g.allowed.includes(v)||required.includes(v));
    for(const v of permitted){
-    const pair=g.index+'|'+v,deficit=target-(coverage[g.index]?.[v]||0);if(deficit<=bestDeficit||blocked.has(pair)||(g.locked&&g.fixedPick!==v))continue;
+    if(g.locked&&g.fixedPick!==v)continue;
+    const deficit=(targets[g.index]?.[v]||3)-(coverage[g.index]?.[v]||0);
+    if(deficit<=0)continue;
+    hadDeficit=true;
     for(let offset=0;offset<base.length;offset++){
-     const source=base[(n+offset)%base.length],picks={};for(const game of ag){if(game.locked){picks[game.index]=[game.fixedPick];continue;}picks[game.index]=OUT.filter(x=>(source.picks?.[game.index]||[]).includes(x)||requiredPicksForRandom(game).includes(x));}
-     const old=picks[g.index]||[];if(old.includes(v)||old.length>=3)continue;
+     const source=base[(n+offset)%base.length],picks={};
+     for(const game of ag){
+      if(game.locked){picks[game.index]=[game.fixedPick];continue;}
+      const must=requiredPicksForRandom(game);
+      picks[game.index]=OUT.filter(x=>(source.picks?.[game.index]||[]).includes(x)||must.includes(x));
+     }
+     const old=picks[g.index]||[];
+     if(old.includes(v)||old.length>=3)continue;
      picks[g.index]=OUT.filter(x=>old.includes(x)||x===v);
      const candidate=makeForm('Random ترمیم',picks,ag,{repair:true,repairReason:`تقویت گزینه ${v} در مسابقه ${g.index+1}`});
-     const key=formKey(candidate);if(seen.has(key))continue;
-     best={index:g.index,value:v,pair};bestDeficit=deficit;bestForm=candidate;break;
+     const key=formKey(candidate);
+     if(seen.has(key))continue;
+     if(deficit>bestDeficit){bestDeficit=deficit;bestForm=candidate;bestPair={index:g.index,value:v};}
+     break;
     }
    }
   }
-  if(!best||!bestForm)break;
-  seen.add(formKey(bestForm));added.push(bestForm);for(const game of ag)for(const pick of bestForm.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][pick]++;
+  if(!bestForm)break;
+  const key=formKey(bestForm);seen.add(key);added.push(bestForm);
+  for(const game of ag)for(const pick of bestForm.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][pick]++;
  }
- if(!added.length){if(!silent)alert('پوشش گزینه‌ها به حد هدف رسیده یا فرم یکتای قابل افزودن پیدا نشد؛ فرم تکمیلی ساخته نشد.');return{added:0,reason:'coverage-ok-or-no-unique-form',target};}
+ if(!added.length){
+  const reason=hadDeficit?'no-unique-candidate':'coverage-sufficient',r=result(0,reason,targets);
+  if(!silent)alert(r.message);return r;
+ }
  forms.push(...added);formPage=0;save();renderForms();renderAnalytics();
  const summary=added.map(f=>f.repairReason).reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{});
  const detail=Object.entries(summary).map(([k,v])=>`${k}: ${fa(v)} فرم`).join(' | ');
- if(!silent)alert(`${fa(added.length)} فرم ترمیمی به مجموعه اضافه شد. مجموع فرم‌های Random: ${fa(forms.filter(f=>String(f.method||'').startsWith('Random')).length)}.\n${detail}`);
- return{added:added.length,target,detail};
+ const r=result(added.length,'added',targets,detail);r.message=`${fa(added.length)} فرم پشتیبان اضافه شد. ${detail}`;
+ if(!silent)alert(r.message);
+ return r;
 }
 function renderAnalytics(){
  const report=formErrorReport();
