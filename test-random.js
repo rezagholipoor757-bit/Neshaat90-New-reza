@@ -437,24 +437,10 @@ selectedSandbox.recordSelectedRotationCoverage(candidateOnOther, selectedGames, 
 if (selectedState[4].sizeCounts[3] !== 16) {
   throw new Error('Final selected triple placements must update selected-batch structure counts');
 }
-const probabilityPriorityStart = source.indexOf("const better=objective==='probability'");
-const probabilityQualityPriority = source.indexOf('baseScore>bestQualityScore+1e-12', probabilityPriorityStart);
-const probabilityStructurePriority = source.indexOf('structureScore>bestStructureScore+1e-12', probabilityPriorityStart);
-const probabilityCoveragePriority = source.indexOf('gain>bestCoverageGain', probabilityPriorityStart);
-if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation,pool,round);') ||
-    probabilityPriorityStart < 0 ||
-    probabilityQualityPriority < probabilityPriorityStart ||
-    probabilityStructurePriority < probabilityQualityPriority ||
-    probabilityCoveragePriority < probabilityStructurePriority ||
-    !source.includes('gain>bestCoverageGain') ||
-    !source.includes('structureScore>bestStructureScore+1e-12') ||
-    !source.includes('baseScore>bestQualityScore')) {
-  throw new Error('Probability objective must prioritize quality first, preserve structure balance second, and coverage third; other objectives must retain coverage-first selection');
-}
-
-// در حالت بیشترین پوشش، احتمال فقط tie-breaker نهایی است؛ gain و تعادل ساختار همچنان اولویت بالاتری دارند.
-if (!source.includes("const tieBreakScore=objective==='coverage'?pool[i].probabilityScore:pool[i].rankScore;const baseScore=tieBreakScore*.72+(1-maxSimilarity[i])*.28;")) {
-  throw new Error('Coverage objective must use probability only as a final quality tie-breaker after coverage gain and structure balance');
+if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
+    !source.includes('(need&&gain?1000+gain*10:0)+structureScore+baseScore*.001') ||
+    !source.includes('const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;')) {
+  throw new Error('Final Random selection must restore #195 coverage-first, then structure-balance, then quality tie-break order');
 }
 
 // توزیع ساختاری: در ۲۰۰ فرم، یک تریپل و هفت دابل باید تقریباً مساوی بین ۱۳ بازی بچرخند.
@@ -495,27 +481,26 @@ for (const size of [2, 3]) {
   }
 }
 
-// انتخاب نهایی باید با امتیاز نرم، مسابقه کم‌سهم‌تر را برای دابل/تریپل ترجیح دهد؛ بدون سقف اجباری.
+// امتیاز گردش نهایی باید ترجیح دهد دابل/تریپل روی مسابقه‌ای قرار بگیرد که کمتر استفاده شده است.
 const softRotationStart = source.indexOf('function randomStructureBalanceScore(');
 const softRotationEnd = source.indexOf('function recordSelectedRotationCoverage(', softRotationStart);
-if (softRotationStart < 0 || softRotationEnd < 0) throw new Error('Soft structure balance helper not found');
+if (softRotationStart < 0 || softRotationEnd < 0) throw new Error('Final rotation score helper not found');
 const rotationSandbox = {};
 vm.createContext(rotationSandbox);
 vm.runInContext(source.slice(softRotationStart, softRotationEnd) + ';this.randomStructureBalanceScore=randomStructureBalanceScore;', rotationSandbox);
 const rotationGames = Array.from({ length: 3 }, (_, index) => ({ index, locked: false }));
-const rotationPool = [
-  { picks: { 0: ['1','X'], 1: ['1'], 2: ['1'] } },
-  { picks: { 0: ['1'], 1: ['1','X'], 2: ['1'] } },
-  { picks: { 0: ['1'], 1: ['1'], 2: ['1','X'] } }
-];
 const rotationState = {
   0: { sizeCounts: { 2: 5, 3: 0 } },
   1: { sizeCounts: { 2: 1, 3: 0 } },
   2: { sizeCounts: { 2: 0, 3: 0 } }
 };
-const overusedScore = rotationSandbox.randomStructureBalanceScore(rotationPool[0], rotationGames, rotationState, rotationPool, 6);
-const underusedScore = rotationSandbox.randomStructureBalanceScore(rotationPool[2], rotationGames, rotationState, rotationPool, 6);
-if (!(underusedScore > overusedScore)) throw new Error('Soft rotation must prefer assigning the next double to the less-used match');
+const candidateOverused = { picks: { 0: ['1','X'], 1: ['1'], 2: ['1'] } };
+const candidateUnderused = { picks: { 0: ['1'], 1: ['1'], 2: ['1','X'] } };
+if (!(rotationSandbox.randomStructureBalanceScore(candidateUnderused, rotationGames, rotationState) >
+      rotationSandbox.randomStructureBalanceScore(candidateOverused, rotationGames, rotationState))) {
+  throw new Error('Final rotation score must prefer the less-used match');
+}
+
 
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
