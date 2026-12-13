@@ -391,7 +391,11 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
    if(selected.length!==targetSize)return null;
    rotationPrimary[g.index]=selected[0];
-   const prob=selected.reduce((sum,v)=>sum+Math.max(0,Number(gameWeights[v])||0),0)/100;
+   const probabilityWeights=baseWeightsForGame(g,w);
+   const probabilityUniverse=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
+   const probabilityTotal=probabilityUniverse.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
+   const selectedProbability=selected.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
+   const prob=probabilityTotal>0?selectedProbability/probabilityTotal:0;
    logProbability+=Math.log(Math.max(1e-12,prob));
   }
   if(!Array.isArray(selected)||selected.length<1)return null;
