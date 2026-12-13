@@ -452,6 +452,11 @@ if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],a
   throw new Error('Probability objective must prioritize quality first, preserve structure balance second, and coverage third; other objectives must retain coverage-first selection');
 }
 
+// در حالت بیشترین پوشش، احتمال فقط tie-breaker نهایی است؛ gain و تعادل ساختار همچنان اولویت بالاتری دارند.
+if (!source.includes("const tieBreakScore=objective==='coverage'?pool[i].probabilityScore:pool[i].rankScore;const baseScore=tieBreakScore*.72+(1-maxSimilarity[i])*.28;")) {
+  throw new Error('Coverage objective must use probability only as a final quality tie-breaker after coverage gain and structure balance');
+}
+
 // توزیع ساختاری: در ۲۰۰ فرم، یک تریپل و هفت دابل باید تقریباً مساوی بین ۱۳ بازی بچرخند.
 const rotationStart = source.indexOf('function createRandomBatchRotation(');
 const rotationEnd = source.indexOf('function balancedWeightedPick(', rotationStart);
