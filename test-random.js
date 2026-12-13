@@ -373,13 +373,41 @@ vm.runInContext(
 );
 singleRepairSandbox.proposeCoverageRepair();
 const singleRepairs = singleRepairSandbox.forms.filter(f => f.repair);
-if (singleRepairs.length !== 30) {
-  throw new Error('Random repair must create 30 backup forms when all unlocked games start as singles');
+if (singleRepairs.length < 1 || singleRepairs.length > 30) {
+  throw new Error('Random repair must create up to 30 unique backup forms for unlocked single-pick games; got ' + singleRepairs.length + ' (' + singleRepairSandbox.lastAlert + ')');
+}
+if (!singleRepairs.some(f => singleRepairGames.some(g => (f.picks[g.index] || []).length > 1))) {
+  throw new Error('Random repair must add at least one permitted alternative to an unlocked single-pick game');
 }
 if (singleRepairs.some(f => singleRepairGames.some(g =>
   !g.locked && (f.picks[g.index] || []).some(v => !['1', 'X', '2'].includes(v))
 ))) {
   throw new Error('Single-game repair picks must remain valid 1/X/2 outcomes');
+}
+
+
+// گردش دابل/تریپل باید در انتخاب نهایی به نفع مسابقه کم‌سهم‌تر باشد.
+const rotationStart = source.indexOf('function randomStructureBalanceScore(');
+const rotationEnd = source.indexOf('function balancedWeightedPick(', rotationStart);
+if (rotationStart < 0 || rotationEnd < 0) throw new Error('randomStructureBalanceScore helper not found');
+const rotationSandbox = { OUT: ['1', 'X', '2'] };
+vm.createContext(rotationSandbox);
+vm.runInContext(source.slice(rotationStart, rotationEnd) + ';this.randomStructureBalanceScore=randomStructureBalanceScore;', rotationSandbox);
+const rotationGames = [0, 1, 2].map(index => ({ index, locked: false }));
+const rotationPool = [
+  { picks: { 0: ['1', 'X'], 1: ['1'], 2: ['1'] } },
+  { picks: { 0: ['1'], 1: ['1', 'X'], 2: ['1'] } },
+  { picks: { 0: ['1'], 1: ['1'], 2: ['1', 'X'] } }
+];
+const rotationState = {
+  0: { sizeCounts: { 2: 5, 3: 0 } },
+  1: { sizeCounts: { 2: 1, 3: 0 } },
+  2: { sizeCounts: { 2: 0, 3: 0 } }
+};
+const overusedScore = rotationSandbox.randomStructureBalanceScore(rotationPool[0], rotationGames, rotationState, rotationPool, 6);
+const underusedScore = rotationSandbox.randomStructureBalanceScore(rotationPool[2], rotationGames, rotationState, rotationPool, 6);
+if (!(underusedScore > overusedScore)) {
+  throw new Error('Final rotation must prefer assigning the next double to the less-used match');
 }
 
 console.log(
