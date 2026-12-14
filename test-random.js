@@ -503,13 +503,13 @@ if (!(rotationSandbox.randomStructureBalanceScore(candidateUnderused, rotationGa
 
 
 
-function extractRandomFn(name) {
+function extractRandomFn(name, sourceText=source) {
   const re = new RegExp('(?:async\\s+)?function\\s+' + name + '\\s*\\(');
-  const m = re.exec(source);
+  const m = re.exec(sourceText);
   if (!m) throw new Error('Missing function: ' + name);
-  const start=m.index, open=source.indexOf('{',m.index+m[0].length);
+  const start=m.index, open=sourceText.indexOf('{',m.index+m[0].length);
   let depth=0, quote='', escaped=false, line=false, block=false;
-  for(let i=open;i<source.length;i++){
+  for(let i=open;i<sourceText.length;i++){
     const c=source[i], n=source[i+1];
     if(line){if(c==='\n')line=false;continue;}
     if(block){if(c==='*'&&n==='/'){block=false;i++;}continue;}
@@ -518,7 +518,7 @@ function extractRandomFn(name) {
     if(c==='/'&&n==='*'){block=true;i++;continue;}
     if(c==='"'||c==="'"||c.charCodeAt(0)===96){quote=c;continue;}
     if(c==='{')depth++;
-    else if(c==='}'&&--depth===0)return source.slice(start,i+1);
+    else if(c==='}'&&--depth===0)return sourceText.slice(start,i+1);
   }
   throw new Error('Unclosed function: '+name);
 }
@@ -539,13 +539,10 @@ const integrationSetup = [
  "const snapGames=f=>f.gameSnapshot||[];",
  "const makeForm=(method,picks,ag)=>({method,picks,gameSnapshot:ag.map(g=>({...g,allowed:[...g.allowed]}))});",
  "const price=f=>Object.values(f.picks).reduce((p,picks)=>p*picks.length,1)*10;",
- "this.runRandomDiagnostic=async(seed,count=200)=>{let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,count,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length,stats:result.stats,sizes:result.made.map(f=>Object.values(f.picks).map(p=>p.length))};};"
+ "this.runRandomDiagnostic=async(seed,count=200)=>{let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,count,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length,stats:result.stats,sizes:result.made.map(f=>Object.values(f.picks).map(p=>p.length)),metrics:{coverage:result.made.reduce((n,f)=>n+(f.simCoverage||0),0)/Math.max(1,result.made.length),probability:result.made.reduce((n,f)=>n+(f.probabilityLog||0),0)/Math.max(1,result.made.length)}};};"
 ].join('\n');
-const randomFnCode=randomFnNames.map(extractRandomFn).join('\n')+'\n'+integrationSetup;
-
-const randomDiagnosticSandbox={};
-vm.createContext(randomDiagnosticSandbox);
-vm.runInContext(randomFnCode,randomDiagnosticSandbox);
+function buildRandomDiagnosticSandbox(sourceText=source) { const code=randomFnNames.map(name=>extractRandomFn(name,sourceText)).join('\n')+'\n'+integrationSetup; const sandbox={};vm.createContext(sandbox);vm.runInContext(code,sandbox);return sandbox; }
+const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
 (async()=>{
  const a=await randomDiagnosticSandbox.runRandomDiagnostic(195);
  const b=await randomDiagnosticSandbox.runRandomDiagnostic(195);
@@ -560,7 +557,13 @@ vm.runInContext(randomFnCode,randomDiagnosticSandbox);
  if(d.stats.candidates<450||reserve<150)throw new Error('Expected a 450-candidate pool with at least 150 unselected candidates, got pool='+d.stats.candidates+', reserve='+reserve);
  if(new Set(d.keys).size!==300)throw new Error('300-form batch contains duplicate forms');
  for(const sizes of d.sizes){const counts=[1,2,3].map(n=>sizes.filter(x=>x===n).length);if(counts[0]!==5||counts[1]!==7||counts[2]!==1)throw new Error('A 300-form batch entry changed the required 5-single/7-double/1-triple structure: '+counts.join('/'));}
+ const baselineSource=source.replace('poolSize=Math.min(900,Math.max(profile.pool,Math.ceil(count*1.5)))','poolSize=profile.pool');
+ if(baselineSource===source)throw new Error('Could not construct 300-candidate baseline variant');
+ const baseline=await buildRandomDiagnosticSandbox(baselineSource).runRandomDiagnostic(197,300);
+ if(baseline.count!==300||new Set(baseline.keys).size!==300)throw new Error('300-candidate baseline did not produce 300 unique forms');
+ const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; '+reserve+' unselected candidates from the 450-candidate pool.');
+ console.log('POOL COMPARISON (same seed, synthetic 13-game fixture): 300 candidates => avg coverage '+metric(baseline.metrics.coverage)+', avg probability '+metric(baseline.metrics.probability)+'; 450 candidates => avg coverage '+metric(d.metrics.coverage)+', avg probability '+metric(d.metrics.probability)+'.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 console.log(
