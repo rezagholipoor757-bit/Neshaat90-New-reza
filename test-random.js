@@ -438,13 +438,16 @@ if (selectedState[4].sizeCounts[3] !== 16) {
   throw new Error('Final selected triple placements must update selected-batch structure counts');
 }
 if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
-    !source.includes('(need&&gain?1000+gain*10:0)+structureScore*.1+baseScore') ||
+    !source.includes('(need&&gain?1000000+gain*1000:0)+structureScore*100+baseScore') ||
     !source.includes('const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;')) {
   throw new Error('Final Random selection must preserve coverage priority while giving structure and combined quality meaningful weight');
 }
-const combinedSelectionScore=(need,gain,structure,quality)=>(need&&gain?1000+gain*10:0)+structure*.1+quality;
+const combinedSelectionScore=(need,gain,structure,quality)=>(need&&gain?1000000+gain*1000:0)+structure*100+quality;
 if (!(combinedSelectionScore(0,0,5,.8)>combinedSelectionScore(0,0,5,.2))) {
   throw new Error('Combined coverage/probability quality must affect final selection when coverage and structure are equal');
+}
+if (!(combinedSelectionScore(0,0,5,0)>combinedSelectionScore(0,0,4,1))) {
+  throw new Error('Structure rotation must outrank even the highest combined-quality difference');
 }
 if (!(combinedSelectionScore(1,1,0,0)>combinedSelectionScore(0,0,13,1))) {
   throw new Error('Unmet outcome coverage must remain the first priority over structure and quality');
