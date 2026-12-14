@@ -539,7 +539,7 @@ const integrationSetup = [
  "const snapGames=f=>f.gameSnapshot||[];",
  "const makeForm=(method,picks,ag)=>({method,picks,gameSnapshot:ag.map(g=>({...g,allowed:[...g.allowed]}))});",
  "const price=f=>Object.values(f.picks).reduce((p,picks)=>p*picks.length,1)*10;",
- "this.runRandomDiagnostic=async(seed)=>{let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,200,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length};};"
+ "this.runRandomDiagnostic=async(seed,count=200)=>{let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,count,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length,stats:result.stats,sizes:result.made.map(f=>Object.values(f.picks).map(p=>p.length))};};"
 ].join('\n');
 const randomFnCode=randomFnNames.map(extractRandomFn).join('\n')+'\n'+integrationSetup;
 
@@ -554,7 +554,13 @@ vm.runInContext(randomFnCode,randomDiagnosticSandbox);
  if(JSON.stringify(a.keys)!==JSON.stringify(b.keys))throw new Error('Same seed produced different forms');
  const changed=a.keys.filter((v,i)=>v!==c.keys[i]).length;
  if(!changed)throw new Error('Different seeds produced identical output');
- console.log('PASS: end-to-end Random; 200 forms; same-seed replay identical; different-seed changed '+changed+'/200 forms.');
+ const d=await randomDiagnosticSandbox.runRandomDiagnostic(197,300);
+ if(d.count!==300)throw new Error('Expected 300 forms, got '+d.count);
+ const reserve=d.stats.candidates-d.count;
+ if(reserve<450)throw new Error('Expected at least 450 candidates for 300 forms, got '+reserve);
+ if(new Set(d.keys).size!==300)throw new Error('300-form batch contains duplicate forms');
+ for(const sizes of d.sizes){const counts=[1,2,3].map(n=>sizes.filter(x=>x===n).length);if(counts[0]!==5||counts[1]!==7||counts[2]!==1)throw new Error('A 300-form batch entry changed the required 5-single/7-double/1-triple structure: '+counts.join('/'));}
+ console.log('PASS: end-to-end Random; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; '+reserve+' candidate reserve.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 console.log(
