@@ -542,6 +542,7 @@ const randomFnNames=[
 const integrationSetup = [
  "const OUT=['1','X','2'];",
  "let forms=[],oddsData={},activeObjective='coverage';",
+  "this.setDiagnosticOddsData=d=>{oddsData=d;};",
  "const smartBaseFor=()=> '';",
  "const fa=v=>String(v);",
  "const $=id=>({value:id==='searchLevel'?'fast':id==='bestObjective'?activeObjective:'',textContent:''});",
@@ -582,6 +583,22 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  for(const sizes of d.sizes){const counts=[1,2,3].map(n=>sizes.filter(x=>x===n).length);if(counts[0]!==5||counts[1]!==7||counts[2]!==1)throw new Error('A 300-form batch entry changed the required 5-single/7-double/1-triple structure: '+counts.join('/'));}
  const expanded=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(197,300);
  if(expanded.count!==300||new Set(expanded.keys).size!==300||expanded.stats.candidates<450||expanded.stats.reserve<150)throw new Error('450-candidate comparison mode failed to produce 300 unique forms and 150 reserve candidates');
+ const programModeSandbox=buildRandomDiagnosticSandbox();
+ programModeSandbox.setDiagnosticOddsData({0:{odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
+ const quotaGames=Array.from({length:13},(_,index)=>({index,home:'H'+index,away:'A'+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));
+ const quotaBatch=await programModeSandbox.generateBestRandom(quotaGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'program',enabled:true,threshold:1.5});
+ const lowOddsPresence=quotaBatch.made.filter(f=>(f.picks[0]||[]).includes('1')).length;
+ if(quotaBatch.made.length!==200||lowOddsPresence<60||lowOddsPresence>70)throw new Error('End-to-end program-only batch must include the 1.40-odds outcome in about 30–35% of 200 forms; got '+lowOddsPresence);
+ const quotaBatch300=await programModeSandbox.generateBestRandom(quotaGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'program',enabled:true,threshold:1.5});
+ const lowOddsPresence300=quotaBatch300.made.filter(f=>(f.picks[0]||[]).includes('1')).length;
+ if(quotaBatch300.made.length!==300||lowOddsPresence300<90||lowOddsPresence300>105)throw new Error('End-to-end program-only batch must include the 1.40-odds outcome in about 30–35% of 300 forms; got '+lowOddsPresence300);
+ const personalGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X']:[]}));
+ const personalBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'personal',enabled:true,threshold:1.5});
+ if(personalBatch.made.length!==200||personalBatch.made.some(f=>!(f.picks[0]||[]).includes('X')))throw new Error('Personal-only generation must preserve the selected personal outcome in every form');
+ const combinedBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
+ if(combinedBatch.made.length!==200||combinedBatch.made.some(f=>!(f.picks[0]||[]).includes('X')))throw new Error('Combined generation must preserve the selected personal outcome in every form');
+ console.log('PASS: personal-only and combined 200-form batches preserve the personal selection in every form.');
+ console.log('PASS: end-to-end program-only generation meets the 30–35% low-odds target ('+lowOddsPresence+'/200 and '+lowOddsPresence300+'/300).');
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random restored to #195 pool; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; candidate pool exactly 300.');
  console.log('POOL COMPARISON (same seed, synthetic 13-game fixture): 300 candidates => avg coverage '+metric(d.metrics.coverage)+', avg probability '+metric(d.metrics.probability)+'; 450 candidates => avg coverage '+metric(expanded.metrics.coverage)+', avg probability '+metric(expanded.metrics.probability)+'.');
@@ -593,3 +610,83 @@ console.log(
 );
 
 // Trigger CI for the latest Random repair cost and diversification assertions.
+
+
+// سه حالت مستقل نظر برنامه/شخصی/ترکیبی و سهمیه ضریب پایین
+const modeSandbox = {
+  OUT: ['1','X','2'],
+  oddsData: {0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4,X:3.2,'2':5.1}}},
+  smartBaseFor: () => '',
+  personalPicksForGame: g => Array.isArray(g.personalPicks) ? ['1','X','2'].filter(v=>g.personalPicks.includes(v)) : []
+};
+vm.createContext(modeSandbox);
+const modeSource = [
+  extractRandomFn('personalPicksForGame'),
+  extractRandomFn('requiredPicksForRandom'),
+  extractRandomFn('baseWeightsForGame')
+].join('\n') +
+';this.requiredPicksForRandom=requiredPicksForRandom;this.baseWeightsForGame=baseWeightsForGame;';
+vm.runInContext(modeSource, modeSandbox);
+const modeGame={index:0,allowed:['1','X','2'],personalPicks:['X'],locked:false};
+const programRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'program'});
+const personalRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'personal'});
+const combinedRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'combined'});
+if(programRequired.length!==0)throw new Error('Program-only mode must not force personal or program picks into every form');
+if(JSON.stringify(personalRequired)!==JSON.stringify(['X']))throw new Error('Personal-only mode must preserve personal picks');
+if(JSON.stringify(combinedRequired)!==JSON.stringify(['X']))throw new Error('Combined mode must preserve personal picks without forcing the program pick');
+const programWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'program'});
+const personalWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'personal'});
+const combinedWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
+if(programWeights['1']!==60||programWeights.X!==25||programWeights['2']!==15)throw new Error('Program-only weights must use market probabilities');
+if(personalWeights['1']!==0||personalWeights.X!==100||personalWeights['2']!==0)throw new Error('Personal-only weights must use personal selections only');
+if(combinedWeights['1']!==36||combinedWeights.X!==55||combinedWeights['2']!==9)throw new Error('Combined mode must apply 60/40 program/personal weighting');
+const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
+vm.createContext(quotaSandbox);
+vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
+const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
+if(quotaState[0].minimumByOutcome['1']!==60||quotaState[0].minimumByOutcome.X!==undefined)throw new Error('Odds <= 1.50 must set a 30% presence target only for that outcome');
+console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
+
+
+// سهمیه ضریب پایین در انتخاب واقعی گزینه‌ها، نه فقط مقدار تنظیمات
+const quotaRunSandbox={
+  OUT:['1','X','2'],
+  oddsData:modeSandbox.oddsData,
+  weightedPick:(pool,w)=>pool[0]
+};
+vm.createContext(quotaRunSandbox);
+const quotaRunSource=[
+  extractRandomFn('createRandomBatchRotation'),
+  extractRandomFn('balancedWeightedPick'),
+  extractRandomFn('recordRandomBatchRotation')
+].join('\n')+
+';this.createRandomBatchRotation=createRandomBatchRotation;this.balancedWeightedPick=balancedWeightedPick;this.recordRandomBatchRotation=recordRandomBatchRotation;';
+vm.runInContext(quotaRunSource,quotaRunSandbox);
+const quotaRunState=quotaRunSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
+const quotaWeights={'1':60,X:25,'2':15};
+for(let n=0;n<200;n++){
+  const pick=quotaRunSandbox.balancedWeightedPick(['1','X','2'],quotaWeights,quotaRunState,0);
+  quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:[pick]}},[modeGame],quotaRunState);
+}
+if(quotaRunState[0].coverage['1']<60)throw new Error('Low-odds outcome must actually appear in at least 30% of 200 single-pick rotations');
+console.log('PASS: low-odds presence target is enforced by batch rotation at 30% or more.');
+
+
+// گزارش ساختار باید پوشش واقعی ۱/X/۲ و درصد تک/دابل/تریپل را از خود فرم‌ها بخواند.
+const reportGame={index:0,home:'Home',away:'Away',allowed:['1','X','2'],locked:false};
+const reportForms=[
+  {method:'Random',picks:{0:['1']}},
+  {method:'Random',picks:{0:['1','X']}},
+  {method:'Random',picks:{0:['2','X','1']}}
+];
+const reportSandbox={
+  OUT:['1','X','2'],forms:reportForms,games:[reportGame],oddsData:{0:{odds:{'1':1.4,X:3.1,'2':5}}},
+  active:()=>[reportGame],indices:f=>[0],price:()=>2,fa:v=>String(v),esc:v=>String(v)
+};
+vm.createContext(reportSandbox);
+vm.runInContext(extractRandomFn('randomStructureReport')+';this.randomStructureReport=randomStructureReport;',reportSandbox);
+const reportHtml=reportSandbox.randomStructureReport();
+for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل','ضریب≤۱٫۵۰','هدف ۳۰٪','نوسان گردش']){
+  if(!reportHtml.includes(token))throw new Error('Random coverage report is missing: '+token);
+}
+console.log('PASS: coverage report includes actual 1/X/2 counts, structure percentages, completeness and low-odds quota status.');
