@@ -492,7 +492,7 @@ for(let round=0;round<count;round++){
   if(used[i])continue;let totalSimilarity=0;const sig=signatures[i];for(let j=0;j<sig.length;j++)totalSimilarity+=maskSimilarity[sig[j]]?.[chosenSig[j]]||0;
   const sim=ids.length?totalSimilarity/ids.length:0;if(sim>maxSimilarity[i])maxSimilarity[i]=sim;
  }
-}const elapsed=Date.now()-started;return {made:selected,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length+selected.length,scenarios:scenarioCount,elapsedMs:elapsed,level}}}
+}const elapsed=Date.now()-started;return {made:selected,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length,selected:selected.length,reserve:Math.max(0,pool.length-selected.length),scenarios:scenarioCount,elapsedMs:elapsed,level}}}
 async function runRandomSafely(){
  const btn=$('randomGenerateBtn'),hint=$('randomHint');
  if(btn&&btn.dataset.busy==='1')return;
