@@ -502,6 +502,61 @@ if (!(rotationSandbox.randomStructureBalanceScore(candidateUnderused, rotationGa
 }
 
 
+
+function extractRandomFn(name) {
+  const re = new RegExp('(?:async\\s+)?function\\s+' + name + '\\s*\\(');
+  const m = re.exec(source);
+  if (!m) throw new Error('Missing function: ' + name);
+  const start=m.index, open=source.indexOf('{',re.lastIndex);
+  let depth=0, quote='', escaped=false, line=false, block=false;
+  for(let i=open;i<source.length;i++){
+    const c=source[i], n=source[i+1];
+    if(line){if(c==='\n')line=false;continue;}
+    if(block){if(c==='*'&&n==='/'){block=false;i++;}continue;}
+    if(quote){if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c===quote)quote='';continue;}
+    if(c==='/'&&n==='/'){line=true;i++;continue;}
+    if(c==='/'&&n==='*'){block=true;i++;continue;}
+    if(c==='"'||c==="'"||c.charCodeAt(0)===96){quote=c;continue;}
+    if(c==='{')depth++;
+    else if(c==='}'&&--depth===0)return source.slice(start,i+1);
+  }
+  throw new Error('Unclosed function: '+name);
+}
+const randomFnNames=[
+ 'randomPlans','personalPicksForGame','requiredPicksForRandom','baseWeightsForGame',
+ 'rotationPrimaryCountsForGame','weightsForGame','weightedPick','balancedWeightedPick',
+ 'selectBalancedStructureGames','createRandomBatchRotation','recordRandomBatchRotation',
+ 'randomStructureBalanceScore','recordSelectedRotationCoverage','searchProfile',
+ 'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','generateBestRandom'
+];
+const integrationSetup = [
+ "const OUT=['1','X','2'];",
+ "let forms=[],oddsData={};",
+ "const smartBaseFor=()=> '';",
+ "const fa=v=>String(v);",
+ "const $=id=>({value:id==='searchLevel'?'fast':'coverage',textContent:''});",
+ "const yieldToUI=async()=>{};",
+ "const snapGames=f=>f.gameSnapshot||[];",
+ "const makeForm=(method,picks,ag)=>({method,picks,gameSnapshot:ag.map(g=>({...g,allowed:[...g.allowed]}))});",
+ "const price=f=>Object.values(f.picks).reduce((p,picks)=>p*picks.length,1)*10;",
+ "this.runRandomDiagnostic=async(seed)=>{let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,200,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length};};"
+].join('\n');
+const randomFnCode=randomFnNames.map(extractRandomFn).join('\n')+'\n'+integrationSetup;
+
+const randomDiagnosticSandbox={};
+vm.createContext(randomDiagnosticSandbox);
+vm.runInContext(randomFnCode,randomDiagnosticSandbox);
+(async()=>{
+ const a=await randomDiagnosticSandbox.runRandomDiagnostic(195);
+ const b=await randomDiagnosticSandbox.runRandomDiagnostic(195);
+ const c=await randomDiagnosticSandbox.runRandomDiagnostic(196);
+ if(a.count!==200)throw new Error('Expected 200 forms, got '+a.count);
+ if(JSON.stringify(a.keys)!==JSON.stringify(b.keys))throw new Error('Same seed produced different forms');
+ const changed=a.keys.filter((v,i)=>v!==c.keys[i]).length;
+ if(!changed)throw new Error('Different seeds produced identical output');
+ console.log('PASS: end-to-end Random; 200 forms; same-seed replay identical; different-seed changed '+changed+'/200 forms.');
+})().catch(e=>{console.error(e);process.exitCode=1;});
+
 console.log(
   'PASS: inline JavaScript syntax; price-plan tests for 15 singles, 10 singles + 5 doubles, and locked games.'
 );
