@@ -482,7 +482,7 @@ for(let round=0;round<count;round++){
    const picked=pool[i].picks?.[g.index]||[];
    for(const v of g.allowed){if((state.coverage[v]||0)<state.minimumCoverage){need++;if(picked.includes(v))gain++;}}
   }
-  const score=(need&&gain?1000+gain*10:0)+structureScore*.1+baseScore;
+  const score=(need&&gain?1000000+gain*1000:0)+structureScore*100+baseScore;
   if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
