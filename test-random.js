@@ -507,7 +507,7 @@ function extractRandomFn(name) {
   const re = new RegExp('(?:async\\s+)?function\\s+' + name + '\\s*\\(');
   const m = re.exec(source);
   if (!m) throw new Error('Missing function: ' + name);
-  const start=m.index, open=source.indexOf('{',re.lastIndex);
+  const start=m.index, open=source.indexOf('{',m.index+m[0].length);
   let depth=0, quote='', escaped=false, line=false, block=false;
   for(let i=open;i<source.length;i++){
     const c=source[i], n=source[i+1];
