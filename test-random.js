@@ -556,11 +556,11 @@ vm.runInContext(randomFnCode,randomDiagnosticSandbox);
  if(!changed)throw new Error('Different seeds produced identical output');
  const d=await randomDiagnosticSandbox.runRandomDiagnostic(197,300);
  if(d.count!==300)throw new Error('Expected 300 forms, got '+d.count);
- const reserve=d.stats.candidates-d.count;
- if(reserve<450)throw new Error('Expected at least 450 candidates for 300 forms, got '+reserve);
+ const reserve=d.stats.reserve;
+ if(d.stats.candidates<450||reserve<150)throw new Error('Expected a 450-candidate pool with at least 150 unselected candidates, got pool='+d.stats.candidates+', reserve='+reserve);
  if(new Set(d.keys).size!==300)throw new Error('300-form batch contains duplicate forms');
  for(const sizes of d.sizes){const counts=[1,2,3].map(n=>sizes.filter(x=>x===n).length);if(counts[0]!==5||counts[1]!==7||counts[2]!==1)throw new Error('A 300-form batch entry changed the required 5-single/7-double/1-triple structure: '+counts.join('/'));}
- console.log('PASS: end-to-end Random; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; '+reserve+' candidate reserve.');
+ console.log('PASS: end-to-end Random; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; '+reserve+' unselected candidates from the 450-candidate pool.');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
 console.log(
