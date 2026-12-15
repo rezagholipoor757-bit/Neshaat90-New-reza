@@ -772,6 +772,7 @@ vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandom
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
 if(quotaState[0].minimumCoverage!==0)throw new Error('Outcome-specific presence floors should replace the old equal 12% floor');
 if(quotaState[0].minimumByOutcome['1']!==60||quotaState[0].minimumByOutcome.X!==16||quotaState[0].minimumByOutcome['2']!==8)throw new Error('With 1/X/2 probabilities 60/25/15, presence targets should rank 1 > X > 2 while preserving the 30% low-odds target');
+if(quotaState[0].maximumByOutcome['1']!==70||quotaState[0].maximumByOutcome.X!==undefined||quotaState[0].maximumByOutcome['2']!==undefined)throw new Error('Only low-odds outcomes may receive the 35% quota cap; the dominant home outcome must not be capped');
 console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
 
 
