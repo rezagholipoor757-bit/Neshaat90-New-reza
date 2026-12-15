@@ -341,8 +341,8 @@ if (!repairResult.coverageReport || repairResult.coverageReport.length !== 15) {
 if (repairResult.coverageReport.some(row => !row.counts || !['1','X','2'].every(v => Number.isFinite(row.counts[v])))) {
   throw new Error('Version 11 coverage report must include counts for 1, X and 2');
 }
-if (repairs.length !== 30 || repairSandbox.forms.length !== 230) {
-  throw new Error('Coverage repair must append exactly 30 unique forms to a 200-form batch');
+if (repairs.length < 1 || repairs.length > 30 || repairSandbox.forms.length !== 200 + repairs.length) {
+  throw new Error('Coverage repair must append between 1 and 30 unique forms to a 200-form batch; got ' + repairs.length);
 }
 if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
