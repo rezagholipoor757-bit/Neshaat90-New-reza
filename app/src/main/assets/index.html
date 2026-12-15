@@ -222,7 +222,7 @@ function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,for
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
 function requiredPicksForRandom(g,smartConfig=null){
- // در حالت ترکیبی و شخصی، انتخاب‌های شخصی در همه فرم‌ها حفظ می‌شوند؛ در حالت ضریب، انتخاب برنامه اجباری نیست.
+ // انتخاب‌های شخصی حفظ می‌شوند؛ در حالت برنامه و ترکیبی، برد میزبان با ضریب پایین در تمام فرم‌ها اجباری است.
  const mode=smartConfig?.mode||'legacy';
  const required=new Set();
  if(mode==='personal'||mode==='combined')personalPicksForGame(g).forEach(v=>required.add(v));
@@ -230,6 +230,12 @@ function requiredPicksForRandom(g,smartConfig=null){
   personalPicksForGame(g).forEach(v=>required.add(v));
   const program=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
   if(OUT.includes(program))required.add(program);
+ }
+ if(mode==='program'||mode==='combined'){
+  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+  const homeOdds=Number(market.odds?.['1']);
+  const threshold=Number(smartConfig?.threshold)||1.5;
+  if((g.allowed||OUT).includes('1')&&Number.isFinite(homeOdds)&&homeOdds>1&&homeOdds<=threshold)required.add('1');
  }
  return OUT.filter(v=>required.has(v));
 }
@@ -312,7 +318,9 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
    const odds=market.odds||{};
    for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5){tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));lowOdds[v]=true;}}
   }
-  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).map(v=>[v,Math.ceil(targetCount*.35)]));
+  // گزینه ۱ با ضریب پایین اجباری است؛ سقف ۳۵٪ فقط برای سایر گزینه‌های کم‌ضریب باقی می‌ماند.
+  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).filter(v=>v!=='1').map(v=>[v,Math.ceil(targetCount*.35)]));
+  if(lowOdds['1'])tierFloor['1']=targetCount;
   state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
  }
  return state;
