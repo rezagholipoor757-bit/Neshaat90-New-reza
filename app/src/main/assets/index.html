@@ -194,12 +194,12 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
  return combined;
 }
 function rotationCountsForGame(index){
- const counts={'1':0,X:0,'2':0};let total=0;if(isGameVoided(index))return {counts,total};
+ const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
  forms.forEach(f=>{if(!String(f.method||'').startsWith('Random'))return;const picks=f.picks?.[index]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
  return {counts,total};
 }
 function rotationPrimaryCountsForGame(index){
- const counts={'1':0,X:0,'2':0};let total=0;if(isGameVoided(index))return {counts,total};
+ const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
  forms.forEach(f=>{
   if(!String(f.method||'').startsWith('Random'))return;
   const picks=f.picks?.[index]||[];
