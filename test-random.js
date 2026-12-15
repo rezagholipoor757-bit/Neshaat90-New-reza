@@ -333,9 +333,8 @@ vm.runInContext(
   source.slice(repairStart, repairEnd),
   repairSandbox
 );
-repairSandbox.proposeCoverageRepair();
-const repairs = repairSandbox.forms.filter(f => f.repair);
 const repairResult = repairSandbox.proposeCoverageRepair({silent:true});
+const repairs = repairSandbox.forms.filter(f => f.repair);
 if (!repairResult.coverageReport || repairResult.coverageReport.length !== 15) {
   throw new Error('Version 11 repair must return per-match coverage report for all active non-voided games');
 }
