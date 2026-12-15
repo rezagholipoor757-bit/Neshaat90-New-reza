@@ -285,13 +285,36 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  const state={};
  for(const g of ag){
   if(g.locked)continue;
-  const floor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,g.allowed.length))));
+  const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
+  const market=oddsData[g.index]||{},raw=market.prob||{};
+  const probability={};
+  let hasProb=allowed.every(v=>Number.isFinite(Number(raw[v]))&&Number(raw[v])>=0);
+  if(hasProb){const sum=allowed.reduce((n,v)=>n+Number(raw[v]),0);if(sum>0)for(const v of allowed)probability[v]=Number(raw[v])/sum;else hasProb=false;}
+  if(!hasProb){
+   const odds=market.odds||{},inverse={};
+   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1)inverse[v]=1/value;}
+   const sum=Object.values(inverse).reduce((n,v)=>n+v,0);
+   if(sum>0){for(const v of allowed)probability[v]=(inverse[v]||0)/sum;hasProb=true;}
+  }
+  const ranked=allowed.map(v=>({v,p:hasProb?probability[v]:1/Math.max(1,allowed.length)})).sort((a,b)=>b.p-a.p);
+  const tierFloor={};
+  if(hasProb&&ranked.length>1){
+   const tiers=[.12,.08,.04];
+   ranked.forEach((item,i)=>{tierFloor[item.v]=Math.ceil(targetCount*(tiers[i]??.04));});
+   // اگر دو احتمال تقریباً برابر باشند، سهمیه یکسان می‌گیرند.
+   for(let i=1;i<ranked.length;i++)if(Math.abs(ranked[i-1].p-ranked[i].p)<.015)tierFloor[ranked[i].v]=tierFloor[ranked[i-1].v];
+  }else{
+   const equalFloor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,allowed.length))));
+   for(const v of allowed)tierFloor[v]=equalFloor;
+  }
   const lowOdds={};
   if(smartConfig?.mode==='program'){
-   const odds=oddsData[g.index]?.odds||{};
-   for(const v of OUT){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5)lowOdds[v]=Math.ceil(targetCount*.30);}
+   const odds=market.odds||{};
+   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5)tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));}
   }
-  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:floor,minimumByOutcome:lowOdds,maximumByOutcome:Object.fromEntries(Object.keys(lowOdds).map(v=>[v,Math.ceil(targetCount*.35)]))};
+  const maximumByOutcome={};
+  for(const v of allowed)maximumByOutcome[v]=Math.ceil(targetCount*.35);
+  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
  }
  return state;
 }
