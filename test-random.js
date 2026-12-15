@@ -304,6 +304,7 @@ const repairSandbox = {
   formPage: 0,
   OUT: ['1', 'X', '2'],
   active: () => repairGames,
+  randomGenerationGames: () => repairGames,
   requiredPicksForRandom: g => g.personalPicks || [],
   price: f => (f.activeIndices || []).reduce((n, i) => n * ((f.picks?.[i] || []).length), 1) * 2,
   makeForm: (method, picks, ag, extra) => {
