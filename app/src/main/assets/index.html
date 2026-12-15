@@ -433,45 +433,6 @@ function smartRecommendation(g,index){
  const reason=detail?`${detail} احتمال ترکیبی: ${probsText}. ${drawNote}`:`فعلاً فقط ضرایب بازار موجود است؛ احتمال‌ها: ${probsText}. ${drawNote}`;
  return {pick,reason,prob:normalized,hasStats:!!detail};
 }
-async function fetchSmartStats(i){
- const key=$('footballApiKey')?.value.trim(),g=games[i],data=oddsData[i]||{};
- if(!key){const msg='کلید API-Football وارد نشده است.';if($('oddsStatus'))$('oddsStatus').textContent=msg;alert(msg);return}
- if(!g){if($('oddsStatus'))$('oddsStatus').textContent='مسابقه انتخاب‌شده پیدا نشد.';return}
- let id=g.fixtureId||data.fixtureId;
- let fx=(typeof fetchedFixtures!=='undefined'?fetchedFixtures:[]).find(x=>String(x.fixture?.id)===String(id))||(typeof quickFixtures!=='undefined'?quickFixtures:[]).find(x=>String(x.fixture?.id)===String(id));
- let homeId=g.homeTeamId||data.homeTeamId||fx?.teams?.home?.id,awayId=g.awayTeamId||data.awayTeamId||fx?.teams?.away?.id;
- const status=$('oddsStatus'),button=document.querySelector(`button[onclick="fetchSmartStats(${i})"]`);
- if(button){button.disabled=true;button.textContent='در حال دریافت آمار…'}
- if(status)status.textContent=`در حال دریافت آمار ${g.home||'میزبان'} - ${g.away||'مهمان'}…`;
- try{
-  // اگر شناسه تیم‌ها از تطبیق مسابقه ذخیره شده باشد، برای فرم اخیر و رودررو به شناسه مسابقه نیاز نیست.
-  if((!homeId||!awayId)&&id){const fixtureData=await apiCall('/fixtures?id='+encodeURIComponent(id),key);if(fixtureData?.errors&&Object.keys(fixtureData.errors).length)throw Error(JSON.stringify(fixtureData.errors));fx=(fixtureData.response||[])[0]||fx;homeId=fx?.teams?.home?.id;awayId=fx?.teams?.away?.id;}
-  if(!homeId||!awayId)throw Error('شناسه تیم‌ها موجود نیست. ابتدا مسابقه را از فهرست API-Football تطبیق بده یا ضرایب آنلاین آن را دریافت کن.');
-  g.homeTeamId=homeId;g.awayTeamId=awayId;if(id)g.fixtureId=id;data.homeTeamId=homeId;data.awayTeamId=awayId;if(id)data.fixtureId=id;oddsData[i]=data;save();
-  if(status)status.textContent=`در حال دریافت پنج بازی اخیر میزبان و مهمان و پنج رودررو…`;
-  const paths=[
-   '/fixtures?team='+encodeURIComponent(homeId)+'&last=5',
-   '/fixtures?team='+encodeURIComponent(awayId)+'&last=5',
-   '/fixtures/headtohead?h2h='+encodeURIComponent(homeId+'-'+awayId)+'&last=5'
-  ];
-  const requests=await Promise.all(paths.map(path=>apiCall(path,key).then(data=>({ok:true,data})).catch(error=>({ok:false,error}))));
-  const [hr,ar,hh]=requests;
-  function responseRows(result){if(!result.ok)return [];const body=result.data||{};if(body.errors&&Object.keys(body.errors).length)throw Error(JSON.stringify(body.errors));return Array.isArray(body.response)?body.response:[];}
-  function summarize(rows,teamId){const arr=(rows||[]).filter(x=>x.fixture?.status?.short==='FT'&&x.goals?.home!=null&&x.goals?.away!=null).sort((a,b)=>(Number(b.fixture?.timestamp)||0)-(Number(a.fixture?.timestamp)||0)).slice(0,5);let points=0,gf=0,ga=0,draws=0;for(const x of arr){const isHome=String(x.teams?.home?.id)===String(teamId),forGoals=Number(isHome?x.goals.home:x.goals.away),against=Number(isHome?x.goals.away:x.goals.home);gf+=forGoals;ga+=against;if(forGoals>against)points+=3;else if(forGoals===against){points++;draws++;}}return {count:arr.length,points,pointsRate:arr.length?points/(arr.length*3):null,goalDiffRate:arr.length?(gf-ga)/arr.length:null,avgGoalsFor:arr.length?gf/arr.length:null,avgGoalsAgainst:arr.length?ga/arr.length:null,drawRate:arr.length?draws/arr.length:null};}
-  let homeRows=[],awayRows=[],h2hAll=[];const parseErrors=[];
-  for(const [name,res,target] of [['میزبان',hr,'home'],['مهمان',ar,'away'],['رودررو',hh,'h2h']]){if(!res.ok){parseErrors.push(name+': '+String(res.error?.message||res.error));continue}try{const rows=responseRows(res);if(target==='home')homeRows=rows;else if(target==='away')awayRows=rows;else h2hAll=rows}catch(e){parseErrors.push(name+': '+String(e.message||e))}}
-  const home=summarize(homeRows,homeId),away=summarize(awayRows,awayId);
-  const h2hRows=h2hAll.filter(x=>x.fixture?.status?.short==='FT'&&x.goals?.home!=null&&x.goals?.away!=null).sort((a,b)=>(Number(b.fixture?.timestamp)||0)-(Number(a.fixture?.timestamp)||0)).slice(0,5);
-  let draws=0;h2hRows.forEach(x=>{if(Number(x.goals.home)===Number(x.goals.away))draws++});
-  if(!home.count&&!away.count&&!h2hRows.length)throw Error(parseErrors.join(' | ')||'برای این تیم‌ها بازی نهایی در پاسخ API پیدا نشد. ممکن است سهمیه رایگان یا پوشش لیگ محدود باشد.');
-  oddsData[i]={...(oddsData[i]||{}),homeTeamId:homeId,awayTeamId:awayId,fixtureId:id||data.fixtureId,smartStats:{home,away,h2h:{count:h2hRows.length,drawRate:h2hRows.length?draws/h2hRows.length:null},errors:{home:hr.ok?'':String(hr.error?.message||hr.error||''),away:ar.ok?'':String(ar.error?.message||ar.error||''),h2h:hh.ok?'':String(hh.error?.message||hh.error||'')},updated:new Date().toISOString()}};
-  save();renderOdds();
-  const summary=`دریافت انجام شد: فرم میزبان ${home.count} بازی، فرم مهمان ${away.count} بازی، رودررو ${h2hRows.length} بازی؛ مساوی رودررو ${h2hRows.length?Math.round(draws/h2hRows.length*100):0}٪.`;
-  if(status)status.textContent=summary+(parseErrors.length?' برخی داده‌ها دریافت نشد: '+parseErrors.join(' | '):'');
- }catch(e){if(status)status.textContent='دریافت آمار ناموفق بود: '+String(e.message||e);}
- finally{if(button){button.disabled=false;button.textContent='دریافت فرم ۵ بازی، گل‌ها و رودررو'}}
-}
-
 function setPersonalOpinion(i,v,on){
  const pending={};games.forEach((g,j)=>OUT.forEach(k=>{const el=$(`manual_${j}_${k}`);if(el)pending[`manual_${j}_${k}`]=el.value}));
  const g=games[i];if(!g)return;let picks=Array.isArray(g.personalPicks)?g.personalPicks.filter(x=>OUT.includes(x)):[];
