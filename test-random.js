@@ -341,6 +341,85 @@ if (repairs.some(f => f.price !== repairSandbox.price(f))) {
   throw new Error('Random repair form price field must match the product of its own picks');
 }
 
+// مسابقه لغوشده باید در همه فرم‌های قبلی خنثی باشد و از تولید/چرخش بعدی خارج شود.
+const voidCoreStart = source.indexOf('function defGame(){');
+const voidCoreEnd = source.indexOf('\nfunction renderSmartGroups()', voidCoreStart);
+if (voidCoreStart < 0 || voidCoreEnd < 0) throw new Error('Game neutralization helpers not found');
+const voidSandbox = {
+  OUT: ['1', 'X', '2'],
+  valid: value => ['1', 'X', '2'].includes(value),
+  games: [
+    { enabled: true, allowed: ['1', 'X', '2'] },
+    { enabled: true, allowed: ['1', 'X', '2'] }
+  ],
+  actualResults: { 0: '1', 1: '2' },
+  manualActualResults: { 1: '2' },
+  save: () => {},
+  renderGames: () => {},
+  renderAnalytics: () => {},
+  renderForms: () => {}
+};
+vm.createContext(voidSandbox);
+vm.runInContext(
+  source.slice(voidCoreStart, voidCoreEnd) + ';this.active=active;this.setGameVoided=setGameVoided;',
+  voidSandbox
+);
+voidSandbox.setGameVoided(1, true);
+if (!voidSandbox.games[1].voided ||
+    voidSandbox.actualResults[1] !== undefined ||
+    voidSandbox.manualActualResults[1] !== undefined) {
+  throw new Error('Voiding a cancelled match must clear its applied/manual result');
+}
+if (voidSandbox.active().length !== 1 || voidSandbox.active()[0].index !== 0) {
+  throw new Error('Voided match must be excluded from future active Random generation');
+}
+if (!voidSandbox.games[0].enabled || voidSandbox.games[0].voided) {
+  throw new Error('Voiding one match must not alter other matches');
+}
+
+const voidRotationStart = source.indexOf('function rotationCountsForGame(index)');
+const voidRotationEnd = source.indexOf('\nfunction weightsForGame(', voidRotationStart);
+if (voidRotationStart < 0 || voidRotationEnd < 0) throw new Error('Rotation counters not found');
+const voidRotationSandbox = {
+  OUT: ['1', 'X', '2'],
+  games: [{ voided: false }, { voided: true }],
+  forms: [{ method: 'Random', picks: { 0: ['1'], 1: ['X'] } }],
+  isGameVoided: index => !!voidRotationSandbox.games[index]?.voided
+};
+vm.createContext(voidRotationSandbox);
+vm.runInContext(
+  source.slice(voidRotationStart, voidRotationEnd) +
+  ';this.rotationCountsForGame=rotationCountsForGame;this.rotationPrimaryCountsForGame=rotationPrimaryCountsForGame;',
+  voidRotationSandbox
+);
+if (voidRotationSandbox.rotationCountsForGame(1).total !== 0 ||
+    voidRotationSandbox.rotationPrimaryCountsForGame(1).total !== 0) {
+  throw new Error('Voided match must be excluded from Random rotation statistics');
+}
+
+const voidReportStart = source.indexOf('function formErrorReport()');
+const voidReportEnd = source.indexOf('\nfunction toggleErrorStats()', voidReportStart);
+if (voidReportStart < 0 || voidReportEnd < 0) throw new Error('Form result evaluator not found');
+const voidReportSandbox = {
+  forms: [{ method: 'Random', activeIndices: [0, 1], picks: { 0: ['1'], 1: ['1'] } }],
+  games: [{ voided: false }, { voided: true }],
+  actualResults: { 0: '1', 1: '2' },
+  valid: value => ['1', 'X', '2'].includes(value),
+  indices: form => form.activeIndices,
+  snapGames: form => [],
+  isGameVoided: index => !!voidReportSandbox.games[index]?.voided
+};
+vm.createContext(voidReportSandbox);
+vm.runInContext(
+  source.slice(voidReportStart, voidReportEnd) + ';this.formErrorReport=formErrorReport;',
+  voidReportSandbox
+);
+const voidReport = voidReportSandbox.formErrorReport();
+if (voidReport.completed !== 1 || voidReport.healthy.length !== 1 ||
+    voidReport.one.length !== 0 || voidReport.counts[0] !== 1) {
+  throw new Error('Voided match must not create an error or affect form evaluation');
+}
+
 // ثبت نتایج واقعی نباید هیچ مسیر اصلاح نتیجه‌محور یا فرم «Random ترمیم نتیجه» ایجاد کند.
 const resultRepairStart = source.indexOf('function proposeCoverageRepair(options={})');
 const resultRepairEnd = source.indexOf('function randomStructureReport()', resultRepairStart);
