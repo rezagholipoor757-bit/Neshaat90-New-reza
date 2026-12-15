@@ -769,6 +769,7 @@ const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
+if(quotaState[0].minimumCoverage!==24)throw new Error('Each allowed 1/X/2 outcome must have a 12% minimum presence target in a 200-form batch');
 if(quotaState[0].minimumByOutcome['1']!==60||quotaState[0].minimumByOutcome.X!==undefined)throw new Error('Odds <= 1.50 must set a 30% presence target only for that outcome');
 console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
 
@@ -846,7 +847,22 @@ if(!riskForm||JSON.stringify(riskForm.picks[0])!==JSON.stringify(['1','X','2']))
 if(riskGames.slice(1).some(g=>(riskForm.picks[g.index]||[]).length!==1)) {
   throw new Error('Lower-risk matches should remain single when the price plan requires only one triple');
 }
+
 console.log('PASS: Random assigns the required triple to the highest-risk match and preserves lower-risk singles.');
+
+// تریپل باید ریسک‌محور باشد، اما بین مسابقات پرریسک بچرخد و روی یک بازی قفل نشود.
+const riskRotationState=Object.fromEntries(riskGames.map(g=>[g.index,{sizeCounts:{2:0,3:0}}]));
+const riskMap=Object.fromEntries(riskGames.map(g=>[g.index,g.index===0?0.66:0.10]));
+for(let n=0;n<120;n++){
+  const chosen=riskSandbox.selectBalancedStructureGames(riskGames,1,riskRotationState,3,riskMap)[0];
+  riskRotationState[chosen.index].sizeCounts[3]++;
+}
+const riskTripleCounts=riskGames.map(g=>riskRotationState[g.index].sizeCounts[3]);
+if(riskTripleCounts[0]<=Math.min(...riskTripleCounts))throw new Error('Higher-risk match should receive a larger share of triples');
+if(Math.max(...riskTripleCounts)>2.5*Math.min(...riskTripleCounts))throw new Error('Risk-based triple rotation must not let one match monopolize triples: '+riskTripleCounts.join(','));
+if(riskTripleCounts.some(n=>n===0))throw new Error('Triple rotation must reach every eligible match over a sufficiently large batch');
+console.log('PASS: risk-weighted triples rotate across eligible matches instead of repeatedly selecting only the top-risk match.');
+
 
 if (html.includes('نام تیم را جست‌وجو یا دستی وارد کن؛ انتخاب مسابقات امروز و فردا از بخش بالای صفحه انجام می‌شود.')) throw new Error('Redundant team helper text must be removed');
 if (!html.includes('placeholder="جست‌وجو یا ورود نام تیم…')) throw new Error('Team search/manual entry must remain available');
