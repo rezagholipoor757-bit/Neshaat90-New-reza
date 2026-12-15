@@ -817,6 +817,6 @@ for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل'
 console.log('PASS: coverage report includes actual 1/X/2 counts, structure percentages, completeness and low-odds quota status.');
 
 // UI cleanup assertions.
-if (source.includes("پایه گروهی مسابقات") || source.includes('id="smartGroupGames"')) throw new Error("Group-base UI must be removed");
-if (!source.includes("۱۳ بازی: ۱۰ تومان")) throw new Error("Pricing UI must explicitly include 13 matches at 10 toman per tick product");
-if (source.includes('href="https://www.sofascore.com/football"')) throw new Error("SofaScore web shortcut must be removed");
+if (html.includes("پایه گروهی مسابقات") || html.includes('id="smartGroupGames"')) throw new Error("Group-base UI must be removed");
+if (!html.includes("۱۳ بازی: ۱۰ تومان")) throw new Error("Pricing UI must explicitly include 13 matches at 10 toman per tick product");
+if (html.includes('href="https://www.sofascore.com/football"')) throw new Error("SofaScore web shortcut must be removed");
