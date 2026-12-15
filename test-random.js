@@ -341,6 +341,27 @@ if (repairs.some(f => f.price !== repairSandbox.price(f))) {
   throw new Error('Random repair form price field must match the product of its own picks');
 }
 
+// مسابقه لغوشده باید در قیمت‌گذاری تیک ثابت بماند، اما وارد چرخش و ارزیابی نشود.
+const voidPriceGames = Array.from({length:13},(_,index)=>({
+ index, enabled:true, voided:index===12, allowed:['1','X','2'],
+ locked:index===12, fixedPick:'1'
+}));
+const voidPricePlans = sandbox.randomPlans(voidPriceGames,3800,3860,{mode:'combined'});
+if (!voidPricePlans.some(p=>p.cost===3840 && p.doubles===7 && p.triples===1)) {
+ throw new Error('13-game price basis must remain available when one game is voided; 3840-toman plan should exist');
+}
+const voidGenerationSource = source.slice(source.indexOf('function active(){'),source.indexOf('function smartBaseFor('));
+const voidGenerationSandbox = {games:voidPriceGames,OUT:['1','X','2'],normalizeGame:(g,index)=>({...g,index})};
+vm.createContext(voidGenerationSandbox);
+vm.runInContext(voidGenerationSource+';this.randomGenerationGames=randomGenerationGames;',voidGenerationSandbox);
+const generationGames=voidGenerationSandbox.randomGenerationGames();
+if(generationGames.length!==13 || !generationGames[12].locked || generationGames[12].fixedPick!=='1') {
+ throw new Error('Voided match must remain as a fixed single in new form pricing structure');
+}
+if(generationGames.filter(g=>!g.voided).length!==12) {
+ throw new Error('Voided match must remain excluded from the 12-match rotation');
+}
+
 // مسابقه لغوشده باید در همه فرم‌های قبلی خنثی باشد و از تولید/چرخش بعدی خارج شود.
 const voidCoreStart = source.indexOf('function defGame(){');
 const voidCoreEnd = source.indexOf('\nfunction renderSmartGroups()', voidCoreStart);
