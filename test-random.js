@@ -896,3 +896,50 @@ if (!html.includes('.form.evaluated-wrong{background:#fff0ee!important')) throw 
 if (!html.includes('function formHasWrongResult(f)')) throw new Error('Form-level correctness evaluation helper is missing');
 if (!html.includes('class="form ${formCardClass(f)}"')) throw new Error('Rendered form cards must use the evaluated green/red status');
 if (!html.includes("function pickVisualClass(f,g,v){return ''; }" ) && !html.includes('function pickVisualClass(f,g,v){return \u0027\u0027;}')) throw new Error('Individual outcome buttons must not use separate outcome colors');
+
+
+// تضمین انتخاب‌های شخصی در تمام فرم‌های حالت «فقط نظر شخصی»؛ ضریب پایین یا بالا نباید آن‌ها را حذف کند.
+const personalStart = source.indexOf('function personalPicksForGame(');
+const personalEnd = source.indexOf('\nfunction baseWeightsForGame(', personalStart);
+const personalCandidateStart = source.indexOf('function makeRandomCandidate(');
+const personalCandidateEnd = source.indexOf('\nfunction randomMaxPrice(', personalCandidateStart);
+if (personalStart < 0 || personalEnd < 0 || personalCandidateStart < 0 || personalCandidateEnd < 0) {
+  throw new Error('Personal-pick enforcement functions not found');
+}
+const personalSandbox = {
+  OUT: ['1', 'X', '2'],
+  oddsData: {
+    0: { odds: { '1': 1.20 } },
+    1: { odds: { '1': 4.80 } }
+  },
+  selectBalancedStructureGames: () => [],
+  baseWeightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
+  weightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
+  balancedWeightedPick: pool => pool[0],
+  makeForm: (method, picks) => ({ method, picks }),
+  price: () => 4
+};
+vm.createContext(personalSandbox);
+vm.runInContext(
+  source.slice(personalStart, personalEnd) + '\n' +
+  source.slice(personalCandidateStart, personalCandidateEnd) +
+  '\nthis.makeRandomCandidate = makeRandomCandidate;',
+  personalSandbox
+);
+const personalGames = [
+  { index: 0, allowed: ['1', 'X', '2'], personalPicks: ['X', '2'], locked: false },
+  { index: 1, allowed: ['1', 'X', '2'], personalPicks: ['1', 'X'], locked: false }
+];
+const personalPlan = [{ doubles: 2, triples: 0, cost: 4 }];
+for (let i = 0; i < 300; i++) {
+  const personalForm = personalSandbox.makeRandomCandidate(
+    personalGames, personalPlan,
+    { '1': 80, X: 15, '2': 5 }, i,
+    { mode: 'personal', threshold: 1.5 }
+  );
+  if (!personalForm ||
+      !['X', '2'].every(v => personalForm.picks[0].includes(v)) ||
+      !['1', 'X'].every(v => personalForm.picks[1].includes(v))) {
+    throw new Error(`Personal selections must appear in every form, regardless of odds (form ${i + 1})`);
+  }
+}
