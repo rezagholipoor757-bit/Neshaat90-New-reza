@@ -154,7 +154,7 @@ const LEAGUE_DATA={
 const TEAM_SUGGESTIONS=[...new Set(Object.values(LEAGUE_DATA).flatMap(x=>Object.values(x).flat()))];
 function renderTeamOptions(){const dl=$('teamOptions');if(dl)dl.innerHTML=TEAM_SUGGESTIONS.map(n=>`<option value="${esc(n)}"></option>`).join('')}
 function teamLocation(name){for(const [country,leagues] of Object.entries(LEAGUE_DATA))for(const [league,teams] of Object.entries(leagues))if(teams.includes(name))return {country,league};return {country:'',league:''}}
-function teamSideHTML(i,side,g){const current=g[side]||'';return `<label>${side==='home'?'میزبان':'مهمان'}</label><input list="teamOptions" autocomplete="off" placeholder="جست‌وجو یا ورود نام تیم…" value="${esc(current)}" oninput="games[${i}].${side}=this.value;save()"><small>نام تیم را جست‌وجو یا دستی وارد کن؛ انتخاب مسابقات امروز و فردا از بخش بالای صفحه انجام می‌شود.</small>`}
+function teamSideHTML(i,side,g){const current=g[side]||'';return `<label>${side==='home'?'میزبان':'مهمان'}</label><input list="teamOptions" autocomplete="off" placeholder="جست‌وجو یا ورود نام تیم…" value="${esc(current)}" oninput="games[${i}].${side}=this.value;save()">`}
 function setTeamCountry(i,side,value){games[i][side+'Country']=value;games[i][side+'League']='';games[i][side]='';renderGames();save()}
 function setTeamLeague(i,side,value){games[i][side+'League']=value;games[i][side]='';renderGames();save()}
 
