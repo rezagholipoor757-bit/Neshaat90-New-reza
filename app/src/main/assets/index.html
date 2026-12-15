@@ -310,10 +310,9 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   const lowOdds={};
   if(smartConfig?.mode==='program'){
    const odds=market.odds||{};
-   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5)tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));}
+   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5){tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));lowOdds[v]=true;}}
   }
-  const maximumByOutcome={};
-  for(const v of allowed)maximumByOutcome[v]=Math.ceil(targetCount*.35);
+  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).map(v=>[v,Math.ceil(targetCount*.35)]));
   state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
  }
  return state;
