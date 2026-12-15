@@ -944,6 +944,10 @@ for (let i = 0; i < 300; i++) {
   }
 }
 
+// Dense phone layout must place each match and its picks on one short line.
+if (!html.includes('grid-template-columns:minmax(0,1fr) auto!important')) throw new Error('Phone ticket rows must use compact two-column grid');
+if (!html.includes('height:25px!important')) throw new Error('Phone ticket match rows must be compressed');
+if (!html.includes('width:21px!important')) throw new Error('Phone ticket pick controls must be compact');
 // Phone ticket layout must use compact single-line match rows and compact pick controls.
 if (!html.includes('class="form form-ticket')) throw new Error('Compact ticket card class missing');
 if (!html.includes('class="row form-match-row"')) throw new Error('Compact match row class missing');
