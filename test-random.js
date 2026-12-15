@@ -714,15 +714,15 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const quotaGames=Array.from({length:13},(_,index)=>({index,home:'H'+index,away:'A'+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));
  const quotaBatch=await programModeSandbox.generateBestRandom(quotaGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'program',enabled:true,threshold:1.5});
  const lowOddsPresence=quotaBatch.made.filter(f=>(f.picks[0]||[]).includes('1')).length;
- if(quotaBatch.made.length!==200||lowOddsPresence<60||lowOddsPresence>70)throw new Error('End-to-end program-only batch must include the 1.40-odds outcome in about 30–35% of 200 forms; got '+lowOddsPresence);
+ if(quotaBatch.made.length!==200||lowOddsPresence!==200)throw new Error('End-to-end program-only batch must include the low-odds home win in all 200 forms; got '+lowOddsPresence);
  const quotaBatch300=await programModeSandbox.generateBestRandom(quotaGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'program',enabled:true,threshold:1.5});
  const lowOddsPresence300=quotaBatch300.made.filter(f=>(f.picks[0]||[]).includes('1')).length;
- if(quotaBatch300.made.length!==300||lowOddsPresence300<90||lowOddsPresence300>105)throw new Error('End-to-end program-only batch must include the 1.40-odds outcome in about 30–35% of 300 forms; got '+lowOddsPresence300);
+ if(quotaBatch300.made.length!==300||lowOddsPresence300!==300)throw new Error('End-to-end program-only batch must include the low-odds home win in all 300 forms; got '+lowOddsPresence300);
  const personalGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X']:[]}));
  const personalBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'personal',enabled:true,threshold:1.5});
  if(personalBatch.made.length!==200||personalBatch.made.some(f=>!(f.picks[0]||[]).includes('X')))throw new Error('Personal-only generation must preserve the selected personal outcome in every form');
  const combinedBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
- if(combinedBatch.made.length!==200||combinedBatch.made.some(f=>!(f.picks[0]||[]).includes('X')))throw new Error('Combined generation must preserve the selected personal outcome in every form');
+ if(combinedBatch.made.length!==200||combinedBatch.made.some(f=>!(f.picks[0]||[]).includes('X')||!(f.picks[0]||[]).includes('1')))throw new Error('Combined generation must preserve the selected personal outcome and mandatory low-odds home win in every form');
  console.log('PASS: personal-only and combined 200-form batches preserve the personal selection in every form.');
  console.log('PASS: end-to-end program-only generation meets the 30–35% low-odds target ('+lowOddsPresence+'/200 and '+lowOddsPresence300+'/300).');
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
@@ -757,9 +757,9 @@ const modeGame={index:0,allowed:['1','X','2'],personalPicks:['X'],locked:false};
 const programRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'program'});
 const personalRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'personal'});
 const combinedRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'combined'});
-if(programRequired.length!==0)throw new Error('Program-only mode must not force personal or program picks into every form');
+if(JSON.stringify(programRequired)!==JSON.stringify(['1']))throw new Error('Program-only mode must force the low-odds home win into every form');
 if(JSON.stringify(personalRequired)!==JSON.stringify(['X']))throw new Error('Personal-only mode must preserve personal picks');
-if(JSON.stringify(combinedRequired)!==JSON.stringify(['X']))throw new Error('Combined mode must preserve personal picks without forcing the program pick');
+if(JSON.stringify(combinedRequired)!==JSON.stringify(['1','X']))throw new Error('Combined mode must preserve personal picks and force the low-odds home win');
 const programWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'program'});
 const personalWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'personal'});
 const combinedWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
@@ -771,8 +771,8 @@ vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
 if(quotaState[0].minimumCoverage!==0)throw new Error('Outcome-specific presence floors should replace the old equal 12% floor');
-if(quotaState[0].minimumByOutcome['1']!==60||quotaState[0].minimumByOutcome.X!==16||quotaState[0].minimumByOutcome['2']!==8)throw new Error('With 1/X/2 probabilities 60/25/15, presence targets should rank 1 > X > 2 while preserving the 30% low-odds target');
-if(quotaState[0].maximumByOutcome['1']!==70||quotaState[0].maximumByOutcome.X!==undefined||quotaState[0].maximumByOutcome['2']!==undefined)throw new Error('Only low-odds outcomes may receive the 35% quota cap; the dominant home outcome must not be capped');
+if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==16||quotaState[0].minimumByOutcome['2']!==8)throw new Error('Low-odds home win must have a 100% presence target while X and 2 retain ranked coverage floors');
+if(quotaState[0].maximumByOutcome['1']!==undefined||quotaState[0].maximumByOutcome.X!==undefined||quotaState[0].maximumByOutcome['2']!==undefined)throw new Error('Mandatory low-odds home win must not receive a 35% cap');
 console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
 
 
@@ -796,9 +796,9 @@ for(let n=0;n<200;n++){
   const pick=quotaRunSandbox.balancedWeightedPick(['1','X','2'],quotaWeights,quotaRunState,0);
   quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:[pick]}},[modeGame],quotaRunState);
 }
-if(quotaRunState[0].coverage['1']<60)throw new Error('Low-odds outcome must actually appear in at least 30% of 200 single-pick rotations');
+if(quotaRunState[0].coverage['1']!==200)throw new Error('Low-odds home win must appear in all 200 rotations');
 
-console.log('PASS: low-odds presence target is enforced by batch rotation at 30% or more.');
+console.log('PASS: low-odds home win is mandatory in every form in program/combined modes.');
 
 // وقتی میزبان محتمل‌تر است، سهم حضور ۱ باید از X بیشتر و X از ۲ بیشتر باشد.
 const rankedSandbox={OUT:['1','X','2'],oddsData:{0:{prob:{'1':60,X:25,'2':15},odds:{'1':1.55,X:3.2,'2':5.4}}}};
