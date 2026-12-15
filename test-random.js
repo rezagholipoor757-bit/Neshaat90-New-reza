@@ -357,7 +357,8 @@ const voidSandbox = {
   save: () => {},
   renderGames: () => {},
   renderAnalytics: () => {},
-  renderForms: () => {}
+  renderForms: () => {},
+  confirm: () => true
 };
 vm.createContext(voidSandbox);
 vm.runInContext(
