@@ -851,8 +851,10 @@ console.log('PASS: Random assigns the required triple to the highest-risk match 
 if (html.includes('نام تیم را جست‌وجو یا دستی وارد کن؛ انتخاب مسابقات امروز و فردا از بخش بالای صفحه انجام می‌شود.')) throw new Error('Redundant team helper text must be removed');
 if (!html.includes('placeholder="جست‌وجو یا ورود نام تیم…')) throw new Error('Team search/manual entry must remain available');
 // Form outcome colors must distinguish home win, draw, and away win.
-if (!html.includes('outcome-home') || !html.includes('outcome-draw') || !html.includes('outcome-away')) throw new Error('Form selections must use distinct outcome color classes');
-if (!html.includes('۱ سبز: برد میزبان') || !html.includes('X زرد: مساوی') || !html.includes('۲ قرمز: برد مهمان')) throw new Error('Form outcome color legend is missing');
+if (!html.includes('.pick.on.outcome-home,.pick.on.outcome-draw,.pick.on.outcome-away{background:#d9f5e3!important')) throw new Error('All selected picks must stay green before results, as in previous versions');
+if (!html.includes('.pick.missed{background:#ffe5e2!important')) throw new Error('Incorrect picks must turn red after results are entered');
+if (!html.includes('.pick.correct{background:#d9f5e3!important')) throw new Error('Correct picks must remain green after results are entered');
+if (html.includes('۱ سبز: برد میزبان') || html.includes('X زرد: مساوی') || html.includes('۲ قرمز: برد مهمان')) throw new Error('Outcome color legend should be removed');
 // UI cleanup assertions.
 if (html.includes("پایه گروهی مسابقات") || html.includes('id="smartGroupGames"')) throw new Error("Group-base UI must be removed");
 if (!html.includes("۱۳ بازی: ۱۰ تومان")) throw new Error("Pricing UI must explicitly include 13 matches at 10 toman per tick product");
