@@ -475,6 +475,7 @@ const singleRepairSandbox = {
   formPage: 0,
   OUT: ['1', 'X', '2'],
   active: () => singleRepairGames,
+  randomGenerationGames: () => singleRepairGames,
   requiredPicksForRandom: () => [],
   price: form => (form.activeIndices || []).reduce(
     (total, index) => total * ((form.picks?.[index] || []).length),
