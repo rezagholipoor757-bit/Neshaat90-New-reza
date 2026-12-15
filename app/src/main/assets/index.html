@@ -88,6 +88,22 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  .form-ticket button{padding:5px 8px!important;margin:1px!important;font-size:10px!important}
  .form-ticket .tag{padding:2px 5px!important;font-size:9px!important}
 }
+
+/* Extra-dense ticket layout for common Android phone viewport: one compact row per match. */
+@media(max-width:520px) and (max-height:950px){
+ main{padding:4px!important}
+ .form-ticket{padding:5px!important;margin:3px 0!important;border-radius:8px!important}
+ .form-ticket>.row{gap:3px!important;margin:1px 0!important;min-height:0!important}
+ .form-ticket>.row:first-child{font-size:11px!important;line-height:1.2!important}
+ .form-ticket>.row:first-child .tag{font-size:8px!important;padding:1px 4px!important}
+ .form-ticket .form-result{margin:1px 0!important;padding:2px 5px!important;font-size:8px!important;line-height:1.2!important}
+ .form-ticket .form-match-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;column-gap:3px!important;min-height:25px!important;height:25px!important;padding:1px 0!important;margin:0!important;border-top:1px solid #e8eee9!important}
+ .form-ticket .form-match-name{display:block!important;min-width:0!important;max-width:100%!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:8px!important;line-height:1.1!important}
+ .form-ticket .form-match-picks{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:1px!important;margin:0!important}
+ .form-ticket .form-match-picks .pick{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:21px!important;min-width:21px!important;height:21px!important;min-height:21px!important;padding:0!important;margin:0!important;border-radius:5px!important;font-size:9px!important;line-height:1!important}
+ .form-ticket button{padding:3px 6px!important;margin:0 1px!important;font-size:8px!important;line-height:1.2!important;min-height:0!important}
+ .form-ticket .tag{padding:1px 4px!important;font-size:8px!important}
+}
 </style></head>
 <body>
 <header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۰.۹ | اصلاح نتایج و تحلیل سه‌حالته</p></header>
