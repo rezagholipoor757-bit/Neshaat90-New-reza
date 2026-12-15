@@ -222,7 +222,7 @@ function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,for
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
 function requiredPicksForRandom(g,smartConfig=null){
- // انتخاب‌های شخصی حفظ می‌شوند؛ در حالت برنامه و ترکیبی، برد میزبان با ضریب پایین در تمام فرم‌ها اجباری است.
+ // انتخاب‌های شخصی در حالت شخصی و ترکیبی در تک‌تک فرم‌ها اجباری‌اند؛ وزن ضرایب فقط گزینه‌های تکمیلی را تغییر می‌دهد. در حالت برنامه/ترکیبی، برد میزبان با ضریب پایین نیز اجباری است.
  const mode=smartConfig?.mode||'legacy';
  const required=new Set();
  if(mode==='personal'||mode==='combined')personalPicksForGame(g).forEach(v=>required.add(v));
