@@ -943,3 +943,10 @@ for (let i = 0; i < 300; i++) {
     throw new Error(`Personal selections must appear in every form, regardless of odds (form ${i + 1})`);
   }
 }
+
+// Dynamic help text must explain the active generation basis, especially personal-only mode.
+
+if (!html.includes('id="randomOpinionHelpTitle"') || !html.includes('function updateRandomOpinionHelp()')) throw new Error('Mode-specific Random explanation is missing');
+if (!html.includes('هر گزینه‌ای که در «نظر شخصی» برای یک مسابقه تیک بزنی، باید در تمام فرم‌های تولیدشده حضور داشته باشد')) throw new Error('Personal mode explanation must state mandatory picks in every form');
+if (!html.includes('رندوم می‌تواند گزینه‌های دیگر را اضافه کند و آن مسابقه را دوبل یا تریپل بسازد')) throw new Error('Personal mode explanation must describe random double/triple expansion');
+if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new Error('Mode-specific explanation must initialize and refresh on mode change');
