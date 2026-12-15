@@ -374,12 +374,20 @@ const singleRepairSandbox = {
   OUT: ['1', 'X', '2'],
   active: () => singleRepairGames,
   requiredPicksForRandom: () => [],
-  makeForm: (method, picks, ag, extra) => ({
-    method,
-    picks,
-    activeIndices: ag.map(g => g.index),
-    ...extra
-  }),
+  price: form => (form.activeIndices || []).reduce(
+    (total, index) => total * ((form.picks?.[index] || []).length),
+    1
+  ) * 2,
+  makeForm: (method, picks, ag, extra) => {
+    const form = {
+      method,
+      picks,
+      activeIndices: ag.map(g => g.index),
+      ...extra
+    };
+    form.price = singleRepairSandbox.price(form);
+    return form;
+  },
   formKey: f => Object.keys(f.picks).sort((a,b) => Number(a)-Number(b))
     .map(i => i + ':' + (f.picks[i] || []).join('')).join('|'),
   save: () => {},
