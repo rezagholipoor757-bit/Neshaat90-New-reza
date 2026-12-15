@@ -945,7 +945,7 @@ for (let i = 0; i < 300; i++) {
 }
 
 // Simplified odds UI assertions.
-if (html.includes('دریافت فرم ۵ بازی، گل‌ها و رودررو')) throw new Error('Nonworking five-match/goals/H2H button must be removed');
+if (html.includes('onclick="fetchSmartStats(') || html.includes('async function fetchSmartStats(')) throw new Error('Nonworking five-match/goals/H2H control and handler must be removed');
 if (html.includes('برنامه ابتدا فهرست مسابقات همان روز را می‌گیرد')) throw new Error('Verbose odds-fetch explanation must be removed');
 if (html.includes('اگر برای مسابقه ضریب آنلاین پیدا نشد')) throw new Error('Verbose manual-odds notice must be removed');
 if (html.includes('دریافت خودکار ضرایب ۱X۲ از API-Football انجام می‌شود')) throw new Error('Verbose API-Football explanation must be removed');
