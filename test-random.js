@@ -23,6 +23,13 @@ for (const [i, script] of scripts.entries()) {
 
 const source = scripts.join('\n');
 
+// هدف جدید باید به رابط و رتبه‌بندی موتور متصل باشد و شبیه‌سازی موفقیت کامل را در اولویت بگذارد.
+if (!html.includes('<option value="clean">بیشترین فرم بدون خطا</option>') ||
+    !source.includes("objective==='clean'?(c*.85+p*.15)")) {
+  throw new Error('Maximum error-free Random objective is missing or not connected to simulated full-form success');
+}
+
+
 // نرخ تیک مسابقات 13تایی: 10 تومان
 const priceUnitStart = source.indexOf('function priceUnit(');
 const priceUnitEnd = source.indexOf('\nfunction price(', priceUnitStart);
