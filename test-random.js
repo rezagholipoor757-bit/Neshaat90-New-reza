@@ -944,6 +944,10 @@ for (let i = 0; i < 300; i++) {
   }
 }
 
+// Team autocomplete coverage includes more clubs and searchable Spanish/English aliases.
+if (!html.includes("'تنریف','Tenerife','CD Tenerife','Club Deportivo Tenerife'")) throw new Error('Tenerife aliases must be available in team autocomplete');
+if (!html.includes("'سایر تیم‌های اسپانیا'")) throw new Error('Additional Spanish team category must be recognized');
+if (!html.includes("...EXTRA_TEAM_SUGGESTIONS")) throw new Error('Expanded team suggestions must be included in datalist');
 // Dense phone layout must place each match and its picks on one short line.
 if (!html.includes('grid-template-columns:minmax(0,1fr) auto!important')) throw new Error('Phone ticket rows must use compact two-column grid');
 if (!html.includes('height:25px!important')) throw new Error('Phone ticket match rows must be compressed');
