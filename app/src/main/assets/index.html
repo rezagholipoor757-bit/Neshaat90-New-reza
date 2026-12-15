@@ -96,7 +96,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  <div><label>روش چرخش انتخاب‌ها</label><input id="smartPatternMode" type="hidden" value="weighted"><div class="notice">چرخش هوشمند بر اساس احتمال ضرایب فعال است.</div></div>
 </div>
 <div class="condition" id="smartRandomPanel">
- <div class="grid2"><div><label for="randomOpinionMode">مبنای تولید فرم‌ها</label><select id="randomOpinionMode"><option value="program">فقط نظر برنامه و ضرایب</option><option value="personal">فقط نظر شخصی</option><option value="combined" selected>ترکیبی: ۶۰٪ برنامه + ۴۰٪ شخصی</option></select></div><div><label>قانون ضریب پایین</label><div class="notice">فقط در حالت «نظر برنامه»: گزینه‌های با ضریب ۱٫۵۰ یا کمتر، هدف حضور در حداقل ۳۰٪ فرم‌ها را دارند.</div></div></div>
+ <div class="grid2"><div><label for="randomOpinionMode">مبنای تولید فرم‌ها</label><select id="randomOpinionMode"><option value="program">فقط نظر برنامه و ضرایب</option><option value="personal">فقط نظر شخصی</option><option value="combined" selected>ترکیبی: ۶۰٪ برنامه + ۴۰٪ شخصی</option></select></div><div><label>قانون ضریب پایین</label><div class="notice">در حالت «نظر برنامه» و «ترکیبی»: اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.</div></div></div>
  <label><input id="smartRandomEnabled" type="checkbox" checked> فعال بودن وزن‌دهی هوشمند ضرایب</label>
  <p class="muted">در هر مسابقه، نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و به‌عنوان پایه گردش فرم‌ها به کار می‌رود. اگر نظر برنامه X باشد، فرم‌ها به شکل X، X1، X2 و 1X2 ساخته می‌شوند؛ اگر نظر ۱ یا ۲ باشد نیز همان نتیجه در همه حالت‌های تک، دو و سه‌تیکی حفظ می‌شود. نظر شخصی شما جداگانه در وزن‌ها اثر دارد.</p>
  <div id="smartRandomStatus" class="notice">رندوم هوشمند آماده است.</div>
