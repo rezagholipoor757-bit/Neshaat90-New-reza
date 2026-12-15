@@ -858,10 +858,11 @@ for(let n=0;n<120;n++){
   riskRotationState[chosen.index].sizeCounts[3]++;
 }
 const riskTripleCounts=riskGames.map(g=>riskRotationState[g.index].sizeCounts[3]);
-if(riskTripleCounts[0]<=Math.min(...riskTripleCounts))throw new Error('Higher-risk match should receive a larger share of triples');
-if(Math.max(...riskTripleCounts)>2.5*Math.min(...riskTripleCounts))throw new Error('Risk-based triple rotation must not let one match monopolize triples: '+riskTripleCounts.join(','));
+if(Math.max(...riskTripleCounts)-Math.min(...riskTripleCounts)>1)throw new Error('Triple rotation must be balanced across eligible matches: '+riskTripleCounts.join(','));
 if(riskTripleCounts.some(n=>n===0))throw new Error('Triple rotation must reach every eligible match over a sufficiently large batch');
-console.log('PASS: risk-weighted triples rotate across eligible matches instead of repeatedly selecting only the top-risk match.');
+const firstRiskChoice=riskSandbox.selectBalancedStructureGames(riskGames,1,Object.fromEntries(riskGames.map(g=>[g.index,{sizeCounts:{3:0}}])),3,riskMap)[0];
+if(firstRiskChoice.index!==0)throw new Error('When rotation counts tie, the highest-risk match should be selected first');
+console.log('PASS: triple rotation stays balanced across matches and uses risk as the tie-breaker.');
 
 
 if (html.includes('نام تیم را جست‌وجو یا دستی وارد کن؛ انتخاب مسابقات امروز و فردا از بخش بالای صفحه انجام می‌شود.')) throw new Error('Redundant team helper text must be removed');
