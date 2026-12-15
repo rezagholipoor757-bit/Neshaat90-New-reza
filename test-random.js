@@ -305,12 +305,12 @@ const repairSandbox = {
   OUT: ['1', 'X', '2'],
   active: () => repairGames,
   requiredPicksForRandom: g => g.personalPicks || [],
-  makeForm: (method, picks, ag, extra) => ({
-    method,
-    picks,
-    activeIndices: ag.map(g => g.index),
-    ...extra
-  }),
+  price: f => (f.activeIndices || []).reduce((n, i) => n * ((f.picks?.[i] || []).length), 1) * 2,
+  makeForm: (method, picks, ag, extra) => {
+    const form = { method, picks, activeIndices: ag.map(g => g.index), ...extra };
+    form.price = repairSandbox.price(form);
+    return form;
+  },
   formKey: f => Object.keys(f.picks).sort((a,b) => Number(a)-Number(b))
     .map(i => i + ':' + (f.picks[i] || []).join('')).join('|'),
   save: () => {},
@@ -332,6 +332,13 @@ if (repairs.length !== 30 || repairSandbox.forms.length !== 230) {
 }
 if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
+}
+const repairBaseCost = repairSandbox.price(repairForms[0]);
+if (repairs.some(f => !Number.isFinite(repairSandbox.price(f)) || repairSandbox.price(f) > repairBaseCost * 4)) {
+  throw new Error('Every Random repair form must cost no more than 4x its source base form');
+}
+if (repairs.some(f => f.price !== repairSandbox.price(f))) {
+  throw new Error('Random repair form price field must match the product of its own picks');
 }
 
 // ثبت نتایج واقعی نباید هیچ مسیر اصلاح نتیجه‌محور یا فرم «Random ترمیم نتیجه» ایجاد کند.
