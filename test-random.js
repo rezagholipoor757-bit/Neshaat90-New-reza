@@ -894,7 +894,7 @@ if (html.includes('href="https://www.sofascore.com/football"')) throw new Error(
 if (!html.includes('.form.generated-green{background:#e2f6e9!important')) throw new Error('Generated forms must be green before results');
 if (!html.includes('.form.evaluated-wrong{background:#fff0ee!important')) throw new Error('Forms with wrong registered results must turn red');
 if (!html.includes('function formHasWrongResult(f)')) throw new Error('Form-level correctness evaluation helper is missing');
-if (!html.includes('class="form ${formCardClass(f)}"')) throw new Error('Rendered form cards must use the evaluated green/red status');
+if (!html.includes('class="form form-ticket ${formCardClass(f)}"')) throw new Error('Rendered form cards must use the evaluated green/red status and compact mobile layout');
 if (!html.includes("function pickVisualClass(f,g,v){return ''; }" ) && !html.includes('function pickVisualClass(f,g,v){return \u0027\u0027;}')) throw new Error('Individual outcome buttons must not use separate outcome colors');
 
 
