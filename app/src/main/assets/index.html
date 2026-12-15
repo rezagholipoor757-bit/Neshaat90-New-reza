@@ -1044,7 +1044,14 @@ function proposeCoverageRepair(options={}){
  forms.push(...added);formPage=0;save();renderForms();renderAnalytics();
  const summary=added.map(f=>f.repairReason).reduce((a,x)=>(a[x]=(a[x]||0)+1,a),{});
  const detail=Object.entries(summary).slice(0,4).map(([k,v])=>`${k}: ${fa(v)} فرم`).join(' | ');
- const r=result(added.length,'added',targets,detail);r.message=`${fa(added.length)} فرم پشتیبان با تقویت ترکیبی مسابقات پرریسک اضافه شد. ${detail}`;
+ const coverageReport=ag.filter(g=>!g.voided).map(g=>{
+  const count=coverage[g.index]||{};
+  const required=requiredPicksForRandom(g);
+  const permitted=OUT.filter(v=>g.allowed.includes(v)||required.includes(v)||(!g.locked&&g.allowed.length===1));
+  return {index:g.index,home:g.home||'',away:g.away||'',locked:!!g.locked,counts:Object.fromEntries(OUT.map(v=>[v,count[v]||0])),permitted};
+ });
+ const reportLines=coverageReport.map(x=>`${x.index+1}. ${x.home}${x.away?' - '+x.away:''}: ${x.permitted.map(v=>v+' '+fa(x.counts[v])).join(' | ')}`).join('؛ ');
+ const r=result(added.length,'added',targets,detail);r.coverageReport=coverageReport;r.message=`${fa(added.length)} فرم پشتیبان با تقویت ترکیبی مسابقات پرریسک اضافه شد. ${detail}. پوشش نهایی گزینه‌ها (تعداد فرم): ${reportLines}`;
  if(!silent)alert(r.message);
  return r;
 }
