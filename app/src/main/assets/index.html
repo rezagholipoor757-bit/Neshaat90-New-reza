@@ -285,7 +285,7 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  const state={};
  for(const g of ag){
   if(g.locked)continue;
-  const floor=Math.max(1,Math.min(Math.ceil(targetCount*.03),Math.floor(targetCount/Math.max(1,g.allowed.length))));
+  const floor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,g.allowed.length))));
   const lowOdds={};
   if(smartConfig?.mode==='program'){
    const odds=oddsData[g.index]?.odds||{};
@@ -298,13 +298,20 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
 // ساختار دابل/تریپل در کل بچ با کمترین سهم فعلی توزیع می‌شود؛ تساوی‌ها تصادفی می‌شکنند.
 function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null){
  if(need<=0)return [];
+ // سهم دابل/تریپل متناسب با ریسک تقسیم می‌شود؛ با این حال هر مسابقه
+ // به‌صورت نوبتی سهم می‌گیرد تا یک مسابقه پرریسک تمام تریپل‌ها را نبلعد.
+ const totalAssigned=pool.reduce((sum,g)=>sum+(batchState?.[g.index]?.sizeCounts?.[size]||0),0);
+ const totalWeight=pool.reduce((sum,g)=>sum+1+2*Math.max(0,Math.min(1,Number(riskByIndex?.[g.index])||0)),0)||1;
  return [...pool].sort((a,b)=>{
-  // ابتدا مسابقات پرریسک‌تر برای دابل/تریپل انتخاب می‌شوند؛ در ریسک برابر،
-  // سهم کمترِ قبلی برای حفظ چرخش و تنوع اولویت دارد.
-  const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
-  if(Math.abs(br-ar)>1e-9)return br-ar;
-  const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
-  return ac-bc;
+  const ar=Math.max(0,Math.min(1,Number(riskByIndex?.[a.index])||0));
+  const br=Math.max(0,Math.min(1,Number(riskByIndex?.[b.index])||0));
+  const ac=batchState?.[a.index]?.sizeCounts?.[size]||0;
+  const bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
+  const aTarget=(totalAssigned+1)*(1+2*ar)/totalWeight;
+  const bTarget=(totalAssigned+1)*(1+2*br)/totalWeight;
+  const aDeficit=aTarget-ac,bDeficit=bTarget-bc;
+  if(Math.abs(bDeficit-aDeficit)>1e-9)return bDeficit-aDeficit;
+  return br-ar;
  }).slice(0,need);
 }
 function balancedWeightedPick(pool,w,batchState,index){
