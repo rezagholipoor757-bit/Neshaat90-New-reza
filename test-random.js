@@ -944,6 +944,10 @@ for (let i = 0; i < 300; i++) {
   }
 }
 
+// Phone ticket layout must use compact single-line match rows and compact pick controls.
+if (!html.includes('class="form form-ticket')) throw new Error('Compact ticket card class missing');
+if (!html.includes('class="row form-match-row"')) throw new Error('Compact match row class missing');
+if (!html.includes('form-match-picks')) throw new Error('Compact match pick class missing');
 // Simplified odds UI assertions.
 if (html.includes('onclick="fetchSmartStats(') || html.includes('async function fetchSmartStats(')) throw new Error('Nonworking five-match/goals/H2H control and handler must be removed');
 if (html.includes('برنامه ابتدا فهرست مسابقات همان روز را می‌گیرد')) throw new Error('Verbose odds-fetch explanation must be removed');
