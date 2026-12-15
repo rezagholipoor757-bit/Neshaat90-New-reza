@@ -816,6 +816,38 @@ for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل'
 }
 console.log('PASS: coverage report includes actual 1/X/2 counts, structure percentages, completeness and low-odds quota status.');
 
+// دابل/تریپل باید روی مسابقات پرریسک‌تر متمرکز شود، نه صرفاً به ترتیب فهرست.
+const riskSandbox={
+  OUT:['1','X','2'],
+  requiredPicksForRandom:()=>[],
+  baseWeightsForGame:g=>g.index===0?{'1':34,X:33,'2':33}:({'1':90,X:5,'2':5}),
+  weightsForGame:()=>({'1':90,X:5,'2':5}),
+  balancedWeightedPick:pool=>pool[0],
+  makeForm:(method,picks)=>({method,picks}),
+  price:()=>6
+};
+vm.createContext(riskSandbox);
+const riskSelectStart=source.indexOf('function selectBalancedStructureGames(');
+const riskSelectEnd=source.indexOf('\nfunction balancedWeightedPick(',riskSelectStart);
+const riskCandidateStart=source.indexOf('function makeRandomCandidate(');
+const riskCandidateEnd=source.indexOf('\nfunction randomMaxPrice(',riskCandidateStart);
+if(riskSelectStart<0||riskSelectEnd<0||riskCandidateStart<0||riskCandidateEnd<0)throw new Error('Risk-aware Random helpers not found');
+vm.runInContext(
+  source.slice(riskSelectStart,riskSelectEnd)+'\n'+
+  source.slice(riskCandidateStart,riskCandidateEnd)+
+  ';this.makeRandomCandidate=makeRandomCandidate;',
+  riskSandbox
+);
+const riskGames=Array.from({length:6},(_,index)=>({index,allowed:['1','X','2'],locked:false,fixedPick:'1'}));
+const riskForm=riskSandbox.makeRandomCandidate(riskGames,[{triples:1,doubles:0,cost:6}],{'1':60,X:25,'2':15});
+if(!riskForm||JSON.stringify(riskForm.picks[0])!==JSON.stringify(['1','X','2'])) {
+  throw new Error('The triple must be assigned to the highest-risk match even when it is not first in the fixture list');
+}
+if(riskGames.slice(1).some(g=>(riskForm.picks[g.index]||[]).length!==1)) {
+  throw new Error('Lower-risk matches should remain single when the price plan requires only one triple');
+}
+console.log('PASS: Random assigns the required triple to the highest-risk match and preserves lower-risk singles.');
+
 // UI cleanup assertions.
 if (html.includes("پایه گروهی مسابقات") || html.includes('id="smartGroupGames"')) throw new Error("Group-base UI must be removed");
 if (!html.includes("۱۳ بازی: ۱۰ تومان")) throw new Error("Pricing UI must explicitly include 13 matches at 10 toman per tick product");
