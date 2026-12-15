@@ -286,7 +286,7 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  for(const g of ag){
   if(g.locked)continue;
   const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
-  const market=oddsData[g.index]||{},raw=market.prob||{};
+  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{},raw=market.prob||{};
   const probability={};
   let hasProb=allowed.every(v=>Number.isFinite(Number(raw[v]))&&Number(raw[v])>=0);
   if(hasProb){const sum=allowed.reduce((n,v)=>n+Number(raw[v]),0);if(sum>0)for(const v of allowed)probability[v]=Number(raw[v])/sum;else hasProb=false;}
