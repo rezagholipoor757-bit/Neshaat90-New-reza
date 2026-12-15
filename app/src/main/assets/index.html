@@ -197,9 +197,23 @@ const LEAGUE_DATA={
 'برزیل':{'سری آ':['فلامینگو','پالمیراس','کورینتیانس','سائوپائولو','سانتوس','گرمیو','اینترناسیونال','اتلتیکو مینیرو','فلومیننزه','بوتافوگو','واسکو دوگاما','باهیا','کروزئیرو','اتلتیکو پارانائنزه','ردبول براگانتیو','فورتالزا','ویتوریا','کویابا'],'سری بی':['سانتوس','گوارانی','اسپورت رسیف','سی‌آر‌بی','آمریکا مینیرو','آوايی','پونته پرتا','چاپه‌کوئنزه']},
 'آرژانتین':{'لیگ برتر':['ریورپلاته','بوکاجونیورز','ریسینگ کلاب','ایندیپندنته','سن لورنزو','استودیانتس','ولز سارسفیلد','لانوس','روساریو سنترال','نیولز اولد بویز','هوراکان','تایرس','بلگرانو','گودوی کروز','دفنسا خوستیسیا','بانفیلد','اتلتیکو توکومان','یونیون سانتافه'],'دسته اول':['کویلمس','فررو کاریل اوسته','سان مارتین','آلماگرو','چاکاریتا جونیورز']}
 };
-const TEAM_SUGGESTIONS=[...new Set(Object.values(LEAGUE_DATA).flatMap(x=>Object.values(x).flat()))];
+const EXTRA_TEAM_SUGGESTIONS=[
+'تنریف','Tenerife','CD Tenerife','Club Deportivo Tenerife',
+'اسپانیول','Espanyol','لگانس','Leganes','ایبار','Eibar','بورگوس','Burgos CF',
+'راسینگ سانتاندر','Racing Santander','کاستلون','Castellon','اوویدو','Real Oviedo',
+'میراندس','Mirandes','آلباسته','Albacete','هوئسکا','Huesca','الچه','Elche',
+'لوانته','Levante','کوردوبا','Cordoba CF','دپورتیوو لاکرونیا','Deportivo La Coruna',
+'مالاگا','Malaga CF','گرانادا','Granada CF','آلمریا','Almeria','رئال وایادولید','Real Valladolid',
+'اسپورتینگ خیخون','Sporting Gijon','کادیس','Cadiz CF','زاراگوزا','Real Zaragoza',
+'پاریس اف‌سی','Paris FC','سن‌اتین','Saint-Etienne','بوردو','Bordeaux',
+'هال سیتی','Hull City','دربی کانتی','Derby County','میدلزبورو','Middlesbrough',
+'بلکبرن','Blackburn Rovers','کاونتری','Coventry City','پورتسموث','Portsmouth',
+'شاختار دونتسک','Shakhtar Donetsk','دینامو زاگرب','Dinamo Zagreb',
+'ردبول سالزبورگ','Red Bull Salzburg','گالاتاسرای','Galatasaray','فنرباغچه','Fenerbahce'
+];
+const TEAM_SUGGESTIONS=[...new Set([...Object.values(LEAGUE_DATA).flatMap(x=>Object.values(x).flat()),...EXTRA_TEAM_SUGGESTIONS])];
 function renderTeamOptions(){const dl=$('teamOptions');if(dl)dl.innerHTML=TEAM_SUGGESTIONS.map(n=>`<option value="${esc(n)}"></option>`).join('')}
-function teamLocation(name){for(const [country,leagues] of Object.entries(LEAGUE_DATA))for(const [league,teams] of Object.entries(leagues))if(teams.includes(name))return {country,league};return {country:'',league:''}}
+function teamLocation(name){for(const [country,leagues] of Object.entries(LEAGUE_DATA))for(const [league,teams] of Object.entries(leagues))if(teams.includes(name))return {country,league};if(['تنریف','Tenerife','CD Tenerife','Club Deportivo Tenerife'].includes(name))return {country:'اسپانیا',league:'سایر تیم‌های اسپانیا'};return {country:'',league:''}}
 function teamSideHTML(i,side,g){const current=g[side]||'';return `<label>${side==='home'?'میزبان':'مهمان'}</label><input list="teamOptions" autocomplete="off" placeholder="جست‌وجو یا ورود نام تیم…" value="${esc(current)}" oninput="games[${i}].${side}=this.value;save()">`}
 function setTeamCountry(i,side,value){games[i][side+'Country']=value;games[i][side+'League']='';games[i][side]='';renderGames();save()}
 function setTeamLeague(i,side,value){games[i][side+'League']=value;games[i][side]='';renderGames();save()}
