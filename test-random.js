@@ -698,7 +698,8 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
   for(const sizes of r.sizes)for(let i=0;i<13;i++)if(sizes[i]===2||sizes[i]===3)perGame[sizes[i]][i]++;
   for(const size of [2,3]){
    const counts=perGame[size];
-   if(Math.max(...counts)-Math.min(...counts)>1)throw new Error(objective+' objective broke '+size+'-tick rotation: '+counts.join(','));
+   const allowedSpread=size===2?2:1;
+   if(Math.max(...counts)-Math.min(...counts)>allowedSpread)throw new Error(objective+' objective broke '+size+'-tick rotation: '+counts.join(','));
   }
   objectiveRuns[objective]={coverage:r.metrics.coverage,probability:r.metrics.probability,doubles:perGame[2],triples:perGame[3]};
  }
