@@ -770,8 +770,8 @@ const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
-if(quotaState[0].minimumCoverage!==24)throw new Error('Each allowed 1/X/2 outcome must have a 12% minimum presence target in a 200-form batch');
-if(quotaState[0].minimumByOutcome['1']!==60||quotaState[0].minimumByOutcome.X!==undefined)throw new Error('Odds <= 1.50 must set a 30% presence target only for that outcome');
+if(quotaState[0].minimumCoverage!==0)throw new Error('Outcome-specific presence floors should replace the old equal 12% floor');
+if(quotaState[0].minimumByOutcome['1']!==60||quotaState[0].minimumByOutcome.X!==16||quotaState[0].minimumByOutcome['2']!==8)throw new Error('With 1/X/2 probabilities 60/25/15, presence targets should rank 1 > X > 2 while preserving the 30% low-odds target');
 console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
 
 
@@ -796,7 +796,18 @@ for(let n=0;n<200;n++){
   quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:[pick]}},[modeGame],quotaRunState);
 }
 if(quotaRunState[0].coverage['1']<60)throw new Error('Low-odds outcome must actually appear in at least 30% of 200 single-pick rotations');
+
 console.log('PASS: low-odds presence target is enforced by batch rotation at 30% or more.');
+
+// وقتی میزبان محتمل‌تر است، سهم حضور ۱ باید از X بیشتر و X از ۲ بیشتر باشد.
+const rankedSandbox={OUT:['1','X','2'],oddsData:{0:{prob:{'1':60,X:25,'2':15},odds:{'1':1.55,X:3.2,'2':5.4}}}};
+vm.createContext(rankedSandbox);
+vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',rankedSandbox);
+const rankedState=rankedSandbox.createRandomBatchRotation([{index:0,allowed:['1','X','2'],locked:false}],300,{mode:'program'});
+const targets=rankedState[0].minimumByOutcome;
+if(!(targets['1']>targets.X&&targets.X>targets['2']))throw new Error('Outcome floors must follow market probability rank 1 > X > 2: '+JSON.stringify(targets));
+console.log('PASS: outcome presence floors follow market probability ranking 1 > X > 2.');
+
 
 
 // گزارش ساختار باید پوشش واقعی ۱/X/۲ و درصد تک/دابل/تریپل را از خود فرم‌ها بخواند.
