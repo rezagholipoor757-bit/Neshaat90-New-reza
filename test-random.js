@@ -335,6 +335,13 @@ vm.runInContext(
 );
 repairSandbox.proposeCoverageRepair();
 const repairs = repairSandbox.forms.filter(f => f.repair);
+const repairResult = repairSandbox.proposeCoverageRepair({silent:true});
+if (!repairResult.coverageReport || repairResult.coverageReport.length !== 15) {
+  throw new Error('Version 11 repair must return per-match coverage report for all active non-voided games');
+}
+if (repairResult.coverageReport.some(row => !row.counts || !['1','X','2'].every(v => Number.isFinite(row.counts[v])))) {
+  throw new Error('Version 11 coverage report must include counts for 1, X and 2');
+}
 if (repairs.length !== 30 || repairSandbox.forms.length !== 230) {
   throw new Error('Coverage repair must append exactly 30 unique forms to a 200-form batch');
 }
