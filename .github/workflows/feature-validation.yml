@@ -1,0 +1,26 @@
+name: Neshaat90 feature validation
+
+on:
+  push:
+    branches:
+      - feature/smart-pricing-export
+    paths:
+      - 'app/src/main/assets/index.html'
+      - 'test-random.js'
+      - '.github/workflows/feature-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run Random and export tests
+        run: node test-random.js
