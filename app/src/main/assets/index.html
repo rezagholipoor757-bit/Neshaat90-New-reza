@@ -368,7 +368,9 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  for(const g of ag){
   if(g.locked)continue;
   const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
-  const required=requiredPicksForRandom(g,smartConfig);
+  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
   const optional=allowed.filter(v=>!required.includes(v));
   const equalFloor=optional.length?Math.max(1,Math.ceil(targetCount*.12)):targetCount;
   const tierFloor={};
