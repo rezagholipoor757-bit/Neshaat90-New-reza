@@ -243,13 +243,13 @@ function updateRandomOpinionHelp(){
   if(help)help.textContent='هر گزینه‌ای که در «نظر شخصی» برای یک مسابقه تیک بزنی، باید در تمام فرم‌های تولیدشده حضور داشته باشد؛ مثلاً اگر فقط ۱ انتخاب شود، هر ۳۰۰ فرم حتماً ۱ دارند. رندوم می‌تواند گزینه‌های دیگر را اضافه کند و آن مسابقه را دوبل یا تریپل بسازد، اما گزینه انتخابی تو را حذف نمی‌کند. این قانون به ضریب مسابقه وابسته نیست.';
   if(desc)desc.textContent='در حالت فقط نظر شخصی، انتخاب‌های تو پایه و اجباری تمام فرم‌ها هستند. رندوم فقط برای ساخت تنوع، گزینه‌های دیگر را به همان انتخاب اضافه می‌کند؛ بنابراین انتخاب شخصی در هیچ‌یک از ۳۰۰ فرم حذف نمی‌شود.';
  }else if(mode==='program'){
-  if(title)title.textContent='قانون ضریب پایین';
-  if(help)help.textContent='اگر ضریب انتخاب اصلی برنامه (۱، X یا ۲) برابر ۱٫۵۰ یا کمتر باشد، همان گزینه در تمام فرم‌ها اجباری است؛ برنامه می‌تواند تیک‌های دیگری هم به آن اضافه کند.';
-  if(desc)desc.textContent='نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و پایه گردش فرم‌هاست. گزینه‌های تکمیلی بر اساس احتمال و چرخش هوشمند اضافه می‌شوند.';
+  if(title)title.textContent='حفظ انتخاب برنامه';
+  if(help)help.textContent='انتخاب اصلی برنامه در تمام فرم‌ها ثابت می‌ماند؛ گزینه‌های دیگر فقط به آن اضافه می‌شوند تا دبل یا تریپل ساخته شود. ضریب فقط در تحلیل و انتخاب نظر برنامه کاربرد دارد و سهم گردش را تعیین نمی‌کند.';
+  if(desc)desc.textContent='نظر برنامه در همه فرم‌ها حفظ می‌شود. گزینه‌های تکمیلی بدون اولویت‌دهی بر اساس ضریب و با گردش متعادل اضافه می‌شوند.';
  }else{
-  if(title)title.textContent='قانون حفظ انتخاب‌ها';
-  if(help)help.textContent='در حالت ترکیبی، انتخاب‌های شخصی حفظ می‌شوند. همچنین اگر ضریب انتخاب اصلی برنامه (۱، X یا ۲) برابر ۱٫۵۰ یا کمتر باشد، همان گزینه در تمام فرم‌ها اجباری است؛ تیک‌های دیگر می‌توانند اضافه شوند.';
-  if(desc)desc.textContent='در حالت ترکیبی، انتخاب‌های شخصی در همه فرم‌ها اجباری‌اند و نظر برنامه نیز در وزن‌دهی و چرخش اثر دارد؛ گزینه‌های دیگر برای ساخت دوبل و تریپل اضافه می‌شوند.';
+  if(title)title.textContent='حفظ انتخاب‌ها';
+  if(help)help.textContent='انتخاب برنامه و تمام انتخاب‌های شخصی در همه فرم‌ها ثابت می‌مانند؛ گزینه‌های دیگر فقط برای ساخت دبل و تریپل اضافه می‌شوند. ضریب تعداد تکرار یا سهم گردش را تعیین نمی‌کند.';
+  if(desc)desc.textContent='در حالت ترکیبی، انتخاب برنامه و انتخاب‌های شخصی در همه فرم‌ها اجباری‌اند؛ گردش گزینه‌های تکمیلی مستقل از ضرایب انجام می‌شود.';
  }
 }
 function togglePriceMode(){const mode=$('priceMode')?.value||'range',targets=mode==='targets';const wrap=$('targetPriceWrap'),minWrap=$('priceRangeMinWrap'),maxWrap=$('priceRangeMaxWrap');if(wrap)wrap.style.display=targets?'block':'none';if(minWrap)minWrap.style.display=targets?'none':'block';if(maxWrap)maxWrap.style.display=targets?'none':'block';}
@@ -327,22 +327,13 @@ function requiredPicksForRandom(g,smartConfig=null){
  return OUT.filter(v=>required.has(v));
 }
 function baseWeightsForGame(g,fallback,smartConfig=null){
- const mode=smartConfig?.mode||'legacy';
- const p=oddsData[g.index]?.prob;let program={...fallback},hasMarket=false;
- if(p&&OUT.every(v=>Number.isFinite(Number(p[v==='X'?'X':v]))&&Number(p[v==='X'?'X':v])>=0)){
-  const raw={'1':Number(p['1']),'X':Number(p.X),'2':Number(p['2'])},sum=raw['1']+raw.X+raw['2'];
-  if(sum>0){for(const v of OUT)program[v]=raw[v]/sum*100;hasMarket=true;}
- }
- if(!hasMarket){
-  const pick=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-  if(OUT.includes(pick)){program={'1':0,X:0,'2':0};program[pick]=100;}
- }
- const personal=personalPicksForGame(g);
- if(mode==='personal')return personal.length?Object.fromEntries(OUT.map(v=>[v,personal.includes(v)?100/personal.length:0])):{...fallback};
- if(mode==='program')return program;
- if(!personal.length)return program;
- const combined={};for(const v of OUT)combined[v]=program[v]*.60+(personal.includes(v)?40/personal.length:0);
- return combined;
+ // ضرایب و احتمال بازار فقط برای تحلیل و انتخاب نظر برنامه‌اند؛ در سهمیه‌بندی گردش دخالت ندارند.
+ const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
+ const required=requiredPicksForRandom(g,smartConfig);
+ const optional=allowed.filter(v=>!required.includes(v));
+ const weights={};
+ for(const v of OUT)weights[v]=allowed.includes(v)?(optional.length? (optional.includes(v)?100/optional.length:0):100/Math.max(1,allowed.length)):0;
+ return weights;
 }
 function rotationCountsForGame(index){
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
@@ -379,39 +370,12 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  for(const g of ag){
   if(g.locked)continue;
   const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
-  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{},raw=market.prob||{};
-  const probability={};
-  let hasProb=allowed.every(v=>Number.isFinite(Number(raw[v]))&&Number(raw[v])>=0);
-  if(hasProb){const sum=allowed.reduce((n,v)=>n+Number(raw[v]),0);if(sum>0)for(const v of allowed)probability[v]=Number(raw[v])/sum;else hasProb=false;}
-  if(!hasProb){
-   const odds=market.odds||{},inverse={};
-   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1)inverse[v]=1/value;}
-   const sum=Object.values(inverse).reduce((n,v)=>n+v,0);
-   if(sum>0){for(const v of allowed)probability[v]=(inverse[v]||0)/sum;hasProb=true;}
-  }
-  const ranked=allowed.map(v=>({v,p:hasProb?probability[v]:1/Math.max(1,allowed.length)})).sort((a,b)=>b.p-a.p);
+  const required=requiredPicksForRandom(g,smartConfig);
+  const optional=allowed.filter(v=>!required.includes(v));
+  const equalFloor=optional.length?Math.max(1,Math.ceil(targetCount*.12)):targetCount;
   const tierFloor={};
-  if(hasProb&&ranked.length>1){
-   const tiers=[.12,.08,.04];
-   ranked.forEach((item,i)=>{tierFloor[item.v]=Math.ceil(targetCount*(tiers[i]??.04));});
-   // اگر دو احتمال تقریباً برابر باشند، سهمیه یکسان می‌گیرند.
-   for(let i=1;i<ranked.length;i++)if(Math.abs(ranked[i-1].p-ranked[i].p)<.015)tierFloor[ranked[i].v]=tierFloor[ranked[i-1].v];
-  }else{
-   const equalFloor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,allowed.length))));
-   for(const v of allowed)tierFloor[v]=equalFloor;
-  }
-  const lowOdds={},odds=market.odds||{},programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'',required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
-  // انتخاب برنامه و نظر شخصی هر دو در ۱۰۰٪ فرم‌ها اجباری‌اند؛ ضریب فقط گزینه‌های تکمیلی را وزن‌دهی می‌کند.
-  required.forEach(v=>{tierFloor[v]=targetCount;});
-  for(const v of allowed){
-   const low=Number(odds[v]);
-   if(!required.includes(v)&&Number.isFinite(low)&&low>1&&low<=1.5){
-    tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));
-    lowOdds[v]=true;
-   }
-  }
-  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).map(v=>[v,Math.ceil(targetCount*.35)]));
-  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
+  for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:equalFloor;
+  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome:{}};
  }
  return state;
 }
