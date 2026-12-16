@@ -782,7 +782,9 @@ async function generateRandom(){
  const randomTotal=forms.filter(f=>String(f.method||'').startsWith('Random')).length;
  const prices=[...new Set(made.map(f=>price(f)))].sort((a,b)=>a-b);
  const total=made.reduce((v,f)=>v+price(f),0);
- $('randomHint').textContent=`تعداد فرم‌های Random اکنون ${fa(randomTotal)} است؛ ${fa(made.length)} فرم تازه ساخته شد و ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت فرم‌های تازه: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع فرم‌های تازه: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی خودکار اضافه شد. `:repair.message+' '}${reason}${unbuildableTargets.length?' قیمت‌های غیرقابل‌ساخت: '+unbuildableTargets.map(fa).join('، ')+' تومان.':''}`;
+ const missingTargets=targetPrices?targetPrices.filter(p=>!made.some(f=>price(f)===p)):[];
+ const madePriceSummary=targetPrices?prices.map(p=>`${fa(p)} تومان: ${fa(made.filter(f=>price(f)===p).length)} فرم`).join('؛ '):'';
+ $('randomHint').textContent=`تعداد فرم‌های Random اکنون ${fa(randomTotal)} است؛ ${fa(made.length)} فرم تازه ساخته شد و ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت فرم‌های تازه: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع فرم‌های تازه: ${fa(total)} تومان. ${madePriceSummary?`توزیع قیمت‌های درخواستی: ${madePriceSummary}. `:''}${repair.added?`${fa(repair.added)} فرم ترمیمی خودکار اضافه شد. `:repair.message+' '}${reason}${unbuildableTargets.length?' قیمت‌های غیرقابل‌ساخت: '+unbuildableTargets.map(fa).join('، ')+' تومان.':''}${missingTargets.length?' قیمت‌های درخواستی که این نوبت فرم نگرفتند: '+missingTargets.map(fa).join('، ')+' تومان.':''}`;
  if(randomTotal<count)alert(`درخواست ${fa(count)} فرم بود؛ اکنون ${fa(randomTotal)} فرم Random موجود است. ${reason||'با شرایط فعلی فرم یکتای کافی ساخته نشد.'}`);
 }
 function formKey(f){const gs=snapGames(f).slice().sort((a,b)=>a.index-b.index);return gs.map(g=>`${g.index}:${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}=${OUT.filter(v=>(f.picks?.[g.index]||[]).includes(v)).join('')}`).join('|')}
