@@ -749,7 +749,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random restored to #195 pool; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; candidate pool exactly 300.');
  console.log('POOL COMPARISON (same seed, synthetic 13-game fixture): 300 candidates => avg coverage '+metric(d.metrics.coverage)+', avg probability '+metric(d.metrics.probability)+'; 450 candidates => avg coverage '+metric(expanded.metrics.coverage)+', avg probability '+metric(expanded.metrics.probability)+'.');
- console.log('SEARCH-LEVEL COMPARISON (synthetic fixture, 100 forms each; same seed): '+JSON.stringify(levelRuns));\n console.log('RISK-PROFILE EVALUATION (3 market profiles x 3 search levels x 2 seeds; 100 forms each; expected clean-form counts are simulation estimates): '+JSON.stringify(riskProfileRuns));
+ console.log('RISK-PROFILE EVALUATION (3 market profiles x 3 search levels x 2 seeds; 100 forms each; expected clean-form counts are simulation estimates): '+JSON.stringify(riskProfileRuns));
  console.log('OBJECTIVE COMPARISON (synthetic 13-game fixture, 200 forms each): '+JSON.stringify(objectiveRuns));
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
