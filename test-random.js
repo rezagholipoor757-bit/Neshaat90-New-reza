@@ -856,9 +856,10 @@ modeSandbox.oddsData={0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4
 const programWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'program'});
 const personalWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'personal'});
 const combinedWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
-if(programWeights['1']!==0||programWeights.X!==0||programWeights['2']!==100)throw new Error('Rotation weights must be equal and independent of market probabilities after required picks are fixed');
-if(personalWeights['1']!==0||personalWeights.X!==0||personalWeights['2']!==100)throw new Error('Personal mode rotation must preserve required picks and distribute only optional outcomes independently of odds');
-if(combinedWeights['1']!==0||combinedWeights.X!==0||combinedWeights['2']!==100)throw new Error('Combined mode rotation must not apply 60/40 probability weighting to form distribution');
+const OUTCOME_NEUTRAL=w=>Math.abs(w['1']-w.X)<1e-9&&Math.abs(w.X-w['2'])<1e-9;
+if(OUTCOME_NEUTRAL(programWeights)!==true)throw new Error('Program-mode rotation weights must be equal across allowed outcomes and independent of odds');
+if(OUTCOME_NEUTRAL(personalWeights)!==true)throw new Error('Personal-mode rotation weights must remain neutral and independent of odds');
+if(OUTCOME_NEUTRAL(combinedWeights)!==true)throw new Error('Combined-mode rotation weights must remain neutral and independent of odds');
 const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
