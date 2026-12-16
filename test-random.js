@@ -672,16 +672,16 @@ const randomFnNames=[
 ];
 const integrationSetup = [
  "const OUT=['1','X','2'];",
- "let forms=[],oddsData={},activeObjective='coverage';",
+ "let forms=[],oddsData={},activeObjective='coverage',activeLevel='fast';",
   "this.setDiagnosticOddsData=d=>{oddsData=d;};",
  "const smartBaseFor=()=> '';",
  "const fa=v=>String(v);",
- "const $=id=>({value:id==='searchLevel'?'fast':id==='bestObjective'?activeObjective:'',textContent:''});",
+ "const $=id=>({value:id==='searchLevel'?activeLevel:id==='bestObjective'?activeObjective:'',textContent:''});",
  "const yieldToUI=async()=>{};",
  "const snapGames=f=>f.gameSnapshot||[];",
  "const makeForm=(method,picks,ag)=>({method,picks,gameSnapshot:ag.map(g=>({...g,allowed:[...g.allowed]}))});",
  "const price=f=>Object.values(f.picks).reduce((p,picks)=>p*picks.length,1)*10;",
- "this.runRandomDiagnostic=async(seed,count=200,objective='coverage')=>{activeObjective=objective;let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,count,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length,stats:result.stats,sizes:result.made.map(f=>Object.values(f.picks).map(p=>p.length)),metrics:{coverage:result.made.reduce((n,f)=>n+(f.simCoverage||0),0)/Math.max(1,result.made.length),probability:result.made.reduce((n,f)=>n+(f.probabilityLog||0),0)/Math.max(1,result.made.length)}};};"
+ "this.runRandomDiagnostic=async(seed,count=200,objective='coverage',level='fast')=>{activeObjective=objective;activeLevel=level;let state=seed>>>0;const math=Object.create(Math);math.random=()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};Math.random=math.random;const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));const result=await generateBestRandom(games,count,3840,3840,{'1':50,X:30,'2':20},0,[],null);return {keys:result.made.map(formKey),count:result.made.length,stats:result.stats,sizes:result.made.map(f=>Object.values(f.picks).map(p=>p.length)),metrics:{coverage:result.made.reduce((n,f)=>n+(f.simCoverage||0),0)/Math.max(1,result.made.length),probability:result.made.reduce((n,f)=>n+(f.probabilityLog||0),0)/Math.max(1,result.made.length)}};};"
 ].join('\n');
 function buildRandomDiagnosticSandbox(useExpandedPool=false) { const code=randomFnNames.map(name=>{let fn=extractRandomFn(name);if(useExpandedPool&&name==='generateBestRandom')fn=fn.replace('poolSize=profile.pool','poolSize=Math.min(900,Math.max(profile.pool,Math.ceil(count*1.5)))');return fn;}).join('\n')+'\n'+integrationSetup; const sandbox={};vm.createContext(sandbox);vm.runInContext(code,sandbox);return sandbox; }
 const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
@@ -713,6 +713,15 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  if(d.stats.candidates!==300||d.stats.reserve!==0)throw new Error('Restored #195 mode must use exactly 300 candidates with no reserve; got pool='+d.stats.candidates+', reserve='+d.stats.reserve);
  if(new Set(d.keys).size!==300)throw new Error('300-form batch contains duplicate forms');
  for(const sizes of d.sizes){const counts=[1,2,3].map(n=>sizes.filter(x=>x===n).length);if(counts[0]!==5||counts[1]!==7||counts[2]!==1)throw new Error('A 300-form batch entry changed the required 5-single/7-double/1-triple structure: '+counts.join('/'));}
+ // Compare the actual search profiles end-to-end, not only the fast profile.
+ const levelRuns={};
+ for(const [level,pool,scenarios] of [['fast',300,150],['precise',500,220],['max',900,350]]){
+  const r=await randomDiagnosticSandbox.runRandomDiagnostic(198,100,'coverage',level);
+  if(r.count!==100)throw new Error(level+' search must return 100 unique forms; got '+r.count);
+  if(new Set(r.keys).size!==100)throw new Error(level+' search produced duplicate forms');
+  if(r.stats.level!==level||r.stats.candidates!==pool||r.stats.scenarios!==scenarios)throw new Error(level+' profile mismatch: '+JSON.stringify(r.stats));
+  levelRuns[level]={candidates:r.stats.candidates,scenarios:r.stats.scenarios,avgCoverage:r.metrics.coverage,avgProbability:r.metrics.probability,elapsedMs:r.stats.elapsedMs};
+ }
  const expanded=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(197,300);
  if(expanded.count!==300||new Set(expanded.keys).size!==300||expanded.stats.candidates<450||expanded.stats.reserve<150)throw new Error('450-candidate comparison mode failed to produce 300 unique forms and 150 reserve candidates');
  const programModeSandbox=buildRandomDiagnosticSandbox();
@@ -734,6 +743,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random restored to #195 pool; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; candidate pool exactly 300.');
  console.log('POOL COMPARISON (same seed, synthetic 13-game fixture): 300 candidates => avg coverage '+metric(d.metrics.coverage)+', avg probability '+metric(d.metrics.probability)+'; 450 candidates => avg coverage '+metric(expanded.metrics.coverage)+', avg probability '+metric(expanded.metrics.probability)+'.');
+ console.log('SEARCH-LEVEL COMPARISON (synthetic fixture, 100 forms each; same seed): '+JSON.stringify(levelRuns));
  console.log('OBJECTIVE COMPARISON (synthetic 13-game fixture, 200 forms each): '+JSON.stringify(objectiveRuns));
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
