@@ -816,7 +816,7 @@ console.log(
 // Trigger CI for the latest Random repair cost and diversification assertions.
 
 
-// سه حالت مستقل نظر برنامه/شخصی/ترکیبی و سهمیه ضریب پایین
+// سه حالت مستقل؛ ضریب نباید سهمیه یا وزن گردش را تعیین کند
 const modeSandbox = {
   OUT: ['1','X','2'],
   oddsData: {0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4,X:3.2,'2':5.1}}},
@@ -856,15 +856,15 @@ modeSandbox.oddsData={0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4
 const programWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'program'});
 const personalWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'personal'});
 const combinedWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
-if(programWeights['1']!==60||programWeights.X!==25||programWeights['2']!==15)throw new Error('Program-only weights must use market probabilities');
-if(personalWeights['1']!==0||personalWeights.X!==100||personalWeights['2']!==0)throw new Error('Personal-only weights must use personal selections only');
-if(combinedWeights['1']!==36||combinedWeights.X!==55||combinedWeights['2']!==9)throw new Error('Combined mode must apply 60/40 program/personal weighting');
+if(programWeights['1']!==0||programWeights.X!==0||programWeights['2']!==100)throw new Error('Rotation weights must be equal and independent of market probabilities after required picks are fixed');
+if(personalWeights['1']!==0||personalWeights.X!==0||personalWeights['2']!==100)throw new Error('Personal mode rotation must preserve required picks and distribute only optional outcomes independently of odds');
+if(combinedWeights['1']!==0||combinedWeights.X!==0||combinedWeights['2']!==100)throw new Error('Combined mode rotation must not apply 60/40 probability weighting to form distribution');
 const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
 if(quotaState[0].minimumCoverage!==0)throw new Error('Outcome-specific presence floors should replace the old equal 12% floor');
-if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==8)throw new Error('Program and personal picks must have 100% presence targets while other outcomes retain ranked coverage floors');
+if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==24)throw new Error('Program and personal picks must be mandatory while optional outcome coverage uses a neutral floor independent of odds');
 if(quotaState[0].maximumByOutcome['1']!==undefined||quotaState[0].maximumByOutcome.X!==undefined||quotaState[0].maximumByOutcome['2']!==undefined)throw new Error('Mandatory program pick must not receive a 35% cap');
 for(const pick of ['1','X','2']){
  const odds={'1':4.2,X:4.2,'2':4.2};odds[pick]=1.45;
@@ -879,7 +879,7 @@ quotaSandbox.oddsData=modeSandbox.oddsData;
 console.log('PASS: all Random modes preserve program and personal picks in every form; 60/40 weighting applies only to added outcomes.');
 
 
-// سهمیه ضریب پایین در انتخاب واقعی گزینه‌ها، نه فقط مقدار تنظیمات
+// ضریب در انتخاب واقعی گزینه‌های تکمیلی نباید سهمیه بسازد
 const quotaRunSandbox={
   OUT:['1','X','2'],
   oddsData:modeSandbox.oddsData,
@@ -899,9 +899,9 @@ for(let n=0;n<200;n++){
   const pick=quotaRunSandbox.balancedWeightedPick(['1','X','2'],quotaWeights,quotaRunState,0);
   quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:[pick]}},[modeGame],quotaRunState);
 }
-if(quotaRunState[0].coverage['1']!==200)throw new Error('Low-odds home win must appear in all 200 rotations');
+if(quotaRunState[0].coverage['1']!==200||quotaRunState[0].coverage.X!==200)throw new Error('Program pick and personal pick must both appear in all 200 rotations, regardless of odds');
 
-console.log('PASS: low-odds home win is mandatory in every form in program/combined modes.');
+console.log('PASS: program and personal selections remain mandatory; odds do not create extra rotation quotas.');
 
 // وقتی میزبان محتمل‌تر است، سهم حضور ۱ باید از X بیشتر و X از ۲ بیشتر باشد.
 const rankedSandbox={OUT:['1','X','2'],oddsData:{0:{prob:{'1':60,X:25,'2':15},odds:{'1':1.55,X:3.2,'2':5.4}}}};
@@ -909,8 +909,8 @@ vm.createContext(rankedSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',rankedSandbox);
 const rankedState=rankedSandbox.createRandomBatchRotation([{index:0,allowed:['1','X','2'],locked:false}],300,{mode:'program'});
 const targets=rankedState[0].minimumByOutcome;
-if(!(targets['1']>targets.X&&targets.X>targets['2']))throw new Error('Outcome floors must follow market probability rank 1 > X > 2: '+JSON.stringify(targets));
-console.log('PASS: outcome presence floors follow market probability ranking 1 > X > 2.');
+if(!(targets['1']===targets.X&&targets.X===targets['2']))throw new Error('Optional outcome coverage floors must be equal and independent of market probability: '+JSON.stringify(targets));
+console.log('PASS: optional outcome presence floors are neutral and independent of odds.');
 
 
 
@@ -928,10 +928,10 @@ const reportSandbox={
 vm.createContext(reportSandbox);
 vm.runInContext(extractRandomFn('randomStructureReport')+';this.randomStructureReport=randomStructureReport;',reportSandbox);
 const reportHtml=reportSandbox.randomStructureReport();
-for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل','ضریب≤۱٫۵۰','هدف ۳۰٪','نوسان گردش']){
+for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل','نوسان گردش']){
   if(!reportHtml.includes(token))throw new Error('Random coverage report is missing: '+token);
 }
-console.log('PASS: coverage report includes actual 1/X/2 counts, structure percentages, completeness and low-odds quota status.');
+console.log('PASS: coverage report includes actual 1/X/2 counts, structure percentages and completeness without odds-based quotas.');
 
 // دابل/تریپل باید روی مسابقات پرریسک‌تر متمرکز شود، نه صرفاً به ترتیب فهرست.
 const riskSandbox={
