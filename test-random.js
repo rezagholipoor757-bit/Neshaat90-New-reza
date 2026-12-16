@@ -1069,3 +1069,5 @@ if(!exportedFirst.locked||!exportedFirst.matchDetails[0].personalSelectionPresen
 if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].actualResult!=='1')throw new Error('Export must include void status and actual results');
 
 // Feature validation workflow trigger.
+
+// Trigger shared-price regression validation.
