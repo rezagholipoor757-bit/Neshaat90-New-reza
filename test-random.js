@@ -1027,3 +1027,37 @@ if (!html.includes('id="randomOpinionHelpTitle"') || !html.includes('function up
 if (!html.includes('هر گزینه‌ای که در «نظر شخصی» برای یک مسابقه تیک بزنی، باید در تمام فرم‌های تولیدشده حضور داشته باشد')) throw new Error('Personal mode explanation must state mandatory picks in every form');
 if (!html.includes('رندوم می‌تواند گزینه‌های دیگر را اضافه کند و آن مسابقه را دوبل یا تریپل بسازد')) throw new Error('Personal mode explanation must describe random double/triple expansion');
 if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new Error('Mode-specific explanation must initialize and refresh on mode change');
+
+
+// Structured export must retain all forms and analysis metadata for review.
+const exportStart=source.indexOf('function buildFormsExportPayload(){');
+const exportEnd=source.indexOf('\nfunction exportForms()',exportStart);
+if(exportStart<0||exportEnd<0)throw new Error('Structured forms export helper not found');
+const exportSandbox={
+  games:[
+    {home:'Home A',away:'Away A',league:'League A',locked:true,personalPicks:['1'],voided:false},
+    {home:'Home B',away:'Away B',league:'League B',locked:false,personalPicks:['X'],voided:false},
+    {home:'Home C',away:'Away C',league:'League C',locked:false,personalPicks:[],voided:true}
+  ],
+  forms:[
+    {id:'f1',method:'Random',locked:true,activeIndices:[0,1,2],picks:{0:['1'],1:['X','2'],2:['1','X','2']},qualityScore:0.87},
+    {id:'f2',method:'Random',locked:false,activeIndices:[0,1,2],picks:{0:['X','2'],1:['1'],2:['2']}}
+  ],
+  archivedForms:[],
+  formSnapshots:{},
+  radikalBatches:[],
+  actualResults:{0:'1',1:'X'},
+  indices:f=>f.activeIndices,
+  snapGames:f=>f.activeIndices.map(index=>({index,home:'Snapshot '+index,away:'Opponent '+index})),
+  valid:v=>['1','X','2'].includes(v),
+  price:f=>f.id==='f1'?60:20
+};
+vm.createContext(exportSandbox);
+vm.runInContext(source.slice(exportStart,exportEnd)+';this.buildFormsExportPayload=buildFormsExportPayload;',exportSandbox);
+const exported=exportSandbox.buildFormsExportPayload();
+if(exported.schema!=='neshaat90.forms-export'||exported.schemaVersion!==2)throw new Error('Forms export schema/version missing');
+if(exported.forms.length!==2||exported.summary.formCount!==2)throw new Error('Structured export must include every generated form');
+const exportedFirst=exported.forms[0];
+if(exportedFirst.price!==60||exportedFirst.tickCounts.singles!==1||exportedFirst.tickCounts.doubles!==1||exportedFirst.tickCounts.triples!==1)throw new Error('Export must include calculated price and single/double/triple counts');
+if(!exportedFirst.locked||!exportedFirst.matchDetails[0].personalSelectionPresent||exportedFirst.matchDetails[1].selectedOutcomes.join(',')!=='X,2')throw new Error('Export must preserve lock, personal selection and per-match outcomes');
+if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].actualResult!=='1')throw new Error('Export must include void status and actual results');
