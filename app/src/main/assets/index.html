@@ -330,9 +330,12 @@ function requiredPicksForRandom(g,smartConfig=null){
  }
  if(mode==='program'||mode==='combined'){
   const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
-  const homeOdds=Number(market.odds?.['1']);
   const threshold=Number(smartConfig?.threshold)||1.5;
-  if((g.allowed||OUT).includes('1')&&Number.isFinite(homeOdds)&&homeOdds>1&&homeOdds<=threshold)required.add('1');
+  // انتخاب تکِ اصلی برنامه، اگر ضریب همان نتیجه ۱٫۵۰ یا کمتر باشد،
+  // در تمام فرم‌ها اجباری می‌ماند؛ برنامه فقط می‌تواند تیک‌های دیگری به آن اضافه کند.
+  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const programOdds=Number(market.odds?.[programPick]);
+  if(OUT.includes(programPick)&&(g.allowed||OUT).includes(programPick)&&Number.isFinite(programOdds)&&programOdds>1&&programOdds<=threshold)required.add(programPick);
  }
  return OUT.filter(v=>required.has(v));
 }
