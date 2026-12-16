@@ -1061,3 +1061,5 @@ const exportedFirst=exported.forms[0];
 if(exportedFirst.price!==60||exportedFirst.tickCounts.singles!==1||exportedFirst.tickCounts.doubles!==1||exportedFirst.tickCounts.triples!==1)throw new Error('Export must include calculated price and single/double/triple counts');
 if(!exportedFirst.locked||!exportedFirst.matchDetails[0].personalSelectionPresent||exportedFirst.matchDetails[1].selectedOutcomes.join(',')!=='X,2')throw new Error('Export must preserve lock, personal selection and per-match outcomes');
 if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].actualResult!=='1')throw new Error('Export must include void status and actual results');
+
+// Feature validation workflow trigger.
