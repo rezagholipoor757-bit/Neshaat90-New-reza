@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - main
+      - feature/smart-pricing-export
     paths:
       - 'app/**'
       - 'build.gradle'
