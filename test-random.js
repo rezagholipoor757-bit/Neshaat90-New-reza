@@ -1024,8 +1024,8 @@ if (personalStart < 0 || personalEnd < 0 || personalCandidateStart < 0 || person
 const personalSandbox = {
   OUT: ['1', 'X', '2'],
   oddsData: {
-    0: { odds: { '1': 1.20 } },
-    1: { odds: { '1': 4.80 } }
+    0: { programPick: '1', odds: { '1': 1.20 } },
+    1: { programPick: '2', odds: { '1': 4.80, '2': 5.20 } }
   },
   selectBalancedStructureGames: () => [],
   baseWeightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
@@ -1053,8 +1053,8 @@ for (let i = 0; i < 300; i++) {
     { mode: 'personal', threshold: 1.5 }
   );
   if (!personalForm ||
-      !['X', '2'].every(v => personalForm.picks[0].includes(v)) ||
-      !['1', 'X'].every(v => personalForm.picks[1].includes(v))) {
+      !['1', 'X', '2'].every(v => personalForm.picks[0].includes(v)) ||
+      !['1', 'X', '2'].every(v => personalForm.picks[1].includes(v))) {
     throw new Error(`Personal selections must appear in every form, regardless of odds (form ${i + 1})`);
   }
 }
