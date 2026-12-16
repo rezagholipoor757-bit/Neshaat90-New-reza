@@ -127,9 +127,9 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  <div><label>روش چرخش انتخاب‌ها</label><input id="smartPatternMode" type="hidden" value="weighted"><div class="notice">چرخش هوشمند بر اساس احتمال ضرایب فعال است.</div></div>
 </div>
 <div class="condition" id="smartRandomPanel">
- <div class="grid2"><div><label for="randomOpinionMode">مبنای تولید فرم‌ها</label><select id="randomOpinionMode"><option value="program">فقط نظر برنامه و ضرایب</option><option value="personal">فقط نظر شخصی</option><option value="combined" selected>ترکیبی: ۶۰٪ برنامه + ۴۰٪ شخصی</option></select></div><div><label id="randomOpinionHelpTitle">قانون ضریب پایین</label><div class="notice" id="randomOpinionHelp">در حالت «نظر برنامه» و «ترکیبی»: اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.</div></div></div>
- <label><input id="smartRandomEnabled" type="checkbox" checked> فعال بودن وزن‌دهی هوشمند ضرایب</label>
- <p class="muted" id="randomOpinionModeDescription">در هر مسابقه، نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و به‌عنوان پایه گردش فرم‌ها به کار می‌رود. اگر نظر برنامه X باشد، فرم‌ها به شکل X، X1، X2 و 1X2 ساخته می‌شوند؛ اگر نظر ۱ یا ۲ باشد نیز همان نتیجه در همه حالت‌های تک، دو و سه‌تیکی حفظ می‌شود. نظر شخصی شما جداگانه در وزن‌ها اثر دارد.</p>
+ <div class="grid2"><div><label for="randomOpinionMode">مبنای تولید فرم‌ها</label><select id="randomOpinionMode"><option value="program">فقط نظر برنامه</option><option value="personal">فقط نظر شخصی</option><option value="combined" selected>ترکیبی: ۶۰٪ برنامه + ۴۰٪ شخصی</option></select></div><div><label id="randomOpinionHelpTitle">حفظ انتخاب‌ها</label><div class="notice" id="randomOpinionHelp">انتخاب برنامه و نظر شخصی در تمام فرم‌ها حفظ می‌شوند؛ ضریب فقط برای تحلیل و انتخاب نظر برنامه است و سهم گردش را تعیین نمی‌کند.</div></div></div>
+ <label><input id="smartRandomEnabled" type="checkbox" checked> فعال بودن گردش هوشمند گزینه‌های تکمیلی</label>
+ <p class="muted" id="randomOpinionModeDescription">در هر مسابقه، نظر نشاط ۹۰ با تحلیل ضرایب و آمار انتخاب می‌شود؛ اما ضریب سهم گردش فرم‌ها را تعیین نمی‌کند. انتخاب برنامه و نظر شخصی در همه فرم‌ها ثابت می‌مانند و گزینه‌های دیگر فقط به آن‌ها اضافه می‌شوند.</p>
  <div id="smartRandomStatus" class="notice">رندوم هوشمند آماده است.</div>
 </div>
 <div class="row"><button id="randomGenerateBtn" type="button" onclick="runRandomSafely()">ساخت فرم‌ها</button><button class="secondary" type="button" onclick="saveAll()">ذخیره</button></div>
