@@ -697,7 +697,7 @@ const integrationSetup = [
  "const yieldToUI=async()=>{};",
  "const snapGames=f=>f.gameSnapshot||[];",
  "const makeForm=(method,picks,ag)=>({method,picks,gameSnapshot:ag.map(g=>({...g,allowed:[...g.allowed]}))});",
- "const price=f=>Object.values(f.picks).reduce((p,picks)=>p*picks.length,1)*10;",
+ "const price=f=>Object.values(f.picks).reduce((p,picks)=>p*picks.length,1)*10;",\n "this.diagnosticPrice=price;",\n "this.diagnosticFormKey=formKey;",
  "this.runRandomDiagnostic=async(seed,count=200,objective='coverage',level='fast',fixture='balanced')=>{activeObjective=objective;activeLevel=level;const makeRng=seed=>{let state=seed>>>0;return ()=>{state=(state+0x6D2B79F5)>>>0;let t=state;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};};const rng=makeRng(seed);Math.random=rng;const probs=Array.from({length:13},(_,i)=>fixture==='balanced'?[40,30,30]:fixture==='favorites'?([[70,20,10],[62,23,15],[55,25,20],[48,30,22],[38,32,30]][i%5]):([[74,16,10],[35,33,32],[14,24,62],[58,27,15],[33,34,33]][i%5]));const games=Array.from({length:13},(_,index)=>({index,home:'Home '+index,away:'Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));oddsData=Object.fromEntries(probs.map((p,i)=>[i,{prob:{'1':p[0],X:p[1],'2':p[2]}}]));const profile=searchProfile(level);const scenarios=await simulateRandomScenarios(games,{'1':50,X:30,'2':20},profile.scenarios,null);Math.random=makeRng(seed);const result=await generateBestRandom(games,count,3840,3840,{'1':50,X:30,'2':20},0,[],null);const cleanPerScenario=scenarios.map(sc=>result.made.filter(f=>games.every(g=>(f.picks[g.index]||[]).includes(sc[g.index]))).length).sort((a,b)=>a-b);const quantile=q=>cleanPerScenario[Math.min(cleanPerScenario.length-1,Math.floor((cleanPerScenario.length-1)*q))]||0;return {keys:result.made.map(formKey),count:result.made.length,stats:result.stats,sizes:result.made.map(f=>Object.values(f.picks).map(p=>p.length)),metrics:{coverage:result.made.reduce((n,f)=>n+(f.simCoverage||0),0)/Math.max(1,result.made.length),probability:result.made.reduce((n,f)=>n+(f.probabilityLog||0),0)/Math.max(1,result.made.length),expectedCleanForms:cleanPerScenario.reduce((a,b)=>a+b,0)/Math.max(1,cleanPerScenario.length),p10CleanForms:quantile(.10),medianCleanForms:quantile(.50),p90CleanForms:quantile(.90),zeroCleanScenarioRate:cleanPerScenario.filter(n=>n===0).length/Math.max(1,cleanPerScenario.length)}};};"
 ].join('\n');
 function buildRandomDiagnosticSandbox(useExpandedPool=false) { const code=randomFnNames.map(name=>{let fn=extractRandomFn(name);if(useExpandedPool&&name==='generateBestRandom')fn=fn.replace('poolSize=profile.pool','poolSize=Math.min(900,Math.max(profile.pool,Math.ceil(count*1.5)))');return fn;}).join('\n')+'\n'+integrationSetup; const sandbox={};vm.createContext(sandbox);vm.runInContext(code,sandbox);return sandbox; }
@@ -712,6 +712,17 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  if(!changed)throw new Error('Different seeds produced identical output');
  const d=await randomDiagnosticSandbox.runRandomDiagnostic(197,300,'coverage');
  if(d.count!==300)throw new Error('Expected 300 forms, got '+d.count);
+ // End-to-end exact target-price generation: never substitute an unrequested price.
+ const targetSandbox=buildRandomDiagnosticSandbox();
+ const targetGames=Array.from({length:13},(_,index)=>({index,home:'Target Home '+index,away:'Target Away '+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));
+ targetSandbox.setDiagnosticOddsData(Object.fromEntries(targetGames.map(g=>[g.index,{prob:{'1':50,X:30,'2':20}}])));
+ const requestedTargets=[3840,5760];
+ const targetBatch=await targetSandbox.generateBestRandom(targetGames,30,3840,5760,{'1':50,X:30,'2':20},0,[],{targetPrices:requestedTargets});
+ const targetCosts=targetBatch.made.map(f=>targetSandbox.diagnosticPrice(f));
+ if(targetBatch.made.length!==30)throw new Error('Target-price mode should produce 30 unique forms when candidate supply allows; got '+targetBatch.made.length);
+ if(new Set(targetBatch.made.map(f=>targetSandbox.diagnosticFormKey(f))).size!==targetBatch.made.length)throw new Error('Target-price mode produced duplicate forms');
+ if(targetCosts.some(cost=>!requestedTargets.includes(cost)))throw new Error('Target-price mode substituted an unrequested price: '+targetCosts.join(','));
+ console.log('PASS: end-to-end target-price mode returns 30 unique forms using requested prices only ('+[...new Set(targetCosts)].join(', ')+').');
  const objectiveRuns={};
  for(const objective of ['coverage','probability','balanced']){
   const r=await randomDiagnosticSandbox.runRandomDiagnostic(195,200,objective);
