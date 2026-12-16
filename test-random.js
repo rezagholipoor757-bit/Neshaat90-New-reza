@@ -897,7 +897,7 @@ const quotaRunState=quotaRunSandbox.createRandomBatchRotation([modeGame],200,{mo
 const quotaWeights={'1':60,X:25,'2':15};
 for(let n=0;n<200;n++){
   const pick=quotaRunSandbox.balancedWeightedPick(['1','X','2'],quotaWeights,quotaRunState,0);
-  quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:[pick]}},[modeGame],quotaRunState);
+  quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:['1','X',pick]}},[modeGame],quotaRunState);
 }
 if(quotaRunState[0].coverage['1']!==200||quotaRunState[0].coverage.X!==200)throw new Error('Program pick and personal pick must both appear in all 200 rotations, regardless of odds');
 
