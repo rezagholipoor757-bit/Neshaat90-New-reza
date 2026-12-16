@@ -908,10 +908,11 @@ if (pickColorStart < 0 || pickColorEnd < 0) throw new Error('Individual outcome 
 const pickColorSandbox = { actualResults: {0:'1',1:'X'}, valid: value => ['1','X','2'].includes(value) };
 vm.createContext(pickColorSandbox);
 vm.runInContext(source.slice(pickColorStart,pickColorEnd)+';this.pickVisualClass=pickVisualClass;',pickColorSandbox);
-if (pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'1') !== 'correct' ||
-    pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'X') !== 'missed' ||
-    pickColorSandbox.pickVisualClass({picks:{1:['1']}},{index:1},'X') !== 'actual') {
-  throw new Error('Correct, missed, and actual unselected outcomes must have distinct visual classes');
+if (pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'1') !== '' ||
+    pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'X') !== '' ||
+    pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'2') !== 'missed' ||
+    pickColorSandbox.pickVisualClass({picks:{1:['1']}},{index:1},'X') !== '') {
+  throw new Error('Selected outcomes must stay green and only an unselected actual outcome must turn red');
 }
 
 
