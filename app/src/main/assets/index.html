@@ -319,24 +319,11 @@ function exportForms(){const payload=buildFormsExportPayload();download('neshaat
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
 function requiredPicksForRandom(g,smartConfig=null){
- // انتخاب‌های شخصی در حالت شخصی و ترکیبی در تک‌تک فرم‌ها اجباری‌اند؛ وزن ضرایب فقط گزینه‌های تکمیلی را تغییر می‌دهد. در حالت برنامه/ترکیبی، برد میزبان با ضریب پایین نیز اجباری است.
- const mode=smartConfig?.mode||'legacy';
- const required=new Set();
- if(mode==='personal'||mode==='combined')personalPicksForGame(g).forEach(v=>required.add(v));
- if(mode==='legacy'){
-  personalPicksForGame(g).forEach(v=>required.add(v));
-  const program=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-  if(OUT.includes(program))required.add(program);
- }
- if(mode==='program'||mode==='combined'){
-  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
-  const threshold=Number(smartConfig?.threshold)||1.5;
-  // انتخاب تکِ اصلی برنامه، اگر ضریب همان نتیجه ۱٫۵۰ یا کمتر باشد،
-  // در تمام فرم‌ها اجباری می‌ماند؛ برنامه فقط می‌تواند تیک‌های دیگری به آن اضافه کند.
-  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-  const programOdds=Number(market.odds?.[programPick]);
-  if(OUT.includes(programPick)&&(g.allowed||OUT).includes(programPick)&&Number.isFinite(programOdds)&&programOdds>1&&programOdds<=threshold)required.add(programPick);
- }
+ // انتخاب برنامه و تمام انتخاب‌های شخصی، مستقل از حالت و ضریب، پایه ثابت همه فرم‌ها هستند؛ گردش فقط گزینه‌های تکمیلی را اضافه می‌کند.
+ const required=new Set(personalPicksForGame(g));
+ const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+ const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+ if(OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
 function baseWeightsForGame(g,fallback,smartConfig=null){
@@ -413,25 +400,16 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
    const equalFloor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,allowed.length))));
    for(const v of allowed)tierFloor[v]=equalFloor;
   }
-  const lowOdds={},odds=market.odds||{};
-  let mandatoryProgramPick='';
-  if(smartConfig?.mode==='program'||smartConfig?.mode==='combined'){
-   const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-   const threshold=Number(smartConfig?.threshold)||1.5;
-   const value=Number(odds[programPick]);
-   if(OUT.includes(programPick)&&allowed.includes(programPick)&&Number.isFinite(value)&&value>1&&value<=threshold){
-    mandatoryProgramPick=programPick;
-    tierFloor[programPick]=targetCount;
-   }
-   for(const v of allowed){
-    const low=Number(odds[v]);
-    if(Number.isFinite(low)&&low>1&&low<=threshold&&v!==mandatoryProgramPick){
-     tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));
-     lowOdds[v]=true;
-    }
+  const lowOdds={},odds=market.odds||{},required=requiredPicksForRandom(g,smartConfig);
+  // انتخاب برنامه و نظر شخصی هر دو در ۱۰۰٪ فرم‌ها اجباری‌اند؛ ضریب فقط گزینه‌های تکمیلی را وزن‌دهی می‌کند.
+  required.forEach(v=>{tierFloor[v]=targetCount;});
+  for(const v of allowed){
+   const low=Number(odds[v]);
+   if(!required.includes(v)&&Number.isFinite(low)&&low>1&&low<=1.5){
+    tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));
+    lowOdds[v]=true;
    }
   }
-  // انتخاب اصلی اجباری سقف گردش ندارد؛ سایر گزینه‌های کم‌ضریب حداکثر ۳۵٪ سهم می‌گیرند.
   const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).map(v=>[v,Math.ceil(targetCount*.35)]));
   state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
  }
