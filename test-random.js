@@ -846,6 +846,12 @@ for(const pick of ['1','X','2']){
  const combined=modeSandbox.requiredPicksForRandom(modeGame,{mode:'combined'});
  if(!combined.includes(pick)||!combined.includes('X'))throw new Error('Combined mode must preserve personal X and mandatory program pick '+pick);
 }
+// حتی ضریب بالاتر از ۱٫۵۰ هم نباید انتخاب اصلی برنامه را حذف کند.
+modeSandbox.oddsData={0:{programPick:'2',prob:{'1':50,X:30,'2':20},odds:{'1':5.5,X:4.1,'2':3.8}}};
+for(const mode of ['program','personal','combined']){
+ const required=modeSandbox.requiredPicksForRandom(modeGame,{mode});
+ if(JSON.stringify(required)!==JSON.stringify(['X','2']))throw new Error('High-odds program pick 2 and personal X must remain mandatory in '+mode+' mode');
+}
 modeSandbox.oddsData={0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4,X:3.2,'2':5.1}}};
 const programWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'program'});
 const personalWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'personal'});
@@ -1039,7 +1045,7 @@ const personalGames = [
   { index: 0, allowed: ['1', 'X', '2'], personalPicks: ['X', '2'], locked: false },
   { index: 1, allowed: ['1', 'X', '2'], personalPicks: ['1', 'X'], locked: false }
 ];
-const personalPlan = [{ doubles: 2, triples: 0, cost: 4 }];
+const personalPlan = [{ doubles: 0, triples: 2, cost: 4 }];
 for (let i = 0; i < 300; i++) {
   const personalForm = personalSandbox.makeRandomCandidate(
     personalGames, personalPlan,
