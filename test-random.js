@@ -730,6 +730,31 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  }
  const expanded=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(197,300);
  if(expanded.count!==300||new Set(expanded.keys).size!==300||expanded.stats.candidates<450||expanded.stats.reserve<150)throw new Error('450-candidate comparison mode failed to produce 300 unique forms and 150 reserve candidates');
+
+ // Compare 300 vs 450 candidate pools on identical seeds and all risk profiles.
+ const poolSizeEvaluation={};
+ for(const fixture of ['balanced','favorites','mixed-risk']){
+  const paired=[];
+  for(const seed of [198,299,401,502,603]){
+   const base=await randomDiagnosticSandbox.runRandomDiagnostic(seed,300,'coverage','fast',fixture);
+   const larger=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(seed,300,'coverage','fast',fixture);
+   if(base.count!==300||larger.count!==300||new Set(larger.keys).size!==300)throw new Error(fixture+'/'+seed+' candidate-pool comparison failed');
+   paired.push({
+    baseClean:base.metrics.expectedCleanForms,largerClean:larger.metrics.expectedCleanForms,
+    baseCoverage:base.metrics.coverage,largerCoverage:larger.metrics.coverage,
+    baseZero:base.metrics.zeroCleanScenarioRate,largerZero:larger.metrics.zeroCleanScenarioRate,
+    baseMs:base.stats.elapsedMs,largerMs:larger.stats.elapsedMs
+   });
+  }
+  const avg=k=>paired.reduce((n,x)=>n+x[k],0)/paired.length;
+  poolSizeEvaluation[fixture]={
+   baseExpectedClean:+avg('baseClean').toFixed(4),largerExpectedClean:+avg('largerClean').toFixed(4),
+   baseCoverage:+avg('baseCoverage').toFixed(8),largerCoverage:+avg('largerCoverage').toFixed(8),
+   baseZeroCleanRate:+avg('baseZero').toFixed(4),largerZeroCleanRate:+avg('largerZero').toFixed(4),
+   baseMs:+avg('baseMs').toFixed(1),largerMs:+avg('largerMs').toFixed(1)
+  };
+ }
+ console.log('CANDIDATE-POOL EVALUATION (paired seeds; 300 output forms; five seeds per profile): '+JSON.stringify(poolSizeEvaluation));
  const programModeSandbox=buildRandomDiagnosticSandbox();
  programModeSandbox.setDiagnosticOddsData({0:{odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
  const quotaGames=Array.from({length:13},(_,index)=>({index,home:'H'+index,away:'A'+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));
