@@ -102,6 +102,16 @@ if (
   throw new Error('15 singles must cost 2');
 }
 
+// قیمت‌های دلخواه باید فقط همان قیمت‌های دقیق را برگردانند.
+const targetPlans = sandbox.randomPlans(singles, 4, 6, { targetPrices: [4, 6] });
+if (targetPlans.length !== 2 || targetPlans.some(p => ![4, 6].includes(p.cost))) {
+  throw new Error('Target-price mode must return only the exact requested prices');
+}
+const impossibleTarget = sandbox.randomPlans(singles, 5, 5, { targetPrices: [5] });
+if (impossibleTarget.length !== 0) {
+  throw new Error('Unbuildable target price must not be substituted');
+}
+
 // 10 تک + 5 دبل: قیمت 2 × 2^5 = 64
 const tenSinglesFiveDoubles = Array.from(
   { length: 15 },
