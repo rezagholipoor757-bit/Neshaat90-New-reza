@@ -735,7 +735,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const poolSizeEvaluation={};
  for(const fixture of ['balanced','favorites','mixed-risk']){
   const paired=[];
-  for(const seed of [198,299,401,502,603]){
+  for(const seed of [198,299,401,502,603,704,805,906,1007,1108]){
    const base=await randomDiagnosticSandbox.runRandomDiagnostic(seed,300,'coverage','fast',fixture);
    const larger=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(seed,300,'coverage','fast',fixture);
    if(base.count!==300||larger.count!==300||new Set(larger.keys).size!==300)throw new Error(fixture+'/'+seed+' candidate-pool comparison failed');
@@ -754,7 +754,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
    baseMs:+avg('baseMs').toFixed(1),largerMs:+avg('largerMs').toFixed(1)
   };
  }
- console.log('CANDIDATE-POOL EVALUATION (paired seeds; 300 output forms; five seeds per profile): '+JSON.stringify(poolSizeEvaluation));
+ console.log('CANDIDATE-POOL EVALUATION (paired seeds; 300 output forms; ten seeds per profile): '+JSON.stringify(poolSizeEvaluation));
  const programModeSandbox=buildRandomDiagnosticSandbox();
  programModeSandbox.setDiagnosticOddsData({0:{odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
  const quotaGames=Array.from({length:13},(_,index)=>({index,home:'H'+index,away:'A'+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));
