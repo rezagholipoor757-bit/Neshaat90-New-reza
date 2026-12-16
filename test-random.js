@@ -911,7 +911,7 @@ vm.runInContext(source.slice(pickColorStart,pickColorEnd)+';this.pickVisualClass
 if (pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'1') !== '' ||
     pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'X') !== '' ||
     pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'2') !== 'missed' ||
-    pickColorSandbox.pickVisualClass({picks:{1:['1']}},{index:1},'X') !== '') {
+    pickColorSandbox.pickVisualClass({picks:{1:['1']}},{index:1},'X') !== 'missed') {
   throw new Error('Selected outcomes must stay green and only an unselected actual outcome must turn red');
 }
 
