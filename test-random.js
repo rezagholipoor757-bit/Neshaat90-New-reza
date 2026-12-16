@@ -1072,3 +1072,5 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
 // Feature validation workflow trigger.
 
 // Trigger shared-price regression validation.
+
+// Re-run after wiring shared price helper into diagnostic VM.
