@@ -278,7 +278,41 @@ function confirmClearAllMatches(){
 function download(name,data){if(window.Android&&typeof Android.saveTextFile==='function'){Android.saveTextFile(name,data);return}let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function downloadFixtures(){download('neshaat90-fixtures.json',JSON.stringify(games,null,2))}
 function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.9,games,forms,formSnapshots,radikalBatches,oddsData,actualResults,manualActualResults,smartGroups},null,2))}
-function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,forms,archivedForms,formSnapshots,radikalBatches},null,2))}
+function buildFormsExportPayload(){
+ const allGames=Array.isArray(games)?games:[];
+ const allForms=Array.isArray(forms)?forms:[];
+ const enrichGame=g=>{
+  const current=allGames[g.index]||{};
+  return {...current,...g,index:g.index,actualResult:actualResults?.[g.index]||null,isVoided:!!current.voided,gameLocked:!!current.locked,personalPicks:Array.isArray(current.personalPicks)?[...current.personalPicks]:[]};
+ };
+ const enrichForm=f=>{
+  const ids=indices(f),gameRows=snapGames(f).map(enrichGame);
+  const picks=f.picks||{};
+  const counts={singles:0,doubles:0,triples:0,totalTicks:0};
+  const matchRows=gameRows.map(g=>{
+   const selected=Array.isArray(picks[g.index])?picks[g.index].filter(valid):[];
+   if(selected.length===1)counts.singles++;
+   else if(selected.length===2)counts.doubles++;
+   else if(selected.length===3)counts.triples++;
+   counts.totalTicks+=selected.length;
+   return {...g,selectedOutcomes:selected,personalSelectionPresent:g.personalPicks.some(v=>selected.includes(v))};
+  });
+  return {...f,price:price(f),tickCounts:counts,matchCount:ids.length,matchDetails:matchRows,locked:!!f.locked,qualityScore:Number.isFinite(Number(f.qualityScore))?Number(f.qualityScore):null};
+ };
+ return {
+  schema:'neshaat90.forms-export',
+  schemaVersion:2,
+  appVersion:'11.0',
+  exportedAt:new Date().toISOString(),
+  summary:{fixtureCount:allGames.length,formCount:allForms.length,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0},
+  fixtures:allGames.map((g,index)=>({...g,index,actualResult:actualResults?.[index]||null})),
+  forms:allForms.map(enrichForm),
+  archivedForms:(Array.isArray(archivedForms)?archivedForms:[]).map(enrichForm),
+  formSnapshots:formSnapshots||{},
+  radikalBatches:Array.isArray(radikalBatches)?radikalBatches:[]
+ };
+}
+function exportForms(){const payload=buildFormsExportPayload();download('neshaat90-forms-analysis.json',JSON.stringify(payload,null,2))}
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
 function requiredPicksForRandom(g,smartConfig=null){
