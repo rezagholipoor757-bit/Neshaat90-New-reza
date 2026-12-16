@@ -1084,3 +1084,5 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
 // Trigger shared-price regression validation.
 
 // Re-run after wiring shared price helper into diagnostic VM.
+
+// Trigger exact target-price regression tests.
