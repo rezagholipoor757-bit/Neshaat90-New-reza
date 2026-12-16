@@ -713,15 +713,15 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  if(d.stats.candidates!==300||d.stats.reserve!==0)throw new Error('Restored #195 mode must use exactly 300 candidates with no reserve; got pool='+d.stats.candidates+', reserve='+d.stats.reserve);
  if(new Set(d.keys).size!==300)throw new Error('300-form batch contains duplicate forms');
  for(const sizes of d.sizes){const counts=[1,2,3].map(n=>sizes.filter(x=>x===n).length);if(counts[0]!==5||counts[1]!==7||counts[2]!==1)throw new Error('A 300-form batch entry changed the required 5-single/7-double/1-triple structure: '+counts.join('/'));}
- // Compare all search levels across three market-risk profiles and two seeds.
+ // Compare all search levels across three market-risk profiles, five seeds, and realistic 300-form batches.
  const riskProfileRuns={};
  for(const fixture of ['balanced','favorites','mixed-risk']){
   riskProfileRuns[fixture]={};
   for(const level of ['fast','precise','max']){
    const samples=[];
-   for(const seed of [198,299]){
-    const r=await randomDiagnosticSandbox.runRandomDiagnostic(seed,100,'coverage',level,fixture);
-    if(r.count!==100||new Set(r.keys).size!==100)throw new Error(fixture+'/'+level+' failed to return 100 unique forms');
+   for(const seed of [198,299,401,502,603]){
+    const r=await randomDiagnosticSandbox.runRandomDiagnostic(seed,300,'coverage',level,fixture);
+    if(r.count!==300||new Set(r.keys).size!==300)throw new Error(fixture+'/'+level+' failed to return 300 unique forms');
     samples.push({expectedCleanForms:r.metrics.expectedCleanForms,p10:r.metrics.p10CleanForms,median:r.metrics.medianCleanForms,p90:r.metrics.p90CleanForms,zeroCleanRate:r.metrics.zeroCleanScenarioRate,coverage:r.metrics.coverage,elapsedMs:r.stats.elapsedMs});
    }
    const avg=k=>samples.reduce((n,x)=>n+x[k],0)/samples.length;
@@ -749,7 +749,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random restored to #195 pool; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; candidate pool exactly 300.');
  console.log('POOL COMPARISON (same seed, synthetic 13-game fixture): 300 candidates => avg coverage '+metric(d.metrics.coverage)+', avg probability '+metric(d.metrics.probability)+'; 450 candidates => avg coverage '+metric(expanded.metrics.coverage)+', avg probability '+metric(expanded.metrics.probability)+'.');
- console.log('RISK-PROFILE EVALUATION (3 market profiles x 3 search levels x 2 seeds; 100 forms each; expected clean-form counts are simulation estimates): '+JSON.stringify(riskProfileRuns));
+ console.log('RISK-PROFILE EVALUATION (3 market profiles x 3 search levels x 5 seeds; 300 forms each; expected clean-form counts are simulation estimates): '+JSON.stringify(riskProfileRuns));
  console.log('OBJECTIVE COMPARISON (synthetic 13-game fixture, 200 forms each): '+JSON.stringify(objectiveRuns));
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
