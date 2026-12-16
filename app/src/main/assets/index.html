@@ -244,11 +244,11 @@ function updateRandomOpinionHelp(){
   if(desc)desc.textContent='در حالت فقط نظر شخصی، انتخاب‌های تو پایه و اجباری تمام فرم‌ها هستند. رندوم فقط برای ساخت تنوع، گزینه‌های دیگر را به همان انتخاب اضافه می‌کند؛ بنابراین انتخاب شخصی در هیچ‌یک از ۳۰۰ فرم حذف نمی‌شود.';
  }else if(mode==='program'){
   if(title)title.textContent='قانون ضریب پایین';
-  if(help)help.textContent='اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.';
+  if(help)help.textContent='اگر ضریب انتخاب اصلی برنامه (۱، X یا ۲) برابر ۱٫۵۰ یا کمتر باشد، همان گزینه در تمام فرم‌ها اجباری است؛ برنامه می‌تواند تیک‌های دیگری هم به آن اضافه کند.';
   if(desc)desc.textContent='نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و پایه گردش فرم‌هاست. گزینه‌های تکمیلی بر اساس احتمال و چرخش هوشمند اضافه می‌شوند.';
  }else{
   if(title)title.textContent='قانون حفظ انتخاب‌ها';
-  if(help)help.textContent='در حالت ترکیبی، هر گزینه انتخاب‌شده در نظر شخصی در تمام فرم‌ها حفظ می‌شود. همچنین اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.';
+  if(help)help.textContent='در حالت ترکیبی، انتخاب‌های شخصی حفظ می‌شوند. همچنین اگر ضریب انتخاب اصلی برنامه (۱، X یا ۲) برابر ۱٫۵۰ یا کمتر باشد، همان گزینه در تمام فرم‌ها اجباری است؛ تیک‌های دیگر می‌توانند اضافه شوند.';
   if(desc)desc.textContent='در حالت ترکیبی، انتخاب‌های شخصی در همه فرم‌ها اجباری‌اند و نظر برنامه نیز در وزن‌دهی و چرخش اثر دارد؛ گزینه‌های دیگر برای ساخت دوبل و تریپل اضافه می‌شوند.';
  }
 }
@@ -413,14 +413,26 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
    const equalFloor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,allowed.length))));
    for(const v of allowed)tierFloor[v]=equalFloor;
   }
-  const lowOdds={};
-  if(smartConfig?.mode==='program'){
-   const odds=market.odds||{};
-   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5){tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));lowOdds[v]=true;}}
+  const lowOdds={},odds=market.odds||{};
+  let mandatoryProgramPick='';
+  if(smartConfig?.mode==='program'||smartConfig?.mode==='combined'){
+   const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+   const threshold=Number(smartConfig?.threshold)||1.5;
+   const value=Number(odds[programPick]);
+   if(OUT.includes(programPick)&&allowed.includes(programPick)&&Number.isFinite(value)&&value>1&&value<=threshold){
+    mandatoryProgramPick=programPick;
+    tierFloor[programPick]=targetCount;
+   }
+   for(const v of allowed){
+    const low=Number(odds[v]);
+    if(Number.isFinite(low)&&low>1&&low<=threshold&&v!==mandatoryProgramPick){
+     tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));
+     lowOdds[v]=true;
+    }
+   }
   }
-  // گزینه ۱ با ضریب پایین اجباری است؛ سقف ۳۵٪ فقط برای سایر گزینه‌های کم‌ضریب باقی می‌ماند.
-  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).filter(v=>v!=='1').map(v=>[v,Math.ceil(targetCount*.35)]));
-  if(lowOdds['1'])tierFloor['1']=targetCount;
+  // انتخاب اصلی اجباری سقف گردش ندارد؛ سایر گزینه‌های کم‌ضریب حداکثر ۳۵٪ سهم می‌گیرند.
+  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).map(v=>[v,Math.ceil(targetCount*.35)]));
   state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
  }
  return state;
