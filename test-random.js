@@ -835,14 +835,14 @@ const modeGame={index:0,allowed:['1','X','2'],personalPicks:['X'],locked:false};
 const programRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'program'});
 const personalRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'personal'});
 const combinedRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'combined'});
-if(JSON.stringify(programRequired)!==JSON.stringify(['1']))throw new Error('Program-only mode must force its low-odds main pick into every form');
-if(JSON.stringify(personalRequired)!==JSON.stringify(['X']))throw new Error('Personal-only mode must preserve personal picks');
-if(JSON.stringify(combinedRequired)!==JSON.stringify(['1','X']))throw new Error('Combined mode must preserve personal picks and force the program main pick');
+if(JSON.stringify(programRequired)!==JSON.stringify(['1','X']))throw new Error('Program mode must preserve both program and personal picks in every form');
+if(JSON.stringify(personalRequired)!==JSON.stringify(['1','X']))throw new Error('Personal mode must preserve both program and personal picks in every form');
+if(JSON.stringify(combinedRequired)!==JSON.stringify(['1','X']))throw new Error('Combined mode must preserve both program and personal picks');
 for(const pick of ['1','X','2']){
  const odds={'1':4.2,X:4.2,'2':4.2};odds[pick]=1.45;
  modeSandbox.oddsData={0:{programPick:pick,odds,prob:{'1':60,X:25,'2':15}}};
  const required=modeSandbox.requiredPicksForRandom(modeGame,{mode:'program'});
- if(JSON.stringify(required)!==JSON.stringify([pick]))throw new Error('Low-odds program pick '+pick+' must be mandatory');
+ if(!required.includes(pick)||!required.includes('X'))throw new Error('Program pick '+pick+' and personal X must both be mandatory regardless of odds');
  const combined=modeSandbox.requiredPicksForRandom(modeGame,{mode:'combined'});
  if(!combined.includes(pick)||!combined.includes('X'))throw new Error('Combined mode must preserve personal X and mandatory program pick '+pick);
 }
@@ -858,19 +858,19 @@ vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
 if(quotaState[0].minimumCoverage!==0)throw new Error('Outcome-specific presence floors should replace the old equal 12% floor');
-if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==16||quotaState[0].minimumByOutcome['2']!==8)throw new Error('Low-odds main pick must have a 100% presence target while other outcomes retain ranked coverage floors');
+if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==8)throw new Error('Program and personal picks must have 100% presence targets while other outcomes retain ranked coverage floors');
 if(quotaState[0].maximumByOutcome['1']!==undefined||quotaState[0].maximumByOutcome.X!==undefined||quotaState[0].maximumByOutcome['2']!==undefined)throw new Error('Mandatory program pick must not receive a 35% cap');
 for(const pick of ['1','X','2']){
  const odds={'1':4.2,X:4.2,'2':4.2};odds[pick]=1.45;
  quotaSandbox.oddsData={0:{programPick:pick,odds,prob:{'1':60,X:25,'2':15}}};
- for(const mode of ['program','combined']){
+ for(const mode of ['program','personal','combined']){
   const state=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode,threshold:1.5});
-  if(state[0].minimumByOutcome[pick]!==200)throw new Error(mode+' rotation must set a 100% presence floor for program pick '+pick);
+  if(state[0].minimumByOutcome[pick]!==200||state[0].minimumByOutcome.X!==200)throw new Error(mode+' rotation must set 100% presence floors for program pick '+pick+' and personal X');
   if(state[0].maximumByOutcome[pick]!==undefined)throw new Error(mode+' rotation must not cap mandatory program pick '+pick);
  }
 }
 quotaSandbox.oddsData=modeSandbox.oddsData;
-console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
+console.log('PASS: all Random modes preserve program and personal picks in every form; 60/40 weighting applies only to added outcomes.');
 
 
 // سهمیه ضریب پایین در انتخاب واقعی گزینه‌ها، نه فقط مقدار تنظیمات
