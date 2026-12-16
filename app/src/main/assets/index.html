@@ -400,7 +400,7 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
    const equalFloor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,allowed.length))));
    for(const v of allowed)tierFloor[v]=equalFloor;
   }
-  const lowOdds={},odds=market.odds||{},required=requiredPicksForRandom(g,smartConfig);
+  const lowOdds={},odds=market.odds||{},programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'',required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
   // انتخاب برنامه و نظر شخصی هر دو در ۱۰۰٪ فرم‌ها اجباری‌اند؛ ضریب فقط گزینه‌های تکمیلی را وزن‌دهی می‌کند.
   required.forEach(v=>{tierFloor[v]=targetCount;});
   for(const v of allowed){
