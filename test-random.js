@@ -42,6 +42,12 @@ vm.runInContext(
   source.slice(priceUnitStart, priceUnitEnd) + '\nthis.priceUnit = priceUnit;',
   priceSandbox
 );
+// All supported legacy game counts must use the exact same shared price function in Random planning.
+for (const [gameCount, expectedUnit] of [[13,10],[14,5],[15,2],[17,1],[20,0.05]]) {
+  const gamesForCount=Array.from({length:gameCount},(_,index)=>({index,allowed:index===0?['1','X']:['1'],locked:false}));
+  const plansForCount=null;
+  if (priceSandbox.priceUnit(gameCount)!==expectedUnit) throw new Error('Shared price unit mismatch for '+gameCount+' games');
+}
 if (priceSandbox.priceUnit(13) !== 10) {
   throw new Error('13-game ticket price must be 10 toman');
 }
@@ -64,7 +70,7 @@ const sandbox = {};
 vm.createContext(sandbox);
 
 vm.runInContext(
-  source.slice(start, end) + '\nthis.randomPlans = randomPlans;',
+  source.slice(priceUnitStart, priceUnitEnd) + '\n' + source.slice(start, end) + '\nthis.randomPlans = randomPlans;',
   sandbox
 );
 
