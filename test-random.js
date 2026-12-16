@@ -677,6 +677,7 @@ const randomFnNames=[
  'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','generateBestRandom'
 ];
 const integrationSetup = [
+ "function priceUnit(gameCount){if(gameCount===13)return 10;if(gameCount===14)return 5;if(gameCount===15)return 2;if(gameCount===17)return 1;if(gameCount===20)return 0.05;return 1;}",
  "const OUT=['1','X','2'];",
  "let forms=[],oddsData={},activeObjective='coverage',activeLevel='fast';",
   "this.setDiagnosticOddsData=d=>{oddsData=d;};",
