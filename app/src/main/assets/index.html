@@ -540,7 +540,7 @@ function randomPlans(ag,min,max,smartConfig=null){
  };
  const gameCount=ag.length;
  // نرخ ۱۳ بازی باید با تابع priceUnit هماهنگ باشد؛ تست بازه ۲۰۰۰ تا ۶۰۰۰ نیز فعال است.
- const unit=gameCount===13?10:gameCount===14?5:gameCount===15?2:gameCount===17?1:gameCount===20?0.05:1;
+ const unit=priceUnit(gameCount);
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
  let states=[{doubles:0,triples:0,rawCost:1}];
  for(const g of free){
