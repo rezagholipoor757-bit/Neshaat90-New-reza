@@ -20,6 +20,7 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.concurrent.ExecutorService;
@@ -28,10 +29,34 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
 
     private WebView webView;
+    private static final int REQUEST_SAVE_JSON = 4201;
+    private String pendingSaveName;
+    private String pendingSaveContent;
     private final ExecutorService apiExecutor =
             Executors.newSingleThreadExecutor();
 
     public class AndroidBridge {
+
+        @JavascriptInterface
+        public void saveTextFile(String filename, String content) {
+            runOnUiThread(() -> {
+                try {
+                    pendingSaveName = (filename == null || filename.trim().isEmpty())
+                        ? "neshaat90-export.json" : filename.trim();
+                    pendingSaveContent = content == null ? "" : content;
+
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE, pendingSaveName);
+                    startActivityForResult(intent, REQUEST_SAVE_JSON);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this,
+                        "باز کردن محل ذخیره فایل ممکن نشد",
+                        Toast.LENGTH_LONG).show();
+                }
+            });
+        }
 
         @JavascriptInterface
         public void openSofaScore() {
@@ -273,6 +298,39 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQUEST_SAVE_JSON) return;
+
+        if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+            OutputStream output = null;
+            try {
+                Uri uri = data.getData();
+                output = getContentResolver().openOutputStream(uri);
+                if (output == null) throw new Exception("مسیر ذخیره فایل در دسترس نیست");
+                output.write((pendingSaveContent == null ? "" : pendingSaveContent)
+                    .getBytes("UTF-8"));
+                output.flush();
+                Toast.makeText(this, "فایل فرم‌ها با موفقیت ذخیره شد",
+                    Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "ذخیره فایل ناموفق بود: " +
+                    (e.getMessage() == null ? "خطای نامشخص" : e.getMessage()),
+                    Toast.LENGTH_LONG).show();
+            } finally {
+                if (output != null) {
+                    try { output.close(); } catch (Exception ignored) { }
+                }
+                pendingSaveName = null;
+                pendingSaveContent = null;
+            }
+        } else {
+            pendingSaveName = null;
+            pendingSaveContent = null;
+        }
     }
 
     @Override
