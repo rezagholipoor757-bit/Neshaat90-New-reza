@@ -724,7 +724,8 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  if(targetBatch.made.length!==30)throw new Error('Target-price mode should produce 30 unique forms when candidate supply allows; got '+targetBatch.made.length);
  if(new Set(targetBatch.made.map(f=>targetSandbox.diagnosticFormKey(f))).size!==targetBatch.made.length)throw new Error('Target-price mode produced duplicate forms');
  if(targetCosts.some(cost=>!requestedTargets.includes(cost)))throw new Error('Target-price mode substituted an unrequested price: '+targetCosts.join(','));
- console.log('PASS: end-to-end target-price mode returns 30 unique forms using requested prices only ('+[...new Set(targetCosts)].join(', ')+').');
+ if(new Set(targetCosts).size!==requestedTargets.length)throw new Error('Quality-weighted target-price mode failed to allocate forms to every buildable requested price: '+[...new Set(targetCosts)].join(','));
+ console.log('PASS: end-to-end target-price mode returns 30 unique forms across all buildable requested prices ('+[...new Set(targetCosts)].join(', ')+').');
  const objectiveRuns={};
  for(const objective of ['coverage','probability','balanced']){
   const r=await randomDiagnosticSandbox.runRandomDiagnostic(195,200,objective);
