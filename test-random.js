@@ -901,7 +901,18 @@ if (!html.includes('.form.generated-green{background:#e2f6e9!important')) throw 
 if (!html.includes('.form.evaluated-wrong{background:#fff0ee!important')) throw new Error('Forms with wrong registered results must turn red');
 if (!html.includes('function formHasWrongResult(f)')) throw new Error('Form-level correctness evaluation helper is missing');
 if (!html.includes('class="form form-ticket ${formCardClass(f)}"')) throw new Error('Rendered form cards must use the evaluated green/red status and compact mobile layout');
-if (!html.includes("function pickVisualClass(f,g,v){return ''; }" ) && !html.includes('function pickVisualClass(f,g,v){return \u0027\u0027;}')) throw new Error('Individual outcome buttons must not use separate outcome colors');
+if (!source.includes("function pickVisualClass(f,g,v){const result=actualResults[g.index]")) throw new Error('Individual outcome color evaluation helper is missing');
+const pickColorStart = source.indexOf('function pickVisualClass(f,g,v){');
+const pickColorEnd = source.indexOf('\nfunction renderForms()', pickColorStart);
+if (pickColorStart < 0 || pickColorEnd < 0) throw new Error('Individual outcome color helper boundaries are missing');
+const pickColorSandbox = { actualResults: {0:'1',1:'X'}, valid: value => ['1','X','2'].includes(value) };
+vm.createContext(pickColorSandbox);
+vm.runInContext(source.slice(pickColorStart,pickColorEnd)+';this.pickVisualClass=pickVisualClass;',pickColorSandbox);
+if (pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'1') !== 'correct' ||
+    pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'X') !== 'missed' ||
+    pickColorSandbox.pickVisualClass({picks:{1:['1']}},{index:1},'X') !== 'actual') {
+  throw new Error('Correct, missed, and actual unselected outcomes must have distinct visual classes');
+}
 
 
 // تضمین انتخاب‌های شخصی در تمام فرم‌های حالت «فقط نظر شخصی»؛ ضریب پایین یا بالا نباید آن‌ها را حذف کند.
