@@ -1269,7 +1269,7 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
   }
 
   const multiGames = Array.from({ length: 13 }, (_, index) => ({ index, locked: false }));
-  const counts = Array.from({ length: 13 }, (_, index) => index < 4 ? 24 : 23);
+  const counts = Array.from({ length: 13 }, (_, index) => index < 1 ? 24 : 23);
   const groupedMulti = [];
   for (let game = 0; game < 13; game++) {
     for (let n = 0; n < counts[game]; n++) {
