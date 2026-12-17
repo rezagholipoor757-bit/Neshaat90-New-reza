@@ -14,6 +14,7 @@ on:
       - 'test-random.js'
       - '.github/workflows/build-apk-v10_1.yml'
 
+# Regression gate: validate Random rotation and single-option double generation before release.
 permissions:
   contents: read
 
