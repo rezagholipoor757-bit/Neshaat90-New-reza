@@ -993,3 +993,29 @@ const randomGenerationStart=source.indexOf('async function generateRandom(){');
 const randomGenerationEnd=source.indexOf('\nfunction formKey(',randomGenerationStart);
 if(randomGenerationStart<0||randomGenerationEnd<0)throw new Error('Random generation function boundaries missing');
 if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCoverageRepair('))throw new Error('Main Random generation must not auto-run repair generation');
+
+
+// Market probabilities must drive supplemental Random weights, with all mandatory picks preserved.
+{
+ const start=source.indexOf('function requiredPicksForRandom(');
+ const end=source.indexOf('\nfunction rotationCountsForGame(',start);
+ if(start<0||end<0)throw new Error('Random weighting helpers not found');
+ const box={OUT:['1','X','2'],oddsData:{0:{prob:{'1':80,X:15,'2':5}}},forms:[],isGameVoided:()=>false};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+'\nthis.requiredPicksForRandom=requiredPicksForRandom;this.baseWeightsForGame=baseWeightsForGame;',box);
+ const g={index:0,allowed:['1','X','2'],personalPicks:['X']};
+ const weights=box.baseWeightsForGame(g,{'1':34,X:33,'2':33},{});
+ if(!(weights['1']>weights.X&&weights.X>weights['2'])||weights.X<=0)throw new Error('Market probability must drive supplemental Random weights while preserving personal picks');
+}
+
+// Rotation feedback must count every covered outcome in singles, doubles and triples.
+{
+ const start=source.indexOf('function rotationCountsForGame(');
+ const end=source.indexOf('\nfunction createRandomBatchRotation(',start);
+ if(start<0||end<0)throw new Error('Rotation helpers not found');
+ const box={OUT:['1','X','2'],forms:[{method:'Random',picks:{0:['1','X']}},{method:'Random',picks:{0:['1','2']}}],isGameVoided:()=>false};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+'\nthis.rotationCountsForGame=rotationCountsForGame;this.weightsForGame=weightsForGame;',box);
+ const counts=box.rotationCountsForGame(0);
+ if(counts.counts['1']!==2||counts.counts.X!==1||counts.counts['2']!==1)throw new Error('Rotation coverage must count all picks in multi-outcome forms');
+}
