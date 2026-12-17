@@ -418,10 +418,11 @@ function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null
   },0);
  };
  return [...pool].sort((a,b)=>{
+  const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
+  // عدالت ساختاری اولویت اصلی است؛ سهمیه مکمل فقط در تساوی تعداد دبل/تریپل تعیین‌کننده می‌شود.
+  if(ac!==bc)return ac-bc;
   const ad=supplementDeficit(a),bd=supplementDeficit(b);
   if(Math.abs(ad-bd)>1e-9)return bd-ad;
-  const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
-  if(ac!==bc)return ac-bc;
   const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
   return br-ar;
  }).slice(0,need);
