@@ -1170,3 +1170,35 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
   }
   console.log('PASS: program picks 1/X/2 and personal X are retained in every one of 300 forms for each program-pick case.');
 }
+
+
+// Regression: triple placement is distributed across the complete 300-form batch.
+{
+  const scheduleStart = source.indexOf('function randomTripleScheduledForRound(');
+  const scheduleEnd = source.indexOf('\nasync function generateBestRandom(', scheduleStart);
+  if (scheduleStart < 0 || scheduleEnd < 0) {
+    throw new Error('Random triple distribution scheduler is missing');
+  }
+  const scheduleSandbox = {};
+  vm.createContext(scheduleSandbox);
+  vm.runInContext(
+    source.slice(scheduleStart, scheduleEnd) +
+    '\nthis.randomTripleScheduledForRound = randomTripleScheduledForRound;',
+    scheduleSandbox
+  );
+  const triplePositions = [];
+  for (let round = 0; round < 300; round++) {
+    if (scheduleSandbox.randomTripleScheduledForRound(0.10, round)) {
+      triplePositions.push(round);
+    }
+  }
+  if (triplePositions.length !== 30) {
+    throw new Error('A 10% triple share must schedule exactly 30 of 300 forms');
+  }
+  for (let block = 0; block < 30; block++) {
+    if (triplePositions[block] !== block * 10 + 9) {
+      throw new Error('Triple positions must be evenly distributed, not grouped at the end');
+    }
+  }
+  console.log('PASS: 30 triple placements are evenly distributed across 300 forms.');
+}
