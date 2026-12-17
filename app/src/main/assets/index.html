@@ -343,10 +343,15 @@ function requiredPicksForRandom(g,smartConfig=null){
  return OUT.filter(v=>required.has(v));
 }
 function baseWeightsForGame(g,fallback,smartConfig=null){
- // ضرایب و احتمال‌های بازار فقط برای تحلیل و انتخاب نظر برنامه‌اند؛ وزن گردش همه نتایج مجاز برابر است.
- const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
- const weights={};
- for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;
+ // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
+ const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
+ const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
+ const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+ const probability=market.prob&&typeof market.prob==='object'?market.prob:null;
+ const weights={};let sum=0;
+ for(const v of OUT){const raw=allowed.includes(v)?Number(probability?.[v]??fallback?.[v]??0):0;weights[v]=Number.isFinite(raw)&&raw>0?raw:0;sum+=weights[v];}
+ if(sum<=0){for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;return weights;}
+ for(const v of OUT)weights[v]=weights[v]/sum*100;
  return weights;
 }
 function rotationCountsForGame(index){
@@ -365,15 +370,15 @@ function rotationPrimaryCountsForGame(index){
  return {counts,total};
 }
 function weightsForGame(g,fallback,batchState=null,smartConfig=null){
- const base=baseWeightsForGame(g,fallback,smartConfig),prior=rotationPrimaryCountsForGame(g.index),batch=batchState?.[g.index]||{counts:{'1':0,X:0,'2':0},total:0};
- const counts={};let total=prior.total+batch.total;
- for(const v of OUT)counts[v]=(prior.counts[v]||0)+(batch.counts?.[v]||0);
- if(!total){const first={};let sum=0;for(const v of OUT){first[v]=g.allowed.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
- const adjusted={};let sum=0;
+ const base=baseWeightsForGame(g,fallback,smartConfig),prior=rotationCountsForGame(g.index),batch=batchState?.[g.index]||{coverage:{'1':0,X:0,'2':0}};
+ const counts={};let total=0;
+ for(const v of OUT){counts[v]=(prior.counts[v]||0)+(batch.coverage?.[v]||0);total+=counts[v];}
+ if(!total){const first={};let sum=0;for(const v of OUT){first[v]=(g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v))?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
+ const adjusted={};let sum=0;const eligible=OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));
  for(const v of OUT){
-  if(!g.allowed.includes(v)){adjusted[v]=0;continue;}
+  if(!eligible.includes(v)){adjusted[v]=0;continue;}
   const expected=Math.max(1,base[v]),observed=counts[v]/total*100;
-  const ratio=Math.max(.55,Math.min(1.8,Math.sqrt(expected/Math.max(3,observed))));
+  const ratio=Math.max(.45,Math.min(2.2,Math.sqrt(expected/Math.max(3,observed))));
   adjusted[v]=expected*ratio;sum+=adjusted[v];
  }
  if(sum>0)for(const v of OUT)adjusted[v]=adjusted[v]/sum*100;
@@ -422,15 +427,13 @@ function balancedWeightedPick(pool,w,batchState,index){
  return weightedPick(usable,w);
 }
 function recordRandomBatchRotation(form,ag,state){
- const primary=form?._rotationPrimary||{};
  for(const g of ag){
   if(g.locked)continue;
   if(!state[g.index])state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},total:0,minimumCoverage:0};
-  const entry=state[g.index],v=primary[g.index],size=(form.picks?.[g.index]||[]).length;
+  const entry=state[g.index],size=(form.picks?.[g.index]||[]).length;
   if(!entry.sizeCounts)entry.sizeCounts={2:0,3:0};
   if(size===2||size===3)entry.sizeCounts[size]++;
-  if(OUT.includes(v)){entry.counts[v]++;entry.total++;}
-  for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick))entry.coverage[pick]++;
+  for(const pick of form.picks?.[g.index]||[])if(OUT.includes(pick)){entry.coverage[pick]++;entry.counts[pick]++;entry.total++;}
  }
  delete form._rotationPrimary;
 }
