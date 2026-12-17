@@ -1,5 +1,6 @@
 
 name: Neshaat90 v11.0 - Signed Release APK
+# Re-run full validation after the latest Random engine corrections.
 
 on:
   workflow_dispatch:
