@@ -1,4 +1,3 @@
-
 package ir.neshaat90.app;
 
 import android.app.Activity;
@@ -20,18 +19,55 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
+    private static final int REQUEST_SAVE_TEXT_FILE = 9107;
+
     private WebView webView;
+    private String pendingFileName;
+    private String pendingFileData;
+
     private final ExecutorService apiExecutor =
             Executors.newSingleThreadExecutor();
 
     public class AndroidBridge {
+
+        @JavascriptInterface
+        public void saveTextFile(String name, String data) {
+            final String safeName =
+                    (name == null || name.trim().isEmpty())
+                            ? "neshaat90-export.json"
+                            : name.trim().replaceAll("[\\\\/:*?\"<>|]", "_");
+            final String safeData = data == null ? "" : data;
+
+            runOnUiThread(() -> {
+                pendingFileName = safeName;
+                pendingFileData = safeData;
+
+                try {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/json");
+                    intent.putExtra(Intent.EXTRA_TITLE, pendingFileName);
+                    startActivityForResult(intent, REQUEST_SAVE_TEXT_FILE);
+                } catch (Exception e) {
+                    pendingFileName = null;
+                    pendingFileData = null;
+                    Toast.makeText(
+                            MainActivity.this,
+                            "باز کردن محل ذخیره فایل ممکن نشد.",
+                            Toast.LENGTH_LONG
+                    ).show();
+                }
+            });
+        }
 
         @JavascriptInterface
         public void openSofaScore() {
@@ -273,6 +309,59 @@ public class MainActivity extends Activity {
 
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data
+    ) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode != REQUEST_SAVE_TEXT_FILE) {
+            return;
+        }
+
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            pendingFileName = null;
+            pendingFileData = null;
+            Toast.makeText(
+                    this,
+                    "ذخیره فایل لغو شد.",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        Uri uri = data.getData();
+        String content = pendingFileData == null ? "" : pendingFileData;
+
+        try (OutputStream output = getContentResolver().openOutputStream(uri)) {
+            if (output == null) {
+                throw new Exception("مسیر ذخیره فایل در دسترس نیست.");
+            }
+
+            output.write(content.getBytes(StandardCharsets.UTF_8));
+            output.flush();
+
+            Toast.makeText(
+                    this,
+                    "فایل با موفقیت ذخیره شد.",
+                    Toast.LENGTH_LONG
+            ).show();
+
+        } catch (Exception e) {
+            Toast.makeText(
+                    this,
+                    "ذخیره فایل انجام نشد: " +
+                            (e.getMessage() == null ? "خطای نامشخص" : e.getMessage()),
+                    Toast.LENGTH_LONG
+            ).show();
+        } finally {
+            pendingFileName = null;
+            pendingFileData = null;
+        }
     }
 
     @Override
