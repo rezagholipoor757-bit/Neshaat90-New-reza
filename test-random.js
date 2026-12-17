@@ -692,7 +692,7 @@ const randomFnNames=[
  'rotationPrimaryCountsForGame','weightsForGame','weightedPick','balancedWeightedPick',
  'selectBalancedStructureGames','createRandomBatchRotation','recordRandomBatchRotation',
  'randomStructureBalanceScore','recordSelectedRotationCoverage','searchProfile',
- 'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','generateBestRandom'
+ 'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','randomTripleScheduledForRound','generateBestRandom'
 ];
 const integrationSetup = [
  "function priceUnit(gameCount){if(gameCount===13)return 10;if(gameCount===14)return 5;if(gameCount===15)return 2;if(gameCount===17)return 1;if(gameCount===20)return 0.05;return 1;}",
