@@ -596,6 +596,10 @@ async function simulateRandomScenarios(ag,w,n,smartConfig=null){const out=[];for
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(let s=0;s<scenarios.length;s++){const sc=scenarios[s];let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
 function searchProfile(level){return level==='fast'?{pool:300,scenarios:150,label:'سریع'}:level==='max'?{pool:900,scenarios:350,label:'حداکثری'}:{pool:500,scenarios:220,label:'دقیق'}}
 function updateSearchInfo(){const level=$('searchLevel')?.value||'precise',p=searchProfile(level),cores=Math.max(1,Number(navigator.hardwareConcurrency)||2),units=p.pool*p.scenarios* Math.max(13,active().length);const rate=cores>=8?180000:cores>=4?100000:50000;const seconds=Math.max(1,Math.ceil(units/rate));$('searchInfo').textContent=`سطح ${p.label}: حداکثر ${fa(p.pool)} نامزد و ${fa(p.scenarios)} سناریو؛ حدود ${fa(seconds)} تا ${fa(Math.ceil(seconds*1.8))} ثانیه تخمین اولیه روی این دستگاه. توان واقعی گوشی و تعداد مسابقات می‌تواند زمان را تغییر دهد. این اعداد سقف بررسی موتورند، نه تضمین بررسی همه حالت‌های ممکن.`}
+function randomTripleScheduledForRound(rate,round){
+ const r=Math.max(0,Math.min(1,Number(rate)||0));
+ return Math.floor((round+1)*r+1e-9)>Math.floor(round*r+1e-9);
+}
 async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,targetPriceMode?null:poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);if(!targetPriceMode)recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
@@ -634,6 +638,14 @@ for(let i=0;i<pool.length&&comparableExisting.length;i++){
  maxSimilarity[i]=maxSim;
 }
 const remainingPriceCounts=new Map();for(const candidate of pool){const cost=price(candidate);remainingPriceCounts.set(cost,(remainingPriceCounts.get(cost)||0)+1);}
+ // نرخ تریپل هر مسابقه از کل مخزن نامزدها محاسبه می‌شود تا جایگاه تریپل‌ها در کل خروجی پخش شود.
+ const tripleRates={};
+ for(const g of ag){
+  if(g.locked){tripleRates[g.index]=0;continue;}
+  let tripleCount=0;
+  for(const candidate of pool)if((candidate.picks?.[g.index]||[]).length===3)tripleCount++;
+  tripleRates[g.index]=pool.length?tripleCount/pool.length:0;
+ }
 for(let round=0;round<count;round++){
  if(hint)hint.textContent=`مرحله ۳ از ۳: انتخاب فرم‌های نهایی… ${fa(selected.length)} از ${fa(count)}`;
  await yieldToUI();
@@ -646,13 +658,22 @@ for(let round=0;round<count;round++){
   const priceBalance=priceShare===undefined?0:Math.max(-1,Math.min(1,priceShare*(round+1)-priceSeen));
   const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28+priceBalance*.10;
   const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);
+  // در هر دور، الگوی تریپل مطابق سهم واقعی مخزن زمان‌بندی می‌شود؛
+  // بنابراین مثلاً ۳۰ تریپل از ۳۰۰ فرم به ۳۰ فرم انتهایی منتقل نمی‌شوند.
+  let tripleScheduleScore=0;
+  for(const g of ag){
+   if(g.locked)continue;
+   const wantsTriple=randomTripleScheduledForRound(tripleRates[g.index],round);
+   const isTriple=(pool[i].picks?.[g.index]||[]).length===3;
+   tripleScheduleScore+=wantsTriple===isTriple?1:-1;
+  }
   let need=0,gain=0;
   for(const g of ag){
    if(g.locked)continue;const state=selectedRotation[g.index];if(!state)continue;
    const picked=pool[i].picks?.[g.index]||[];
    for(const v of OUT.filter(v=>g.allowed.includes(v)||state.minimumByOutcome?.[v])){const target=Math.max(state.minimumCoverage||0,state.minimumByOutcome?.[v]||0);if((state.coverage[v]||0)<target){need++;if(picked.includes(v))gain++;}}
   }
-  const score=(need&&gain?1000000+gain*1000:0)+structureScore*100000+baseScore;
+  const score=tripleScheduleScore*250000+(need&&gain?1000000+gain*1000:0)+structureScore*100000+baseScore;
   if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
