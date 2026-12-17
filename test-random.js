@@ -1151,7 +1151,7 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
       personalPicks:index===0?['X']:[]
     }));
     const required=mandatorySandbox.requiredPicksForRandom(games[0]);
-    const expected=programPick==='X'?['X']:['X',programPick];
+    const expected=['1','X','2'].filter(v=>v===programPick||v==='X');
     if(JSON.stringify(required)!==JSON.stringify(expected)){
       throw new Error('Required picks mismatch for program '+programPick+': '+JSON.stringify(required));
     }
