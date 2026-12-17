@@ -1061,3 +1061,19 @@ if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCove
  if(selected!=='2')throw new Error('An outcome below its required batch quota must be selected before a higher-weight outcome');
 }
 console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with zero global minimumCoverage.');
+
+
+// An explicitly saved program pick must take precedence over a freshly calculated recommendation.
+{
+ const start=source.indexOf('function smartBaseFor(');
+ const end=source.indexOf('\nfunction renderSmartGroups(',start);
+ if(start<0||end<0)throw new Error('smartBaseFor boundaries missing');
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'1'}},smartRecommendation:()=>({pick:'2'})};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.smartBaseFor=smartBaseFor;',box);
+ const picked=box.smartBaseFor({index:0,smartBase:''});
+ if(picked!=='1')throw new Error('Saved program pick must not be overwritten by calculated recommendation');
+ const personal=box.smartBaseFor({index:0,smartBase:'X'});
+ if(personal!=='X')throw new Error('Explicit game base must remain highest priority');
+}
+console.log('PASS: explicit saved program picks retain priority over recalculated recommendations.');
