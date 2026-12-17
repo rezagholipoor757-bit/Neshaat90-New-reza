@@ -97,3 +97,5 @@ jobs:
           name: Neshaat90-v11.0-Signed-Release
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
+
+# Trigger CI after adding the 300-form supplemental-outcome rotation regression.
