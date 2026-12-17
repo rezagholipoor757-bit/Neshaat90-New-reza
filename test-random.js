@@ -692,7 +692,7 @@ const randomFnNames=[
  'rotationPrimaryCountsForGame','weightsForGame','weightedPick','balancedWeightedPick',
  'selectBalancedStructureGames','createRandomBatchRotation','recordRandomBatchRotation',
  'randomStructureBalanceScore','recordSelectedRotationCoverage','searchProfile',
- 'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','randomTripleScheduledForRound','generateBestRandom'
+ 'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','randomTripleScheduledForRound','interleaveRandomTripleForms','generateBestRandom'
 ];
 const integrationSetup = [
  "function priceUnit(gameCount){if(gameCount===13)return 10;if(gameCount===14)return 5;if(gameCount===15)return 2;if(gameCount===17)return 1;if(gameCount===20)return 0.05;return 1;}",
@@ -1236,4 +1236,53 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
     throw new Error('Triple placements must remain balanced across all 13 matches: ' + counts.join(','));
   }
   console.log('PASS: triple schedule is staggered across matches and evenly distributed over 300 forms.');
+}
+
+
+// Regression: selected triple forms are interleaved through the full batch, not appended at the end.
+{
+  const scheduleStart = source.indexOf('function randomTripleScheduledForRound(');
+  const interleaveStart = source.indexOf('function interleaveRandomTripleForms(', scheduleStart);
+  const interleaveEnd = source.indexOf('\nasync function generateBestRandom(', interleaveStart);
+  if (scheduleStart < 0 || interleaveStart < 0 || interleaveEnd < 0) {
+    throw new Error('Random triple interleaving helper is missing');
+  }
+  const scheduleSandbox = {};
+  vm.createContext(scheduleSandbox);
+  vm.runInContext(
+    source.slice(scheduleStart, interleaveEnd) +
+    '\nthis.interleaveRandomTripleForms = interleaveRandomTripleForms;',
+    scheduleSandbox
+  );
+  const games = [{ index: 0, locked: false }];
+  const grouped = Array.from({ length: 300 }, (_, i) => ({
+    picks: { 0: i < 30 ? ['1','X','2'] : ['1','X'] },
+    rankScore: 300 - i
+  }));
+  const spread = scheduleSandbox.interleaveRandomTripleForms(grouped, games);
+  const positions = spread.map((form, i) => (form.picks[0].length === 3 ? i : -1)).filter(i => i >= 0);
+  if (positions.length !== 30) throw new Error('Interleaving must preserve all 30 selected triple forms');
+  for (let i = 0; i < 30; i++) {
+    if (positions[i] !== i * 10 + 9) {
+      throw new Error('The 30 triples must be spaced across all 300 forms, not grouped at the end');
+    }
+  }
+
+  const multiGames = Array.from({ length: 13 }, (_, index) => ({ index, locked: false }));
+  const counts = Array.from({ length: 13 }, (_, index) => index < 4 ? 24 : 23);
+  const groupedMulti = [];
+  for (let game = 0; game < 13; game++) {
+    for (let n = 0; n < counts[game]; n++) {
+      const picks = Object.fromEntries(multiGames.map(g => [g.index, g.index === game ? ['1','X','2'] : ['1','X']]));
+      groupedMulti.push({ picks, rankScore: groupedMulti.length });
+    }
+  }
+  const interleavedMulti = scheduleSandbox.interleaveRandomTripleForms(groupedMulti, multiGames);
+  for (let round = 0; round < interleavedMulti.length; round++) {
+    const tripleGames = multiGames.filter(g => (interleavedMulti[round].picks[g.index] || []).length === 3);
+    if (tripleGames.length !== 1) {
+      throw new Error('One-triple-per-form batch must be interleaved with exactly one triple in each form');
+    }
+  }
+  console.log('PASS: selected triples are interleaved across 300 forms while preserving all forms and match balance.');
 }
