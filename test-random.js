@@ -987,3 +987,9 @@ if (!html.includes('id="randomOpinionHelpTitle"') || !html.includes('function up
 if (!html.includes('هر گزینه‌ای که در «نظر شخصی» برای یک مسابقه تیک بزنی، باید در تمام فرم‌های تولیدشده حضور داشته باشد')) throw new Error('Personal mode explanation must state mandatory picks in every form');
 if (!html.includes('رندوم می‌تواند گزینه‌های دیگر را اضافه کند و آن مسابقه را دوبل یا تریپل بسازد')) throw new Error('Personal mode explanation must describe random double/triple expansion');
 if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new Error('Mode-specific explanation must initialize and refresh on mode change');
+
+// تولید ۳۰۰ فرم اصلی نباید به‌صورت خودکار موتور فرم ترمیمی را اجرا کند.
+const randomGenerationStart=source.indexOf('async function generateRandom(){');
+const randomGenerationEnd=source.indexOf('\nfunction formKey(',randomGenerationStart);
+if(randomGenerationStart<0||randomGenerationEnd<0)throw new Error('Random generation function boundaries missing');
+if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCoverageRepair('))throw new Error('Main Random generation must not auto-run repair generation');
