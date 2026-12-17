@@ -1046,3 +1046,18 @@ if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCove
  const made=box.makeRandomCandidate([g],[{doubles:1,triples:0,cost:2}],{'1':80,X:15,'2':5});
  if(!made||made.picks[0].length!==2||!made.picks[0].includes('1'))throw new Error('A single-option game must be expandable to a double when the selected price plan requires it, without losing its base pick');
 }
+
+
+// Regression: optional outcomes must honor the batch minimumByOutcome quota even when minimumCoverage is zero.
+{
+ const start=source.indexOf('function balancedWeightedPick(');
+ const end=source.indexOf('\nfunction recordRandomBatchRotation(',start);
+ if(start<0||end<0)throw new Error('Balanced weighted pick boundaries missing');
+ const box={weightedPick:(pool)=>pool[0]};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.balancedWeightedPick=balancedWeightedPick;',box);
+ const state={0:{minimumCoverage:0,minimumByOutcome:{X:2,'2':2},maximumByOutcome:{},coverage:{X:1,'2':0}}};
+ const selected=box.balancedWeightedPick(['X','2'],{X:99,'2':1},state,0);
+ if(selected!=='2')throw new Error('An outcome below its required batch quota must be selected before a higher-weight outcome');
+}
+console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with zero global minimumCoverage.');
