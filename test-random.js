@@ -348,8 +348,8 @@ if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
 }
 const repairBaseCost = repairSandbox.price(repairForms[0]);
-if (repairs.some(f => !Number.isFinite(repairSandbox.price(f)) || repairSandbox.price(f) > repairBaseCost * 4)) {
-  throw new Error('Every Random repair form must cost no more than 4x its source base form');
+if (repairs.some(f => !Number.isFinite(repairSandbox.price(f)) || repairSandbox.price(f) > repairBaseCost * 2)) {
+  throw new Error('Every Random repair form must cost no more than 2x its source base form');
 }
 if (repairs.some(f => f.price !== repairSandbox.price(f))) {
   throw new Error('Random repair form price field must match the product of its own picks');
