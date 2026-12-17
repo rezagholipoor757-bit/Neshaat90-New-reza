@@ -301,7 +301,7 @@ const repairForms = Array.from({ length: 200 }, (_, n) => {
   const picks = { 0: ['1'], 14: ['1'] };
   for (let j = 1; j <= 9; j++) picks[j] = ((n >> (j - 1)) & 1) ? ['X'] : ['1'];
   for (let j = 10; j < 14; j++) picks[j] = ['1'];
-  return { method: 'Random', picks, activeIndices: repairGames.map(g => g.index) };
+  return { id: 'repair-base-' + n, method: 'Random', picks, activeIndices: repairGames.map(g => g.index) };
 });
 const repairSandbox = {
   forms: repairForms,
@@ -347,9 +347,17 @@ if (repairs.length < 1 || repairs.length > 30 || repairSandbox.forms.length !== 
 if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
 }
-const repairBaseCost = repairSandbox.price(repairForms[0]);
-if (repairs.some(f => !Number.isFinite(repairSandbox.price(f)) || repairSandbox.price(f) > repairBaseCost * 2)) {
-  throw new Error('Every Random repair form must cost no more than 2x its source base form');
+const repairSources = new Map(repairForms.map(f => [f.id, f]));
+if (repairs.some(f => {
+  const source = repairSources.get(f.repairSourceFormId);
+  const sourceCost = source ? repairSandbox.price(source) : NaN;
+  const repairCost = repairSandbox.price(f);
+  return !source || !Number.isFinite(sourceCost) || !Number.isFinite(repairCost) ||
+    f.repairSourcePrice !== sourceCost ||
+    f.repairPriceLimit !== sourceCost * 2 ||
+    repairCost > sourceCost * 2;
+})) {
+  throw new Error('Every Random repair form must record its exact source form and stay at or below 2x that source form price');
 }
 if (repairs.some(f => f.price !== repairSandbox.price(f))) {
   throw new Error('Random repair form price field must match the product of its own picks');
