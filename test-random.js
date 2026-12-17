@@ -1202,3 +1202,38 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
   }
   console.log('PASS: 30 triple placements are evenly distributed across 300 forms.');
 }
+
+
+// Regression: triple scheduling is staggered between matches, not synchronized.
+{
+  const scheduleStart = source.indexOf('function randomTripleScheduledForRound(');
+  const scheduleEnd = source.indexOf('\nasync function generateBestRandom(', scheduleStart);
+  const scheduleSandbox = {};
+  vm.createContext(scheduleSandbox);
+  vm.runInContext(
+    source.slice(scheduleStart, scheduleEnd) +
+    '\nthis.randomTripleScheduledForRound = randomTripleScheduledForRound;',
+    scheduleSandbox
+  );
+  const gameCount = 13, rounds = 300;
+  const counts = Array(gameCount).fill(0);
+  for (let round = 0; round < rounds; round++) {
+    let scheduledThisRound = 0, phase = 0;
+    for (let game = 0; game < gameCount; game++) {
+      const rate = 1 / gameCount;
+      const isScheduled = scheduleSandbox.randomTripleScheduledForRound(rate, round, phase);
+      if (isScheduled) {
+        counts[game]++;
+        scheduledThisRound++;
+      }
+      phase += rate;
+    }
+    if (scheduledThisRound !== 1) {
+      throw new Error('With one triple per form, exactly one match must be scheduled for a triple in each round');
+    }
+  }
+  if (Math.max(...counts) - Math.min(...counts) > 1) {
+    throw new Error('Triple placements must remain balanced across all 13 matches: ' + counts.join(','));
+  }
+  console.log('PASS: triple schedule is staggered across matches and evenly distributed over 300 forms.');
+}
