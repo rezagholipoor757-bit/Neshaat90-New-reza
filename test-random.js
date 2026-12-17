@@ -1000,7 +1000,7 @@ if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCove
  const start=source.indexOf('function requiredPicksForRandom(');
  const end=source.indexOf('\nfunction rotationCountsForGame(',start);
  if(start<0||end<0)throw new Error('Random weighting helpers not found');
- const box={OUT:['1','X','2'],oddsData:{0:{prob:{'1':80,X:15,'2':5}}},forms:[],isGameVoided:()=>false};
+ const box={OUT:['1','X','2'],oddsData:{0:{prob:{'1':80,X:15,'2':5}}},forms:[],isGameVoided:()=>false,personalPicksForGame:g=>Array.isArray(g.personalPicks)?g.personalPicks:[],smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+'\nthis.requiredPicksForRandom=requiredPicksForRandom;this.baseWeightsForGame=baseWeightsForGame;',box);
  const g={index:0,allowed:['1','X','2'],personalPicks:['X']};
