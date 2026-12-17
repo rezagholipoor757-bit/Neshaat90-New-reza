@@ -1081,7 +1081,7 @@ function proposeCoverageRepair(options={}){
     if(chosen.length>=1)break;
    }
    if(!chosen.length)continue;
-   const form=makeForm('Random ترمیم',picks,ag,{repair:true,repairReason:'تقویت ترکیبی مسابقات پرریسک: '+chosen.map(x=>`${x.index+1}=${x.value}`).join('، ')});
+   const form=makeForm('Random ترمیم',picks,ag,{repair:true,repairSourceFormId:source.id||null,repairSourcePrice:sourceCost,repairPriceLimit:sourceCost*2,repairReason:'تقویت ترکیبی مسابقات پرریسک: '+chosen.map(x=>`${x.index+1}=${x.value}`).join('، ')});
    // سقف واقعی قیمت: هر فرم پشتیبان حداکثر دو برابر فرم پایه‌ای باشد که از آن ساخته شده است؛ قیمت دقیقاً دو برابر مجاز است.
    const repairCost=price(form);
    if(!Number.isFinite(repairCost)||repairCost>sourceCost*2)continue;
