@@ -811,10 +811,14 @@ for(const mode of ['program','personal','combined']){
 }
 const weights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
 if(Math.abs(weights['1']-60)>0.001||Math.abs(weights.X-25)>0.001||Math.abs(weights['2']-15)>0.001)throw new Error('Base weights must follow normalized market probabilities while preserving mandatory picks');
-const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
+const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData,smartBaseFor:()=>''};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'combined'});
+const outsideAllowedGame={index:1,allowed:['2'],personalPicks:['X'],locked:false};
+quotaSandbox.oddsData[1]={programPick:'1',prob:{'1':70,X:20,'2':10}};
+const outsideQuota=quotaSandbox.createRandomBatchRotation([outsideAllowedGame],200,{mode:'combined'})[1];
+if(!outsideQuota||outsideQuota.minimumByOutcome.X!==200||outsideQuota.minimumByOutcome['1']!==200||outsideQuota.minimumByOutcome['2']!==24)throw new Error('Mandatory program/personal outcomes outside base allowed list must receive full-batch coverage quotas');
 if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==24)throw new Error('Both mandatory picks must be present in every form; optional outcome receives balanced coverage floor');
 console.log('PASS: program and personal selections are mandatory in all modes; base weights follow market probabilities.');
 
