@@ -405,9 +405,21 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
 // ساختار دابل/تریپل در کل بچ با کمترین سهم فعلی توزیع می‌شود؛ تساوی‌ها تصادفی می‌شکنند.
 function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null){
  if(need<=0)return [];
- // ابتدا سهم کمترِ قبلی برای چرخش عادلانه ملاک است؛ در تعداد برابر،
- // مسابقه پرریسک‌تر انتخاب می‌شود. بنابراین ریسک اولویت می‌دهد اما انحصار نمی‌سازد.
+ // اگر یک مسابقه انتخاب برنامه‌ای دارد، پیش از هر چیز باید فرصت دبل/تریپل شدن برای گردش گزینه‌های مکمل پیدا کند.
+ // این اولویت فقط تا تکمیل سهمیه گزینه‌های اختیاری فعال است؛ سپس چرخش متوازن قبلی و ریسک تعیین‌کننده‌اند.
+ const supplementDeficit=g=>{
+  const state=batchState?.[g.index];if(!state)return 0;
+  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g):[];
+  return OUT.reduce((sum,v)=>{
+   if(required.includes(v))return sum;
+   const target=Number(state.minimumByOutcome?.[v])||0;
+   const current=Number(state.coverage?.[v])||0;
+   return target>current?sum+(target-current)/Math.max(1,target):sum;
+  },0);
+ };
  return [...pool].sort((a,b)=>{
+  const ad=supplementDeficit(a),bd=supplementDeficit(b);
+  if(Math.abs(ad-bd)>1e-9)return bd-ad;
   const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
   if(ac!==bc)return ac-bc;
   const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
