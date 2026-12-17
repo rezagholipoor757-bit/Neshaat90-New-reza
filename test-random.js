@@ -1113,3 +1113,60 @@ if(exportedFirst.matchDetails[2].isVoided!==true||exportedFirst.matchDetails[0].
 // Re-run after wiring shared price helper into diagnostic VM.
 
 // Trigger exact target-price regression tests.
+
+
+// Regression: every program pick and personal pick must survive all 300 generated forms.
+{
+  const requiredStart=source.indexOf('function personalPicksForGame(');
+  const requiredEnd=source.indexOf('\nfunction baseWeightsForGame(',requiredStart);
+  const baseStart=requiredEnd;
+  const baseEnd=source.indexOf('\nfunction rotationCountsForGame(',baseStart);
+  const candidateStart=source.indexOf('function makeRandomCandidate(');
+  const candidateEnd=source.indexOf('\nfunction randomMaxPrice(',candidateStart);
+  if(requiredStart<0||requiredEnd<0||baseStart<0||baseEnd<0||candidateStart<0||candidateEnd<0){
+    throw new Error('Mandatory program/personal pick regression helpers are missing');
+  }
+  const mandatorySandbox={
+    OUT:['1','X','2'],
+    oddsData:{},
+    personalPicksForGame:null,
+    selectBalancedStructureGames:()=>[],
+    weightsForGame:g=>({'1':1,X:1,'2':1}),
+    balancedWeightedPick:pool=>pool[0],
+    makeForm:(method,picks)=>({method,picks}),
+    price:form=>Object.values(form.picks).reduce((total,picks)=>total*picks.length,2)
+  };
+  vm.createContext(mandatorySandbox);
+  vm.runInContext(
+    source.slice(requiredStart,requiredEnd)+'\n'+
+    source.slice(baseStart,baseEnd)+'\n'+
+    source.slice(candidateStart,candidateEnd)+
+    '\nthis.makeRandomCandidate=makeRandomCandidate;',
+    mandatorySandbox
+  );
+  for(const programPick of ['1','X','2']){
+    mandatorySandbox.oddsData={0:{programPick}};
+    const games=Array.from({length:15},(_,index)=>({
+      index,allowed:['1','X','2'],locked:false,
+      personalPicks:index===0?['X']:[]
+    }));
+    const required=mandatorySandbox.requiredPicksForRandom(games[0]);
+    const expected=programPick==='X'?['X']:['X',programPick];
+    if(JSON.stringify(required)!==JSON.stringify(expected)){
+      throw new Error('Required picks mismatch for program '+programPick+': '+JSON.stringify(required));
+    }
+    const plan=programPick==='X'
+      ?{doubles:0,triples:0,cost:2}
+      :{doubles:1,triples:0,cost:4};
+    for(let n=0;n<300;n++){
+      const form=mandatorySandbox.makeRandomCandidate(
+        games,[plan],{'1':33.33,X:33.34,'2':33.33},n
+      );
+      const picks=form?.picks?.[0]||[];
+      if(!form||!picks.includes(programPick)||!picks.includes('X')){
+        throw new Error('Program pick '+programPick+' or personal X was lost in form '+(n+1));
+      }
+    }
+  }
+  console.log('PASS: program picks 1/X/2 and personal X are retained in every one of 300 forms for each program-pick case.');
+}
