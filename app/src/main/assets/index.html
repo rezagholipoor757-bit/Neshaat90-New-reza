@@ -1082,6 +1082,7 @@ function proposeCoverageRepair(options={}){
    }
    if(!chosen.length)continue;
    const form=makeForm('Random ترمیم',picks,ag,{repair:true,repairSourceFormId:source.id||null,repairSourcePrice:sourceCost,repairPriceLimit:sourceCost*2,repairReason:'تقویت ترکیبی مسابقات پرریسک: '+chosen.map(x=>`${x.index+1}=${x.value}`).join('، ')});
+   // سقف قیمت با شناسه و قیمت همان فرم مبدأ ثبت می‌شود تا در گزارش و آزمون، با ارزان‌ترین فرم مجموعه اشتباه نشود.
    // سقف واقعی قیمت: هر فرم پشتیبان حداکثر دو برابر فرم پایه‌ای باشد که از آن ساخته شده است؛ قیمت دقیقاً دو برابر مجاز است.
    const repairCost=price(form);
    if(!Number.isFinite(repairCost)||repairCost>sourceCost*2)continue;
