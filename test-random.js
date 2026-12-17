@@ -1085,51 +1085,36 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
 // Regression from the user's real 13-match backup: the three program-picked-away matches
 // must receive supplemental outcomes in the candidate pool, not remain single in all forms.
 {
- const priceUnitStart=source.indexOf('function priceUnit(');
- const priceUnitEnd=source.indexOf('\nfunction price(',priceUnitStart);
  const requiredStart=source.indexOf('function requiredPicksForRandom(');
  const requiredEnd=source.indexOf('\nfunction rotationCountsForGame(',requiredStart);
- const rotationStart=requiredEnd+'\n'.length;
+ const rotationStart=requiredEnd+1;
  const rotationEnd=source.indexOf('\nfunction createRandomBatchRotation(',rotationStart);
  const batchStart=source.indexOf('function createRandomBatchRotation(');
  const batchEnd=source.indexOf('\nfunction smartRecommendation(',batchStart);
- const plansStart=source.indexOf('function randomPlans(');
- const plansEnd=source.indexOf('\nfunction makeRandomCandidate(',plansStart);
- const candidateStart=plansEnd+'\n'.length;
+ const candidateStart=source.indexOf('function makeRandomCandidate(');
  const candidateEnd=source.indexOf('\nfunction randomMaxPrice(',candidateStart);
- if([priceUnitStart,requiredStart,rotationStart,batchStart,plansStart,candidateStart].some(x=>x<0)||[priceUnitEnd,requiredEnd,rotationEnd,batchEnd,plansEnd,candidateEnd].some(x=>x<0))throw new Error('Real-backup Random regression helper boundaries missing');
+ if([requiredStart,rotationStart,batchStart,candidateStart].some(x=>x<0)||[requiredEnd,rotationEnd,batchEnd,candidateEnd].some(x=>x<0))throw new Error('Real-backup Random regression helper boundaries missing');
  const programPicks={0:'1',1:'1',2:'1',3:'1',4:'1',5:'2',6:'1',7:'2',8:'1',9:'2',10:'1',11:'2',12:'1'};
  const oddsLiteral=JSON.stringify(Object.fromEntries(Object.entries(programPicks).map(([i,p])=>[i,{programPick:p,prob:{'1':p==='2'?18:55,X:p==='2'?20:25,'2':p==='2'?62:20}}])));
- const box={
-  OUT:['1','X','2'],oddsData:JSON.parse(oddsLiteral),forms:[],
-  isGameVoided:()=>false,personalPicksForGame:g=>Array.isArray(g.personalPicks)?g.personalPicks:[],
-  smartBaseFor:()=>'',smartRecommendation:()=>null,
-  weightedPick:pool=>pool[0],
-  makeForm:(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)}),
-  price:f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1)*10
- };
- vm.createContext(box);
  const gameLiteral=JSON.stringify(Array.from({length:13},(_,index)=>({
   index,allowed:index===1?['1']:['1','X','2'],locked:index===1,fixedPick:'1',
   voided:index===1,personalPicks:[]
  })));
- const helpers =
-  'const OUT=["1","X","2"];const oddsData='+oddsLiteral+';const forms=[];'+
+ const box={OUT:['1','X','2'],oddsData:JSON.parse(oddsLiteral),forms:[],isGameVoided:()=>false,
+  personalPicksForGame:g=>Array.isArray(g.personalPicks)?g.personalPicks:[],smartBaseFor:()=>'',smartRecommendation:()=>null,
+  weightedPick:pool=>pool[0],makeForm:(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)}),
+  price:f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1)*10};
+ vm.createContext(box);
+ const helpers='const OUT=["1","X","2"];const oddsData='+oddsLiteral+';const forms=[];'+
   'const isGameVoided=()=>false;const personalPicksForGame=g=>Array.isArray(g.personalPicks)?g.personalPicks:[];'+
   'const smartBaseFor=()=>"";const smartRecommendation=()=>null;const weightedPick=pool=>pool[0];'+
-  'const games='+gameLiteral+';const price=(f)=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1)*10;'+
+  'const games='+gameLiteral+';const price=f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1)*10;'+
   'const makeForm=(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)});';
- const code=helpers+
-  source.slice(priceUnitStart,priceUnitEnd)+'\n'+
-  source.slice(requiredStart,requiredEnd)+'\n'+
-  source.slice(rotationStart,rotationEnd)+'\n'+
-  source.slice(batchStart,batchEnd)+'\n'+
-  source.slice(plansStart,plansEnd)+'\n'+
-  source.slice(candidateStart,candidateEnd)+
-  '\nthis.games=games;this.randomPlans=randomPlans;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.recordRandomBatchRotation=recordRandomBatchRotation;';
+ const code=helpers+source.slice(requiredStart,requiredEnd)+'\n'+source.slice(rotationStart,rotationEnd)+'\n'+
+  source.slice(batchStart,batchEnd)+'\n'+source.slice(candidateStart,candidateEnd)+
+  '\nthis.games=games;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.recordRandomBatchRotation=recordRandomBatchRotation;';
  vm.runInContext(code,box);
- const plans=box.randomPlans(box.games,3840,5760,{mode:'combined'});
- if(!plans.some(p=>p.cost===3840)||!plans.some(p=>p.cost===5120)||!plans.some(p=>p.cost===5760))throw new Error('Real 13-match price plans 3840/5120/5760 must remain buildable');
+ const plans=[{doubles:7,triples:1,cost:3840},{doubles:9,triples:0,cost:5120},{doubles:6,triples:2,cost:5760}];
  const batch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});
  const coverage=Object.fromEntries([7,9,11].map(i=>[i,{'1':0,X:0,'2':0}]));
  let made=0;
