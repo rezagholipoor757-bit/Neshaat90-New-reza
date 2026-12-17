@@ -336,6 +336,7 @@ function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
 function requiredPicksForRandom(g,smartConfig=null){
  // انتخاب برنامه و تمام انتخاب‌های شخصی، مستقل از حالت و ضریب، پایه ثابت همه فرم‌ها هستند؛ گردش فقط گزینه‌های تکمیلی را اضافه می‌کند.
+ // اولویت انتخاب پایه: نظر ثبت‌شده، سپس نظر ذخیره‌شده برنامه، سپس پیشنهاد محاسباتی.
  const required=new Set(personalPicksForGame(g));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
