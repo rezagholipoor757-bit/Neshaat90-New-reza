@@ -793,7 +793,7 @@ console.log(
 // Trigger CI for the latest Random repair cost and diversification assertions.
 
 
-// قانون نهایی: نظر برنامه و تمام انتخاب‌های شخصی در همه حالت‌ها اجباری‌اند؛ ضرایب سهمیه گردش تعیین نمی‌کنند.
+// قانون نهایی: نظر برنامه و تمام انتخاب‌های شخصی در همه حالت‌ها اجباری‌اند؛ احتمال بازار وزن گزینه‌های تکمیلی را تعیین می‌کند.
 const modeSandbox = {
   OUT: ['1','X','2'],
   oddsData: {0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4,X:3.2,'2':5.1}}},
@@ -810,13 +810,13 @@ for(const mode of ['program','personal','combined']){
  if(JSON.stringify(required)!==JSON.stringify(['1','X']))throw new Error('Program and personal picks must both remain mandatory in '+mode+' mode');
 }
 const weights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
-if(weights['1']!==100/3||weights.X!==100/3||weights['2']!==100/3)throw new Error('Odds must not create preferred rotation quotas; allowed outcomes rotate evenly');
+if(Math.abs(weights['1']-60)>0.001||Math.abs(weights.X-25)>0.001||Math.abs(weights['2']-15)>0.001)throw new Error('Base weights must follow normalized market probabilities while preserving mandatory picks');
 const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'combined'});
 if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==24)throw new Error('Both mandatory picks must be present in every form; optional outcome receives balanced coverage floor');
-console.log('PASS: program and personal selections are mandatory in all modes; odds do not dictate rotation quotas.');
+console.log('PASS: program and personal selections are mandatory in all modes; base weights follow market probabilities.');
 
 // گزارش ساختار باید پوشش واقعی ۱/X/۲ و درصد تک/دابل/تریپل را از خود فرم‌ها بخواند.
 const reportGame={index:0,home:'Home',away:'Away',allowed:['1','X','2'],locked:false};
