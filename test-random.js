@@ -391,6 +391,14 @@ if(generationGames.length!==13 || !generationGames[12].locked || generationGames
 if(generationGames.filter(g=>!g.voided).length!==12) {
  throw new Error('Voided match must remain excluded from the 12-match rotation');
 }
+const voidErrorGame={index:0,enabled:true,voided:true,allowed:[],fixedPick:'1',personalPicks:['2'],locked:false};
+const voidErrorSandbox={games:[voidErrorGame],OUT:['1','X','2'],normalizeGame:(g,index)=>({...g,index})};
+vm.createContext(voidErrorSandbox);
+vm.runInContext(voidGenerationSource+';this.randomGenerationGames=randomGenerationGames;',voidErrorSandbox);
+const safeVoided=voidErrorSandbox.randomGenerationGames()[0];
+if(!safeVoided.locked||safeVoided.fixedPick!=='1'||safeVoided.allowed.join(',')!=='1'||safeVoided.personalPicks.length!==0){
+ throw new Error('Voided match with empty allowed picks or conflicting personal pick must become one fixed neutral selection, not a Random validation error');
+}
 
 // مسابقه لغوشده باید در همه فرم‌های قبلی خنثی باشد و از تولید/چرخش بعدی خارج شود.
 const voidCoreStart = source.indexOf('function defGame(){');
