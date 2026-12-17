@@ -104,6 +104,22 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  .form-ticket button{padding:3px 6px!important;margin:0 1px!important;font-size:8px!important;line-height:1.2!important;min-height:0!important}
  .form-ticket .tag{padding:1px 4px!important;font-size:8px!important}
 }
+
+ /* خواناتر شدن کارت‌های دقیقاً ۱۳ مسابقه‌ای؛ فرم‌های دیگر بدون تغییر می‌مانند */
+ .form.generated-green{background:#f3fbf6!important}
+ @media(max-width:520px){
+  .form-ticket.ticket-13{padding:10px!important;margin:8px 0!important;border-radius:12px!important}
+  .form-ticket.ticket-13>.row{gap:6px!important;margin:4px 0!important}
+  .form-ticket.ticket-13>.row:first-child{font-size:13px!important;line-height:1.45!important}
+  .form-ticket.ticket-13>.row:first-child .tag{font-size:10px!important;padding:2px 6px!important}
+  .form-ticket.ticket-13 .form-result{margin:4px 0!important;padding:4px 7px!important;font-size:10px!important;line-height:1.4!important}
+  .form-ticket.ticket-13 .form-match-row{min-height:36px!important;height:36px!important;padding:3px 0!important;column-gap:5px!important}
+  .form-ticket.ticket-13 .form-match-name{font-size:10px!important;line-height:1.25!important}
+  .form-ticket.ticket-13 .form-match-picks{gap:2px!important}
+  .form-ticket.ticket-13 .form-match-picks .pick{width:29px!important;min-width:29px!important;height:29px!important;min-height:29px!important;font-size:11px!important;border-radius:7px!important}
+  .form-ticket.ticket-13 button{padding:5px 8px!important;margin:1px!important;font-size:10px!important;line-height:1.3!important;min-height:0!important}
+ }
+
 </style></head>
 <body>
 <header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۰ | ترمیم هوشمند پوشش گزینه‌ها</p></header>
@@ -119,15 +135,17 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 <div class="notice">تعداد فرم و بازه قیمت را مشخص کن؛ برای شروع لازم نیست تنظیمات پیشرفته را تغییر بدهی.</div>
 <h3>رندوم</h3>
 <div class="grid2">
- <div><label>تعداد فرم (حداکثر ۳۰۰)</label><input id="formCount" type="text" inputmode="numeric" min="1" max="300" value="30"></div>
- <div><label>حداقل مبلغ</label><input id="minForm" type="text" inputmode="numeric" value="2000"></div>
- <div><label>حداکثر مبلغ</label><input id="maxForm" type="text" inputmode="numeric" value="14000"></div>
+ <div><label>تعداد فرم (حداکثر ۳۰۰)</label><input id="formCount" type="text" inputmode="numeric" min="1" max="300" value="150"></div>
+ <div id="priceRangeMinWrap"><label>حداقل مبلغ</label><input id="minForm" type="text" inputmode="numeric" value="2000"></div>
+ <div id="priceRangeMaxWrap"><label>حداکثر مبلغ</label><input id="maxForm" type="text" inputmode="numeric" value="14000"></div>
+ <div><label for="priceMode">روش تعیین قیمت</label><select id="priceMode" onchange="togglePriceMode()"><option value="range">بازه حداقل و حداکثر</option><option value="targets">قیمت‌های دلخواه</option></select></div>
+ <div id="targetPriceWrap" style="display:none"><label for="targetPrices">قیمت‌های دلخواه (تومان، جداشده با ویرگول)</label><input id="targetPrices" type="text" inputmode="numeric" placeholder="مثلاً 5120، 5760، 7680"></div>
  <div><label>روش چرخش انتخاب‌ها</label><input id="smartPatternMode" type="hidden" value="weighted"><div class="notice">چرخش هوشمند بر اساس احتمال ضرایب فعال است.</div></div>
 </div>
 <div class="condition" id="smartRandomPanel">
- <div class="grid2"><div><label for="randomOpinionMode">مبنای تولید فرم‌ها</label><select id="randomOpinionMode"><option value="program">فقط نظر برنامه و ضرایب</option><option value="personal">فقط نظر شخصی</option><option value="combined" selected>ترکیبی: ۶۰٪ برنامه + ۴۰٪ شخصی</option></select></div><div><label id="randomOpinionHelpTitle">قانون ضریب پایین</label><div class="notice" id="randomOpinionHelp">در حالت «نظر برنامه» و «ترکیبی»: اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.</div></div></div>
- <label><input id="smartRandomEnabled" type="checkbox" checked> فعال بودن وزن‌دهی هوشمند ضرایب</label>
- <p class="muted" id="randomOpinionModeDescription">در هر مسابقه، نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و به‌عنوان پایه گردش فرم‌ها به کار می‌رود. اگر نظر برنامه X باشد، فرم‌ها به شکل X، X1، X2 و 1X2 ساخته می‌شوند؛ اگر نظر ۱ یا ۲ باشد نیز همان نتیجه در همه حالت‌های تک، دو و سه‌تیکی حفظ می‌شود. نظر شخصی شما جداگانه در وزن‌ها اثر دارد.</p>
+ <div class="grid2"><div><label for="randomOpinionMode">مبنای تولید فرم‌ها</label><select id="randomOpinionMode"><option value="program">فقط نظر برنامه</option><option value="personal">فقط نظر شخصی</option><option value="combined" selected>ترکیبی: ۶۰٪ برنامه + ۴۰٪ شخصی</option></select></div><div><label id="randomOpinionHelpTitle">حفظ انتخاب‌ها</label><div class="notice" id="randomOpinionHelp">انتخاب برنامه و نظر شخصی در تمام فرم‌ها حفظ می‌شوند؛ ضریب فقط برای تحلیل و انتخاب نظر برنامه است و سهم گردش را تعیین نمی‌کند.</div></div></div>
+ <label><input id="smartRandomEnabled" type="checkbox" checked> فعال بودن گردش هوشمند گزینه‌های تکمیلی</label>
+ <p class="muted" id="randomOpinionModeDescription">در هر مسابقه، نظر نشاط ۹۰ با تحلیل ضرایب و آمار انتخاب می‌شود؛ اما ضریب سهم گردش فرم‌ها را تعیین نمی‌کند. انتخاب برنامه و نظر شخصی در همه فرم‌ها ثابت می‌مانند و گزینه‌های دیگر فقط به آن‌ها اضافه می‌شوند.</p>
  <div id="smartRandomStatus" class="notice">رندوم هوشمند آماده است.</div>
 </div>
 <div class="row"><button id="randomGenerateBtn" type="button" onclick="runRandomSafely()">ساخت فرم‌ها</button><button class="secondary" type="button" onclick="saveAll()">ذخیره</button></div>
@@ -162,7 +180,7 @@ function normalizeGame(g,index){const base={...defGame(),...(g||{})};const raw=A
 function isGameVoided(index){return !!games[index]?.voided}
 function setGameVoided(i,on){const g=games[i];if(!g)return;const label=`مسابقه ${i+1} (${g.home||'میزبان'} - ${g.away||'میهمان'})`;if(on&&!confirm(`${label} در تمام فرم‌های رندوم خنثی شود؟ این مسابقه از چرخش و ارزیابی خارج می‌شود و سایر مسابقات تغییر نمی‌کنند.`))return;g.voided=!!on;if(g.voided){delete actualResults[i];delete manualActualResults[i];}save();renderGames();renderAnalytics();renderForms()}
 function active(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled&&!g.voided)}
-function randomGenerationGames(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled).map(g=>g.voided?{...g,locked:true,fixedPick:OUT.includes(g.fixedPick)?g.fixedPick:(g.allowed||[]).find(v=>OUT.includes(v))||'1'}:g)}
+function randomGenerationGames(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled).map(g=>{if(!g.voided)return g;const fixedPick=OUT.includes(g.fixedPick)?g.fixedPick:(g.allowed||[]).find(v=>OUT.includes(v))||'1';return {...g,voided:true,locked:true,fixedPick,allowed:[fixedPick],personalPicks:[]};})}
 function smartBaseFor(g){const own=g.smartBase||'';if(own)return own;const recommendation=smartRecommendation(g,g.index);if(recommendation&&OUT.includes(recommendation.pick))return recommendation.pick;const saved=oddsData[g.index]?.programPick;return OUT.includes(saved)?saved:''}
 function renderSmartGroups(){const el=$('smartGroupList');if(!el)return;el.innerHTML=smartGroups.length?smartGroups.map((g,i)=>`<div class="row"><span>مسابقات ${g.indices.map(x=>fa(x+1)).join('، ')} ← پایه ${g.base}</span><button type="button" class="danger" onclick="removeSmartGroup(${i})">حذف</button></div>`).join(''):'هنوز گروهی ثبت نشده است.'}
 function addSmartGroup(){const raw=String($('smartGroupGames')?.value||'').trim();const base=$('smartGroupBase')?.value||'1';const nums=[...new Set(raw.split(/[,،\s]+/).filter(Boolean).map(x=>Number(x.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))))];if(!nums.length||nums.some(n=>!Number.isInteger(n)||n<1||n>games.length))return alert(`شماره مسابقه‌ها باید بین ۱ تا ${games.length} باشد.`);smartGroups=smartGroups.filter(g=>!g.indices.some(i=>nums.includes(i)));smartGroups.push({indices:nums.map(n=>n-1),base});renderSmartGroups();saveSmartSettings();$('smartGroupGames').value='';}
@@ -241,16 +259,17 @@ function updateRandomOpinionHelp(){
   if(help)help.textContent='هر گزینه‌ای که در «نظر شخصی» برای یک مسابقه تیک بزنی، باید در تمام فرم‌های تولیدشده حضور داشته باشد؛ مثلاً اگر فقط ۱ انتخاب شود، هر ۳۰۰ فرم حتماً ۱ دارند. رندوم می‌تواند گزینه‌های دیگر را اضافه کند و آن مسابقه را دوبل یا تریپل بسازد، اما گزینه انتخابی تو را حذف نمی‌کند. این قانون به ضریب مسابقه وابسته نیست.';
   if(desc)desc.textContent='در حالت فقط نظر شخصی، انتخاب‌های تو پایه و اجباری تمام فرم‌ها هستند. رندوم فقط برای ساخت تنوع، گزینه‌های دیگر را به همان انتخاب اضافه می‌کند؛ بنابراین انتخاب شخصی در هیچ‌یک از ۳۰۰ فرم حذف نمی‌شود.';
  }else if(mode==='program'){
-  if(title)title.textContent='قانون ضریب پایین';
-  if(help)help.textContent='اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.';
-  if(desc)desc.textContent='نظر نشاط ۹۰ از ضرایب و آمار دریافت‌شده محاسبه می‌شود و پایه گردش فرم‌هاست. گزینه‌های تکمیلی بر اساس احتمال و چرخش هوشمند اضافه می‌شوند.';
+  if(title)title.textContent='حفظ انتخاب برنامه';
+  if(help)help.textContent='انتخاب اصلی برنامه در تمام فرم‌ها ثابت می‌ماند؛ گزینه‌های دیگر فقط به آن اضافه می‌شوند تا دبل یا تریپل ساخته شود. ضریب فقط در تحلیل و انتخاب نظر برنامه کاربرد دارد و سهم گردش را تعیین نمی‌کند.';
+  if(desc)desc.textContent='نظر برنامه در همه فرم‌ها حفظ می‌شود. گزینه‌های تکمیلی بدون اولویت‌دهی بر اساس ضریب و با گردش متعادل اضافه می‌شوند.';
  }else{
-  if(title)title.textContent='قانون حفظ انتخاب‌ها';
-  if(help)help.textContent='در حالت ترکیبی، هر گزینه انتخاب‌شده در نظر شخصی در تمام فرم‌ها حفظ می‌شود. همچنین اگر ضریب برد میزبان (۱) برابر ۱٫۵۰ یا کمتر باشد، گزینه ۱ در تمام فرم‌ها اجباری است.';
-  if(desc)desc.textContent='در حالت ترکیبی، انتخاب‌های شخصی در همه فرم‌ها اجباری‌اند و نظر برنامه نیز در وزن‌دهی و چرخش اثر دارد؛ گزینه‌های دیگر برای ساخت دوبل و تریپل اضافه می‌شوند.';
+  if(title)title.textContent='حفظ انتخاب‌ها';
+  if(help)help.textContent='انتخاب برنامه و تمام انتخاب‌های شخصی در همه فرم‌ها ثابت می‌مانند؛ گزینه‌های دیگر فقط برای ساخت دبل و تریپل اضافه می‌شوند. ضریب تعداد تکرار یا سهم گردش را تعیین نمی‌کند.';
+  if(desc)desc.textContent='در حالت ترکیبی، انتخاب برنامه و انتخاب‌های شخصی در همه فرم‌ها اجباری‌اند؛ گردش گزینه‌های تکمیلی مستقل از ضرایب انجام می‌شود.';
  }
 }
-function init(){if(!load())games=Array.from({length:15},defGame);$('oddsDate').value=tehranDateOffset(0);$('resultsDate').value=tehranDateOffset(-1);try{const savedKey=localStorage.getItem('neshaat90_saved_api_key')||'';if(savedKey){$('footballApiKey').value=savedKey;$('rememberFootballApiKey').checked=true;}}catch(e){}$('rememberFootballApiKey').addEventListener('change',saveFootballApiKeyPreference);$('footballApiKey').addEventListener('change',saveFootballApiKeyPreference);try{const os=JSON.parse(localStorage.getItem('neshaat90_odds_settings')||'{}');if(os.date)$('oddsDate').value=os.date;}catch(e){}try{const st=JSON.parse(localStorage.getItem('neshaat90_settings')||'{}');if(st.minForm!=null)$('minForm').value=st.minForm;if(st.maxForm!=null)$('maxForm').value=st.maxForm;if(st.formCount!=null)$('formCount').value=st.formCount;if(st.budgetLimit!=null)$('budgetLimit').value=st.budgetLimit;if(st.randomStrategy)$('randomStrategy').value=st.randomStrategy;if(st.bestObjective)$('bestObjective').value=st.bestObjective;if(st.searchLevel)$('searchLevel').value=st.searchLevel;if(st.smartRandomEnabled!=null)$('smartRandomEnabled').checked=!!st.smartRandomEnabled;if(st.randomOpinionMode)$('randomOpinionMode').value=st.randomOpinionMode;if(st.smartOddsThreshold!=null)$('smartOddsThreshold').value=st.smartOddsThreshold;$('smartPatternMode').value='weighted';if(Array.isArray(st.smartPatternWeights)&&st.smartPatternWeights.length===7)['pat1','patX','pat2','pat1X','pat12','patX2','pat1X2'].forEach((id,i)=>$(id).value=st.smartPatternWeights[i]);}catch(e){}try{const rawGroups=localStorage.getItem('neshaat90_smart_groups');if(rawGroups!==null){const sg=JSON.parse(rawGroups);smartGroups=Array.isArray(sg)?sg.filter(x=>Array.isArray(x.indices)&&OUT.includes(x.base)):[]}}catch(e){}$('gameCount').value=games.length;renderSmartGroups();renderSmartPresets();renderTeamOptions();renderGames();renderForms();renderRad();renderAnalytics();renderOdds();document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab))});$('gameCount').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();applyGameCount()}};$('radMode').onchange=renderRad;$('searchLevel').onchange=updateSearchInfo;$('randomOpinionMode').onchange=()=>{updateRandomOpinionHelp();if($('smartRandomStatus'))$('smartRandomStatus').textContent='حالت تولید تغییر کرد؛ پیش‌نمایش را دوباره بررسی کن.';};updateRandomOpinionHelp();updateSearchInfo();if($('footballApiKey')?.value.trim()){try{const last=JSON.parse(localStorage.getItem('neshaat90_last_results_sync')||'null');if(!last||last.date!==$('resultsDate').value)syncFinishedResults(false);}catch(e){syncFinishedResults(false);}}}
+function togglePriceMode(){const mode=$('priceMode')?.value||'range',targets=mode==='targets';const wrap=$('targetPriceWrap'),minWrap=$('priceRangeMinWrap'),maxWrap=$('priceRangeMaxWrap');if(wrap)wrap.style.display=targets?'block':'none';if(minWrap)minWrap.style.display=targets?'none':'block';if(maxWrap)maxWrap.style.display=targets?'none':'block';}
+function init(){if(!load())games=Array.from({length:15},defGame);$('oddsDate').value=tehranDateOffset(0);$('resultsDate').value=tehranDateOffset(-1);try{const savedKey=localStorage.getItem('neshaat90_saved_api_key')||'';if(savedKey){$('footballApiKey').value=savedKey;$('rememberFootballApiKey').checked=true;}}catch(e){}$('rememberFootballApiKey').addEventListener('change',saveFootballApiKeyPreference);$('footballApiKey').addEventListener('change',saveFootballApiKeyPreference);try{const os=JSON.parse(localStorage.getItem('neshaat90_odds_settings')||'{}');if(os.date)$('oddsDate').value=os.date;}catch(e){}try{const st=JSON.parse(localStorage.getItem('neshaat90_settings')||'{}');if(st.minForm!=null)$('minForm').value=st.minForm;if(st.maxForm!=null)$('maxForm').value=st.maxForm;if(st.priceMode)$('priceMode').value=st.priceMode;if(st.targetPrices!=null)$('targetPrices').value=st.targetPrices;togglePriceMode();if(st.formCount!=null)$('formCount').value=st.formCount;if(st.budgetLimit!=null)$('budgetLimit').value=st.budgetLimit;if(st.randomStrategy)$('randomStrategy').value=st.randomStrategy;if(st.bestObjective)$('bestObjective').value=st.bestObjective;if(st.searchLevel)$('searchLevel').value=st.searchLevel;if(st.smartRandomEnabled!=null)$('smartRandomEnabled').checked=!!st.smartRandomEnabled;if(st.randomOpinionMode)$('randomOpinionMode').value=st.randomOpinionMode;if(st.smartOddsThreshold!=null)$('smartOddsThreshold').value=st.smartOddsThreshold;$('smartPatternMode').value='weighted';if(Array.isArray(st.smartPatternWeights)&&st.smartPatternWeights.length===7)['pat1','patX','pat2','pat1X','pat12','patX2','pat1X2'].forEach((id,i)=>$(id).value=st.smartPatternWeights[i]);}catch(e){}try{const rawGroups=localStorage.getItem('neshaat90_smart_groups');if(rawGroups!==null){const sg=JSON.parse(rawGroups);smartGroups=Array.isArray(sg)?sg.filter(x=>Array.isArray(x.indices)&&OUT.includes(x.base)):[]}}catch(e){}$('gameCount').value=games.length;renderSmartGroups();renderSmartPresets();renderTeamOptions();renderGames();renderForms();renderRad();renderAnalytics();renderOdds();document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab))});$('gameCount').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();applyGameCount()}};$('radMode').onchange=renderRad;$('searchLevel').onchange=updateSearchInfo;$('randomOpinionMode').onchange=()=>{updateRandomOpinionHelp();if($('smartRandomStatus'))$('smartRandomStatus').textContent='حالت تولید تغییر کرد؛ پیش‌نمایش را دوباره بررسی کن.';};updateRandomOpinionHelp();updateSearchInfo();if($('footballApiKey')?.value.trim()){try{const last=JSON.parse(localStorage.getItem('neshaat90_last_results_sync')||'null');if(!last||last.date!==$('resultsDate').value)syncFinishedResults(false);}catch(e){syncFinishedResults(false);}}}
 function applyGameCount(){resizeGames()}
 function resizeGames(){let n=Number.parseInt($('gameCount').value,10);if(!Number.isInteger(n)||n<13||n>20){alert('تعداد مسابقات باید عددی بین ۱۳ تا ۲۰ باشد');$('gameCount').value=games.length;return}if(n<games.length&&!confirm('مسابقات انتهایی از فهرست جاری حذف می‌شوند؛ تصویر ذخیره‌شده فرم‌های قبلی باقی می‌ماند. ادامه؟')){$('gameCount').value=games.length;return}games=Array.from({length:n},(_,i)=>games[i]||defGame());renderGames();save()}
 function teamSelectHTML(i,side,current,manualMode){return teamSideHTML(i,side,games[i])}
@@ -278,44 +297,57 @@ function confirmClearAllMatches(){
 function download(name,data){if(window.Android&&typeof Android.saveTextFile==='function'){Android.saveTextFile(name,data);return}let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 function downloadFixtures(){download('neshaat90-fixtures.json',JSON.stringify(games,null,2))}
 function exportBackup(){download('neshaat90-backup.json',JSON.stringify({version:10.9,games,forms,formSnapshots,radikalBatches,oddsData,actualResults,manualActualResults,smartGroups},null,2))}
-function exportForms(){download('neshaat90-forms.json',JSON.stringify({games,forms,archivedForms,formSnapshots,radikalBatches},null,2))}
+function buildFormsExportPayload(){
+ const allGames=Array.isArray(games)?games:[];
+ const allForms=Array.isArray(forms)?forms:[];
+ const enrichGame=g=>{
+  const current=allGames[g.index]||{};
+  return {...current,...g,index:g.index,actualResult:actualResults?.[g.index]||null,isVoided:!!current.voided,gameLocked:!!current.locked,personalPicks:Array.isArray(current.personalPicks)?[...current.personalPicks]:[]};
+ };
+ const enrichForm=f=>{
+  const ids=indices(f),gameRows=snapGames(f).map(enrichGame);
+  const picks=f.picks||{};
+  const counts={singles:0,doubles:0,triples:0,totalTicks:0};
+  const matchRows=gameRows.map(g=>{
+   const selected=Array.isArray(picks[g.index])?picks[g.index].filter(valid):[];
+   if(selected.length===1)counts.singles++;
+   else if(selected.length===2)counts.doubles++;
+   else if(selected.length===3)counts.triples++;
+   counts.totalTicks+=selected.length;
+   return {...g,selectedOutcomes:selected,personalSelectionPresent:g.personalPicks.some(v=>selected.includes(v))};
+  });
+  return {...f,price:price(f),tickCounts:counts,matchCount:ids.length,matchDetails:matchRows,locked:!!f.locked,qualityScore:Number.isFinite(Number(f.qualityScore))?Number(f.qualityScore):null};
+ };
+ return {
+  schema:'neshaat90.forms-export',
+  schemaVersion:2,
+  appVersion:'11.0',
+  exportedAt:new Date().toISOString(),
+  summary:{fixtureCount:allGames.length,formCount:allForms.length,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0},
+  fixtures:allGames.map((g,index)=>({...g,index,actualResult:actualResults?.[index]||null})),
+  forms:allForms.map(enrichForm),
+  archivedForms:(Array.isArray(archivedForms)?archivedForms:[]).map(enrichForm),
+  formSnapshots:formSnapshots||{},
+  radikalBatches:Array.isArray(radikalBatches)?radikalBatches:[]
+ };
+}
+function exportForms(){const payload=buildFormsExportPayload();download('neshaat90-forms-analysis.json',JSON.stringify(payload,null,2))}
 function weights(){let a=+$('pct1').value,x=+$('pctX').value,b=+$('pct2').value;if([a,x,b].some(v=>!Number.isFinite(v)||v<0)||a+x+b!==100)throw Error('مجموع درصدها باید دقیقاً ۱۰۰ باشد');return{'1':a,'X':x,'2':b}}
 function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filter(v=>g.personalPicks.includes(v)):[]}
 function requiredPicksForRandom(g,smartConfig=null){
- // انتخاب‌های شخصی در حالت شخصی و ترکیبی در تک‌تک فرم‌ها اجباری‌اند؛ وزن ضرایب فقط گزینه‌های تکمیلی را تغییر می‌دهد. در حالت برنامه/ترکیبی، برد میزبان با ضریب پایین نیز اجباری است.
- const mode=smartConfig?.mode||'legacy';
- const required=new Set();
- if(mode==='personal'||mode==='combined')personalPicksForGame(g).forEach(v=>required.add(v));
- if(mode==='legacy'){
-  personalPicksForGame(g).forEach(v=>required.add(v));
-  const program=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-  if(OUT.includes(program))required.add(program);
- }
- if(mode==='program'||mode==='combined'){
-  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
-  const homeOdds=Number(market.odds?.['1']);
-  const threshold=Number(smartConfig?.threshold)||1.5;
-  if((g.allowed||OUT).includes('1')&&Number.isFinite(homeOdds)&&homeOdds>1&&homeOdds<=threshold)required.add('1');
- }
+ // انتخاب برنامه و تمام انتخاب‌های شخصی، مستقل از حالت و ضریب، پایه ثابت همه فرم‌ها هستند؛ گردش فقط گزینه‌های تکمیلی را اضافه می‌کند.
+ const required=new Set(personalPicksForGame(g));
+ const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+ const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+ if(OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
 function baseWeightsForGame(g,fallback,smartConfig=null){
- const mode=smartConfig?.mode||'legacy';
- const p=oddsData[g.index]?.prob;let program={...fallback},hasMarket=false;
- if(p&&OUT.every(v=>Number.isFinite(Number(p[v==='X'?'X':v]))&&Number(p[v==='X'?'X':v])>=0)){
-  const raw={'1':Number(p['1']),'X':Number(p.X),'2':Number(p['2'])},sum=raw['1']+raw.X+raw['2'];
-  if(sum>0){for(const v of OUT)program[v]=raw[v]/sum*100;hasMarket=true;}
- }
- if(!hasMarket){
-  const pick=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-  if(OUT.includes(pick)){program={'1':0,X:0,'2':0};program[pick]=100;}
- }
- const personal=personalPicksForGame(g);
- if(mode==='personal')return personal.length?Object.fromEntries(OUT.map(v=>[v,personal.includes(v)?100/personal.length:0])):{...fallback};
- if(mode==='program')return program;
- if(!personal.length)return program;
- const combined={};for(const v of OUT)combined[v]=program[v]*.60+(personal.includes(v)?40/personal.length:0);
- return combined;
+ // ضرایب و احتمال‌های بازار فقط برای تحلیل و انتخاب نظر برنامه‌اند؛ وزن گردش همه نتایج مجاز برابر است.
+ const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
+ const weights={};
+ for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;
+ return weights;
 }
 function rotationCountsForGame(index){
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
@@ -352,36 +384,14 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  for(const g of ag){
   if(g.locked)continue;
   const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v));
-  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{},raw=market.prob||{};
-  const probability={};
-  let hasProb=allowed.every(v=>Number.isFinite(Number(raw[v]))&&Number(raw[v])>=0);
-  if(hasProb){const sum=allowed.reduce((n,v)=>n+Number(raw[v]),0);if(sum>0)for(const v of allowed)probability[v]=Number(raw[v])/sum;else hasProb=false;}
-  if(!hasProb){
-   const odds=market.odds||{},inverse={};
-   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1)inverse[v]=1/value;}
-   const sum=Object.values(inverse).reduce((n,v)=>n+v,0);
-   if(sum>0){for(const v of allowed)probability[v]=(inverse[v]||0)/sum;hasProb=true;}
-  }
-  const ranked=allowed.map(v=>({v,p:hasProb?probability[v]:1/Math.max(1,allowed.length)})).sort((a,b)=>b.p-a.p);
+  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
+  const optional=allowed.filter(v=>!required.includes(v));
+  const equalFloor=optional.length?Math.max(1,Math.ceil(targetCount*.12)):targetCount;
   const tierFloor={};
-  if(hasProb&&ranked.length>1){
-   const tiers=[.12,.08,.04];
-   ranked.forEach((item,i)=>{tierFloor[item.v]=Math.ceil(targetCount*(tiers[i]??.04));});
-   // اگر دو احتمال تقریباً برابر باشند، سهمیه یکسان می‌گیرند.
-   for(let i=1;i<ranked.length;i++)if(Math.abs(ranked[i-1].p-ranked[i].p)<.015)tierFloor[ranked[i].v]=tierFloor[ranked[i-1].v];
-  }else{
-   const equalFloor=Math.max(1,Math.min(Math.ceil(targetCount*.12),Math.floor(targetCount/Math.max(1,allowed.length))));
-   for(const v of allowed)tierFloor[v]=equalFloor;
-  }
-  const lowOdds={};
-  if(smartConfig?.mode==='program'){
-   const odds=market.odds||{};
-   for(const v of allowed){const value=Number(odds[v]);if(Number.isFinite(value)&&value>1&&value<=1.5){tierFloor[v]=Math.max(tierFloor[v],Math.ceil(targetCount*.30));lowOdds[v]=true;}}
-  }
-  // گزینه ۱ با ضریب پایین اجباری است؛ سقف ۳۵٪ فقط برای سایر گزینه‌های کم‌ضریب باقی می‌ماند.
-  const maximumByOutcome=Object.fromEntries(Object.keys(lowOdds).filter(v=>v!=='1').map(v=>[v,Math.ceil(targetCount*.35)]));
-  if(lowOdds['1'])tierFloor['1']=targetCount;
-  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome};
+  for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:equalFloor;
+  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome:{}};
  }
  return state;
 }
@@ -493,25 +503,21 @@ function randomPlans(ag,min,max,smartConfig=null){
  const getRequired=g=>{
   const mode=smartConfig?.mode||'legacy';
   const required=new Set();
-  if(mode==='personal'||mode==='combined'){
-   (Array.isArray(g.personalPicks)?g.personalPicks:[]).filter(v=>OUT.includes(v)).forEach(v=>required.add(v));
-  }
-  if(mode==='legacy'){
-   (Array.isArray(g.personalPicks)?g.personalPicks:[]).filter(v=>OUT.includes(v)).forEach(v=>required.add(v));
-   const oddsRoot=typeof oddsData!=='undefined'?oddsData:null;
-   const program=oddsRoot?.[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-   if(OUT.includes(program))required.add(program);
-  }
+  // برنامه و انتخاب‌های شخصی در همه حالت‌ها پایه ثابت فرم هستند.
+  (Array.isArray(g.personalPicks)?g.personalPicks:[]).filter(v=>OUT.includes(v)).forEach(v=>required.add(v));
+  const oddsRoot=typeof oddsData!=='undefined'?oddsData:null;
+  const program=oddsRoot?.[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  if(OUT.includes(program))required.add(program);
   return OUT.filter(v=>required.has(v));
  };
  const gameCount=ag.length;
  // نرخ ۱۳ بازی باید با تابع priceUnit هماهنگ باشد؛ تست بازه ۲۰۰۰ تا ۶۰۰۰ نیز فعال است.
- const unit=gameCount===13?10:gameCount===14?5:gameCount===15?2:gameCount===17?1:gameCount===20?0.05:1;
+ const unit=priceUnit(gameCount);
  const free=ag.filter(g=>!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
  let states=[{doubles:0,triples:0,rawCost:1}];
  for(const g of free){
   const required=getRequired(g),base=Math.max(1,required.length);
-  const capacity=Math.min(3,Math.max(g.allowed.length,base,g.allowed.length===1?3:0));
+  const capacity=Math.min(3,Math.max(g.allowed.length,base,base===2?3:0,g.allowed.length===1?3:0));
   const next=[];
   for(const st of states){
    for(let size=base;size<=capacity;size++){
@@ -527,7 +533,7 @@ function randomPlans(ag,min,max,smartConfig=null){
    seen.add(key);return true;
   });
  }
- return states.map(st=>({...st,cost:Math.floor(st.rawCost*unit)})).filter(st=>st.cost>=min&&st.cost<=max);
+ return states.map(st=>({...st,cost:Math.floor(st.rawCost*unit)})).filter(st=>st.cost>=min&&st.cost<=max&&(!Array.isArray(smartConfig?.targetPrices)||smartConfig.targetPrices.includes(Math.floor(st.rawCost*unit))));
 }
 function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
@@ -545,13 +551,15 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
   const top=universe.reduce((best,v)=>Math.max(best,Math.max(0,Number(probabilities[v])||0)),0);
   riskByIndex[g.index]=total>0?1-top/total:(universe.length>1?1-1/universe.length:0);
  }
- const candidateValues=g=>{const required=requiredPicksForRandom(g,smartConfig),expand=g.allowed.length===1;let values=OUT.filter(v=>required.includes(v)||g.allowed.includes(v)||(expand));const state=batchState?.[g.index];if(state)values=values.filter(v=>!state.maximumByOutcome?.[v]||(state.coverage?.[v]||0)<state.maximumByOutcome[v]);return values;};
- const tripleNeed=plan.triples-forcedTriple.length,doubleNeed=plan.doubles-forcedDouble.length;
- if(tripleNeed<0||doubleNeed<0)return null;
- const triplePool=shuffle(free.filter(g=>requiredPicksForRandom(g,smartConfig).length<=2&&!forcedDouble.includes(g)&&candidateValues(g).length>=3));
+ const candidateValues=(g,forTriple=false)=>{const required=requiredPicksForRandom(g,smartConfig),expand=g.allowed.length===1||forTriple&&required.length===2;let values=OUT.filter(v=>required.includes(v)||g.allowed.includes(v)||(expand));const state=batchState?.[g.index];if(state)values=values.filter(v=>!state.maximumByOutcome?.[v]||(state.coverage?.[v]||0)<state.maximumByOutcome[v]);return values;};
+ const tripleNeed=plan.triples-forcedTriple.length;
+ if(tripleNeed<0)return null;
+ const triplePool=shuffle(free.filter(g=>requiredPicksForRandom(g,smartConfig).length<=2&&candidateValues(g,true).length>=3));
  const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,batchState,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
+ const remainingForcedDouble=forcedDouble.filter(g=>!chosenTriple.includes(g));
+ const doubleNeed=plan.doubles-remainingForcedDouble.length;if(doubleNeed<0)return null;
  const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&requiredPicksForRandom(g,smartConfig).length<=1&&candidateValues(g).length>=2));
- const chosenDouble=forcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,batchState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
+ const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,batchState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
@@ -560,7 +568,8 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    const required=requiredPicksForRandom(g,smartConfig),gameWeights=weightsForGame(g,w,batchState,smartConfig);
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:Math.max(1,required.length);
    const allowed=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
-   if(targetSize>allowed.length&&g.allowed.length===1)allowed.splice(0,allowed.length,...OUT);
+   // وقتی دو انتخاب اجباری داریم، تریپل می‌تواند فقط گزینه سوم را اضافه کند؛ دو انتخاب پایه حذف نمی‌شوند.
+   if(targetSize===3&&(required.length===2||g.allowed.length===1))allowed.splice(0,allowed.length,...OUT);
    selected=[...required];const pool=allowed.filter(v=>!selected.includes(v));
    while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
    if(selected.length!==targetSize)return null;
@@ -586,12 +595,46 @@ async function simulateRandomScenarios(ag,w,n,smartConfig=null){const out=[];for
 function scenarioCoverage(f,scenarios,ag){let hit=0;for(let s=0;s<scenarios.length;s++){const sc=scenarios[s];let ok=true;for(let j=0;j<ag.length;j++)if(!(f.picks[ag[j].index]||[]).includes(sc[j])){ok=false;break}if(ok)hit++}return scenarios.length?hit/scenarios.length:0}
 function searchProfile(level){return level==='fast'?{pool:300,scenarios:150,label:'سریع'}:level==='max'?{pool:900,scenarios:350,label:'حداکثری'}:{pool:500,scenarios:220,label:'دقیق'}}
 function updateSearchInfo(){const level=$('searchLevel')?.value||'precise',p=searchProfile(level),cores=Math.max(1,Number(navigator.hardwareConcurrency)||2),units=p.pool*p.scenarios* Math.max(13,active().length);const rate=cores>=8?180000:cores>=4?100000:50000;const seconds=Math.max(1,Math.ceil(units/rate));$('searchInfo').textContent=`سطح ${p.label}: حداکثر ${fa(p.pool)} نامزد و ${fa(p.scenarios)} سناریو؛ حدود ${fa(seconds)} تا ${fa(Math.ceil(seconds*1.8))} ثانیه تخمین اولیه روی این دستگاه. توان واقعی گوشی و تعداد مسابقات می‌تواند زمان را تغییر دهد. این اعداد سقف بررسی موتورند، نه تضمین بررسی همه حالت‌های ممکن.`}
-async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
+function randomTripleScheduledForRound(rate,round,phase=0){
+ const r=Math.max(0,Math.min(1,Number(rate)||0)),p=((Number(phase)||0)%1+1)%1;
+ return Math.floor((round+1)*r+p+1e-9)>Math.floor(round*r+p+1e-9);
+}
+function interleaveRandomTripleForms(forms,ag){
+ if(!Array.isArray(forms)||forms.length<2)return forms||[];
+ const active=ag.filter(g=>!g.locked),rates={},phases={};let cursor=0;
+ for(const g of active){
+  let count=0;for(const form of forms)if((form.picks?.[g.index]||[]).length===3)count++;
+  const rate=count/forms.length;rates[g.index]=rate;phases[g.index]=cursor%1;cursor+=rate;
+ }
+ const remaining=forms.map((form,index)=>({form,index})),ordered=[];
+ for(let round=0;round<forms.length;round++){
+  const desired=Object.fromEntries(active.map(g=>[g.index,randomTripleScheduledForRound(rates[g.index],round,phases[g.index])]));
+  let best=0,bestMismatch=Infinity,bestRank=-Infinity;
+  for(let i=0;i<remaining.length;i++){
+   const item=remaining[i];let mismatch=0;
+   for(const g of active){const actual=(item.form.picks?.[g.index]||[]).length===3;if(actual!==desired[g.index])mismatch++;}
+   const rank=Number(item.form.rankScore??item.form.coverageScore??item.form.qualityScore)||0;
+   if(mismatch<bestMismatch||(mismatch===bestMismatch&&rank>bestRank)){best=i;bestMismatch=mismatch;bestRank=rank;}
+  }
+  ordered.push(remaining.splice(best,1)[0].form);
+ }
+ return ordered;
+}
+async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,targetPriceMode?null:poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);if(!targetPriceMode)recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
 const coverageNorm=normalizeMetric(pool.map(f=>f.simCoverage)),probabilityNorm=normalizeMetric(pool.map(f=>f.probabilityLog));
 for(let i=0;i<pool.length;i++){const c=coverageNorm[i],p=probabilityNorm[i];pool[i].coverageScore=c;pool[i].probabilityScore=p;pool[i].rankScore=objective==='coverage'?c:objective==='probability'?p:objective==='clean'?(c*.85+p*.15):(c*.55+p*.45)}
-pool.sort((a,b)=>b.rankScore-a.rankScore);const selected=[],ids=ag.map(g=>g.index),selectedRotation=createRandomBatchRotation(ag,count,smartConfig);let spent=0;if(hint)hint.textContent='مرحله ۳ از ۳: انتخاب فرم‌های نهایی…';
+pool.sort((a,b)=>b.rankScore-a.rankScore);const selected=[],ids=ag.map(g=>g.index),selectedRotation=createRandomBatchRotation(ag,count,smartConfig);let spent=0;
+// در قیمت‌های هدف، سهم هر قیمت از کیفیت بهترین نامزدهای همان قیمت برآورد می‌شود؛ سهم‌ها برابر و اجباری نیستند.
+const targetPriceShares=new Map(),selectedPriceCounts=new Map();
+if(Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length){
+ const groups=new Map();for(const candidate of pool){const cost=price(candidate);if(!groups.has(cost))groups.set(cost,[]);groups.get(cost).push(candidate.rankScore);}
+ const qualities=[...groups.entries()].map(([cost,scores])=>{scores.sort((x,y)=>y-x);const sample=scores.slice(0,Math.max(1,Math.ceil(scores.length*.10)));return {cost,quality:sample.reduce((n,v)=>n+v,0)/sample.length};});
+ const bestQuality=Math.max(...qualities.map(x=>x.quality));let weightTotal=0;
+ for(const item of qualities){item.weight=Math.max(.15,Math.exp((item.quality-bestQuality)*2));weightTotal+=item.weight;}
+ for(const item of qualities)targetPriceShares.set(item.cost,item.weight/weightTotal);
+}if(hint)hint.textContent='مرحله ۳ از ۳: انتخاب فرم‌های نهایی…';
 // امضای هر فرم یک‌بار محاسبه می‌شود و بیشترین شباهت به فرم‌های انتخاب‌شده تدریجی به‌روزرسانی می‌شود.
 const signatures=pool.map(f=>ids.map(id=>OUT.reduce((mask,v,bit)=>mask|((f.picks?.[id]||[]).includes(v)?(1<<bit):0),0)));
 // شباهت انتخاب‌ها با نسبت اشتراک به اجتماع سنجیده می‌شود؛ بنابراین ۱ و ۱X نیز مشابه محسوب می‌شوند.
@@ -614,13 +657,18 @@ for(let i=0;i<pool.length&&comparableExisting.length;i++){
  for(const oldSig of comparableExisting){let total=0;for(let j=0;j<sig.length;j++)total+=maskSimilarity[sig[j]]?.[oldSig[j]]||0;const sim=ids.length?total/ids.length:0;if(sim>maxSim)maxSim=sim}
  maxSimilarity[i]=maxSim;
 }
+const remainingPriceCounts=new Map();for(const candidate of pool){const cost=price(candidate);remainingPriceCounts.set(cost,(remainingPriceCounts.get(cost)||0)+1);}
 for(let round=0;round<count;round++){
  if(hint)hint.textContent=`مرحله ۳ از ۳: انتخاب فرم‌های نهایی… ${fa(selected.length)} از ${fa(count)}`;
  await yieldToUI();
  let best=-1,bestScore=-Infinity;
+ const priceGroupsNeedingQuota=new Set();
+ for(const [cost,share] of targetPriceShares){if((selectedPriceCounts.get(cost)||0)<share*(round+1)&&(remainingPriceCounts.get(cost)||0)>0)priceGroupsNeedingQuota.add(cost);}
  for(let i=0;i<pool.length;i++){
-  if(used[i])continue;const cost=price(pool[i]);if(budget>0&&spent+cost>budget)continue;let overLowOddsCap=false;for(const g of ag){const state=selectedRotation[g.index];if(!state)continue;for(const v of Object.keys(state.maximumByOutcome||{})){if((state.coverage[v]||0)>=state.maximumByOutcome[v]&&(pool[i].picks?.[g.index]||[]).includes(v)){overLowOddsCap=true;break;}}if(overLowOddsCap)break;}if(overLowOddsCap)continue;
-  const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;
+  if(used[i])continue;const cost=price(pool[i]);if(priceGroupsNeedingQuota.size&&!priceGroupsNeedingQuota.has(cost))continue;if(budget>0&&spent+cost>budget)continue;
+  const priceKey=price(pool[i]),priceShare=targetPriceShares.get(priceKey),priceSeen=selectedPriceCounts.get(priceKey)||0;
+  const priceBalance=priceShare===undefined?0:Math.max(-1,Math.min(1,priceShare*(round+1)-priceSeen));
+  const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28+priceBalance*.10;
   const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);
   let need=0,gain=0;
   for(const g of ag){
@@ -628,17 +676,17 @@ for(let round=0;round<count;round++){
    const picked=pool[i].picks?.[g.index]||[];
    for(const v of OUT.filter(v=>g.allowed.includes(v)||state.minimumByOutcome?.[v])){const target=Math.max(state.minimumCoverage||0,state.minimumByOutcome?.[v]||0);if((state.coverage[v]||0)<target){need++;if(picked.includes(v))gain++;}}
   }
-  const score=(need&&gain?1000000+gain*1000:0)+structureScore*100000+baseScore;
+  const score=(need&&gain?1000000000+gain*1000000:0)+structureScore*100000+baseScore;
   if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
- used[best]=1;const chosen=pool[best];chosen.qualityScore=+(bestScore*100).toFixed(2);selected.push(chosen);recordSelectedRotationCoverage(chosen,ag,selectedRotation);spent+=price(chosen);
+ used[best]=1;const chosen=pool[best];chosen.qualityScore=+(bestScore*100).toFixed(2);selected.push(chosen);const chosenCost=price(chosen);selectedPriceCounts.set(chosenCost,(selectedPriceCounts.get(chosenCost)||0)+1);remainingPriceCounts.set(chosenCost,Math.max(0,(remainingPriceCounts.get(chosenCost)||0)-1));recordSelectedRotationCoverage(chosen,ag,selectedRotation);spent+=chosenCost;
  const chosenSig=signatures[best];
  for(let i=0;i<pool.length;i++){
   if(used[i])continue;let totalSimilarity=0;const sig=signatures[i];for(let j=0;j<sig.length;j++)totalSimilarity+=maskSimilarity[sig[j]]?.[chosenSig[j]]||0;
   const sim=ids.length?totalSimilarity/ids.length:0;if(sim>maxSimilarity[i])maxSimilarity[i]=sim;
  }
-}const elapsed=Date.now()-started;return {made:selected,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length,selected:selected.length,reserve:Math.max(0,pool.length-selected.length),scenarios:scenarioCount,elapsedMs:elapsed,level}}}
+}const interleaved=interleaveRandomTripleForms(selected,ag);const elapsed=Date.now()-started;return {made:interleaved,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length,selected:selected.length,reserve:Math.max(0,pool.length-selected.length),scenarios:scenarioCount,elapsedMs:elapsed,level}}}
 async function runRandomSafely(){
  const btn=$('randomGenerateBtn'),hint=$('randomHint');
  if(btn&&btn.dataset.busy==='1')return;
@@ -674,7 +722,7 @@ function smartCheck(ag,min,max,count){
 }
 function previewSmartRandom(){const ag=randomGenerationGames(),countRaw=readNum('formCount'),min=readNum('minForm'),max=readNum('maxForm');if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است.');if(!Number.isInteger(countRaw)||countRaw<1||!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<min)return alert('تعداد فرم و بازه قیمت را بررسی کن.');const locked=forms.filter(f=>String(f.method||'').startsWith('Random')&&f.locked).length;const check=smartCheck(ag,min,max,Math.max(0,Math.min(300,countRaw)-locked));const preview=[`درخواست: ${fa(Math.min(300,countRaw))} فرم | بازه قیمت: ${fa(min)} تا ${fa(max)} تومان`,`مسابقات فعال: ${fa(ag.length)} | فرم‌های قفل‌شده قبلی: ${fa(locked)} | ترکیب‌های قیمتی قابل بررسی: ${fa(check.plans.length)}`, ...check.rows];$('smartPreview').innerHTML=`<b>${check.issues.length?'نیازمند اصلاح':'بررسی اولیه بدون تعارض آشکار'}</b><br>${preview.map(esc).join('<br>')}${check.issues.length?'<hr><b class="bad">موارد نیازمند اصلاح:</b><br>'+check.issues.map(esc).join('<br>'):'<br><small>این پیش‌نمایش امکان‌پذیری اولیه را بررسی می‌کند؛ تعداد فرم یکتا و نهایی پس از تولید مشخص می‌شود.</small>'}`;return !check.issues.length;}
 async function generateRandom(){
- const ag=randomGenerationGames(),countRaw=readNum('formCount'),min=readNum('minForm'),max=readNum('maxForm');let w;
+ const ag=randomGenerationGames(),countRaw=readNum('formCount');let min=readNum('minForm'),max=readNum('maxForm'),targetPrices=null;const priceMode=$('priceMode')?.value||'range';if(priceMode==='targets'){const raw=String($('targetPrices')?.value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const parts=raw.split(/[,،;؛\s]+/).filter(Boolean);if(!parts.length||parts.some(v=>!/^\d+$/.test(v)||Number(v)<1||!Number.isSafeInteger(Number(v))))return alert('قیمت‌های دلخواه را به‌صورت عدد صحیح مثبت و با ویرگول وارد کن');targetPrices=[...new Set(parts.map(Number))];min=Math.min(...targetPrices);max=Math.max(...targetPrices);}let w;
  try{w=weights()}catch(e){return alert(e.message)}
  if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است');
  if(!Number.isInteger(countRaw)||countRaw<1)return alert('تعداد فرم باید عدد صحیح و حداقل ۱ باشد');
@@ -684,6 +732,7 @@ async function generateRandom(){
  if(ag.some(g=>!g.allowed.length))return alert('برای هر مسابقه فعال حداقل یک انتخاب مجاز لازم است');
  if(ag.some(g=>g.locked&&!g.allowed.includes(g.fixedPick)))return alert('انتخاب قفل‌شده یکی از مسابقات در گزینه‌های مجاز نیست');
  for(const g of ag){
+  if(g.voided)continue; // مسابقه لغوشده با یک تیک ثابت و خنثی می‌ماند؛ تعارض انتخاب شخصی/برنامه برای آن بررسی نمی‌شود.
   const personal=personalPicksForGame(g),program=oddsData[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
   if(g.locked&&personal.some(v=>v!==g.fixedPick))return alert(`نظر شخصی مسابقه ${g.index+1} با نتیجه قفل‌شده تعارض دارد؛ قفل را تغییر بده یا نظر شخصی را اصلاح کن.`);
   if(g.locked&&OUT.includes(program)&&program!==g.fixedPick)return alert(`نظر برنامه در مسابقه ${g.index+1} با نتیجه قفل‌شده تعارض دارد؛ قفل را تغییر بده تا نظر برنامه در فرم‌ها حفظ شود.`);
@@ -696,30 +745,31 @@ async function generateRandom(){
    $('smartRandomStatus').textContent=`حالت هوشمند فعال؛ آستانه ${threshold} ثبت شد. نظر برنامه و تمام انتخاب‌های شخصی در همه فرم‌ها حفظ می‌شوند؛ وزن ۶۰/۴۰ فقط روی گزینه‌های تکمیلی و گردش اعمال می‌شود.`;
   }else if($('smartRandomStatus'))$('smartRandomStatus').textContent='حالت هوشمند خاموش است؛ موتور قدیمی Random فعال می‌ماند.';
   const opinionMode=$('randomOpinionMode')?.value||'combined';
-  const smartConfig={enabled:smartEnabled,mode:opinionMode,threshold:1.50,patternMode:'weighted',baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};
+  const smartConfig={enabled:smartEnabled,mode:opinionMode,threshold:1.50,patternMode:'weighted',targetPrices:targetPrices||undefined,baseByIndex:Object.fromEntries(ag.map(g=>[g.index,smartBaseFor(g)]))};
   if(smartEnabled){const lockedExisting=forms.filter(f=>String(f.method||'').startsWith('Random')&&f.locked).length;const check=smartCheck(ag,min,max,Math.max(0,count-lockedExisting));if(check.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+check.issues.map(esc).join('<br>');return alert('شرایط رندوم هوشمند تعارض دارد. ابتدا پیش‌نمایش را بررسی و موارد را اصلاح کن.');}}
   // در تولید مجدد، فرم‌های Random باز جایگزین می‌شوند؛ قفل‌شده‌ها و روش‌های دیگر می‌مانند.
  const preserved=forms.filter(f=>!(String(f.method||'').startsWith('Random')&&!f.locked));
  const lockedRandomCount=forms.filter(f=>String(f.method||'').startsWith('Random')&&f.locked).length;
  const targetCount=Math.max(0,count-lockedRandomCount);
  let made=[],reason='';
- if(smartEnabled&&$('smartPatternMode')?.value==='exact'&&targetCount>0){
+ if(smartEnabled&&$('smartPatternMode')?.value==='exact'&&targetCount>0&&!targetPrices){
   let exactResult;try{exactResult=findExactPatternBatch(ag,targetCount,min,max,smartConfig,w,preserved,budget)}catch(e){return alert(e.message||String(e))}
   if(exactResult.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+exactResult.issues.map(esc).join('<br>');return alert(exactResult.issues[0]);}
   made=exactResult.made;forms=preserved.concat(made);formPage=0;
-  try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
+  try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
   renderForms();save();const repair=proposeCoverageRepair({silent:true});const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم تازه ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی نیز اضافه شد.`:repair.message} سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
  }
  const availablePlans=randomPlans(ag,min,max,smartConfig);
+ const unbuildableTargets=targetPrices?targetPrices.filter(p=>!availablePlans.some(plan=>plan.cost===p)):[];
  if(targetCount>0&&!availablePlans.length){
   const cap=randomMaxPrice(ag);
   const lockedCount=ag.filter(g=>g.locked).length;
   const multiCount=ag.filter(g=>!g.locked&&g.allowed.length>1).length;
-  const msg=`با تنظیمات فعلی، قیمت قابل‌ساختی در بازه ${fa(min)} تا ${fa(max)} تومان وجود ندارد. وضعیت: ${fa(ag.length)} مسابقه فعال، ${fa(lockedCount)} قفل انتخاب و ${fa(multiCount)} مسابقه آزاد چندگزینه‌ای؛ حداکثر قیمت قابل‌ساخت ${fa(cap)} تومان است.`;
+  const msg=targetPrices?`هیچ‌یک از قیمت‌های درخواستی قابل ساخت نیست: ${targetPrices.map(fa).join('، ')} تومان.`:`با تنظیمات فعلی، قیمت قابل‌ساختی در بازه ${fa(min)} تا ${fa(max)} تومان وجود ندارد. وضعیت: ${fa(ag.length)} مسابقه فعال، ${fa(lockedCount)} قفل انتخاب و ${fa(multiCount)} مسابقه آزاد چندگزینه‌ای؛ حداکثر قیمت قابل‌ساخت ${fa(cap)} تومان است.`;
   $('randomHint').textContent=msg;return alert(msg);
  }
  if(targetCount>0){
-  if($('randomStrategy')?.value==='best'){
+  if($('randomStrategy')?.value==='best'||targetPrices){
    const r=await generateBestRandom(ag,targetCount,min,max,w,budget,preserved,smartConfig);
    made=r.made;reason=r.reason;
   }else{
@@ -738,13 +788,15 @@ async function generateRandom(){
  }
  forms=preserved.concat(made);
  formPage=0;
- try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode')?.value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
+ try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode')?.value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
  renderForms();save();
  const repair=proposeCoverageRepair({silent:true});
  const randomTotal=forms.filter(f=>String(f.method||'').startsWith('Random')).length;
  const prices=[...new Set(made.map(f=>price(f)))].sort((a,b)=>a-b);
  const total=made.reduce((v,f)=>v+price(f),0);
- $('randomHint').textContent=`تعداد فرم‌های Random اکنون ${fa(randomTotal)} است؛ ${fa(made.length)} فرم تازه ساخته شد و ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت فرم‌های تازه: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع فرم‌های تازه: ${fa(total)} تومان. ${repair.added?`${fa(repair.added)} فرم ترمیمی خودکار اضافه شد. `:repair.message+' '}${reason}`;
+ const missingTargets=targetPrices?targetPrices.filter(p=>!made.some(f=>price(f)===p)):[];
+ const madePriceSummary=targetPrices?prices.map(p=>`${fa(p)} تومان: ${fa(made.filter(f=>price(f)===p).length)} فرم`).join('؛ '):'';
+ $('randomHint').textContent=`تعداد فرم‌های Random اکنون ${fa(randomTotal)} است؛ ${fa(made.length)} فرم تازه ساخته شد و ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت فرم‌های تازه: ${prices.length?fa(prices[0])+' تا '+fa(prices[prices.length-1]):'—'} تومان | مجموع فرم‌های تازه: ${fa(total)} تومان. ${madePriceSummary?`توزیع قیمت‌های درخواستی: ${madePriceSummary}. `:''}${repair.added?`${fa(repair.added)} فرم ترمیمی خودکار اضافه شد. `:repair.message+' '}${reason}${unbuildableTargets.length?' قیمت‌های غیرقابل‌ساخت: '+unbuildableTargets.map(fa).join('، ')+' تومان.':''}${missingTargets.length?' قیمت‌های درخواستی که این نوبت فرم نگرفتند: '+missingTargets.map(fa).join('، ')+' تومان.':''}`;
  if(randomTotal<count)alert(`درخواست ${fa(count)} فرم بود؛ اکنون ${fa(randomTotal)} فرم Random موجود است. ${reason||'با شرایط فعلی فرم یکتای کافی ساخته نشد.'}`);
 }
 function formKey(f){const gs=snapGames(f).slice().sort((a,b)=>a.index-b.index);return gs.map(g=>`${g.index}:${String(g.home||'').trim().toLocaleLowerCase()}>${String(g.away||'').trim().toLocaleLowerCase()}=${OUT.filter(v=>(f.picks?.[g.index]||[]).includes(v)).join('')}`).join('|')}
@@ -764,7 +816,7 @@ function formHasWrongResult(f){const ids=indices(f).length?indices(f):snapGames(
 function formCardClass(f){return formHasWrongResult(f)?'evaluated-wrong':'generated-green';}
 function formVisualStatus(f){const ids=indices(f).length?indices(f):snapGames(f).map(g=>g.index);let errors=0,missing=false;for(const i of ids){const r=actualResults[i];if(!valid(r)){missing=true;continue}if(!(f.picks?.[i]||[]).includes(r))errors++;}if(errors>0)return `<div class="form-result wrong">${fa(errors)} خطا</div>`;if(missing)return '<div class="form-result">در انتظار ثبت نتیجه همه مسابقات</div>';return '<div class="form-result healthy">فرم سالم · بدون خطا</div>';}
 function pickVisualClass(f,g,v){const result=actualResults[g.index];if(!valid(result))return '';const picked=(f.picks?.[g.index]||[]).includes(v);return !picked&&v===result?'missed':'';}
-function renderForms(){let total=forms.reduce((s,f)=>s+(Number.isFinite(price(f))?price(f):0),0);$('formTotal').textContent=fa(forms.length);$('grandTotal').textContent=fa(total);$('validTotal').textContent=fa(forms.filter(f=>Number.isFinite(price(f))&&price(f)>0).length);const duplicateCount=duplicateGroups().length;$('duplicateSummary').textContent=duplicateCount?`${fa(duplicateCount)} فرم تکراری شناسایی شد؛ از هر مورد مشابه، اولین نسخه حفظ می‌شود.`:'هیچ فرم تکراری وجود ندارد؛ فرم‌های جدید و کپی‌ها بررسی می‌شوند.';$('removeDuplicatesBtn').disabled=duplicateCount===0;const filtered=filteredForms(),pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));formPage=Math.min(formPage,pages-1);const start=formPage*PAGE_SIZE,shown=filtered.slice(start,start+PAGE_SIZE);const cards=shown.map(({f,i})=>{return `<div class="form form-ticket ${formCardClass(f)}"><div class="row"><b>فرم ${fa(i+1)} <span class="tag">${esc(f.method||'دستی')}</span> ${f.locked?'<span class="tag">قفل‌شده</span>':''}</b><b>${fa(price(f))} تومان</b></div>${formVisualStatus(f)}<div class="row"><button class="secondary" onclick="toggleFormLock(${i})">${f.locked?'بازکردن قفل فرم':'قفل فرم'}</button></div>${snapGames(f).map(g=>{const picked=f.picks[g.index]||[];return `<div class="row form-match-row" style="justify-content:space-between;border-top:1px solid #eee;padding:5px 0"><small class="form-match-name">${g.index+1}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</small><div class="picks form-match-picks">${OUT.map(v=>`<button class="pick outcome-${v==='1'?'home':v==='X'?'draw':'away'} ${picked.includes(v)?'on':''} ${pickVisualClass(f,g,v)}" title="${valid(actualResults[g.index])?(v===actualResults[g.index]?'نتیجه واقعی':(!picked.includes(actualResults[g.index])&&picked.includes(v)?'انتخاب اشتباه فرم':'')):''}" ${f.locked?'disabled':''} onclick="editPick(${i},${g.index},'${v}')">${v==='1'?'۱':v==='2'?'۲':'X'}</button>`).join('')}</div></div>`}).join('')}<div class="row"><button class="secondary" onclick="archiveForm(${i})">بایگانی</button><button class="danger" ${f.locked?'disabled':''} onclick="deleteForm(${i})">حذف</button></div></div>`}).join('');$('formsList').innerHTML=(filtered.length?`<p class="muted">نمایش ${fa(start+1)} تا ${fa(Math.min(start+PAGE_SIZE,filtered.length))} از ${fa(filtered.length)} فرم فیلترشده</p>${paginationHTML(pages)}`:'')+(Object.values(actualResults).some(valid)?'<div class="forms-legend"><span><i style="background:#d9f5e3;border:2px solid #168044"></i>تیک درست فرم</span><span><i style="background:#ffe1df;border:2px solid #c62828"></i>تیک اشتباه فرم</span><span><i style="background:#e7f2ff;border:2px dashed #2463a6"></i>نتیجه واقعی (اگر انتخاب نشده)</span></div>':'')+(cards||'<p class="muted">فرمی با این جست‌وجو یا فیلتر پیدا نشد.</p>')+(filtered.length>PAGE_SIZE?paginationHTML(pages):'');renderArchivedForms()}
+function renderForms(){let total=forms.reduce((s,f)=>s+(Number.isFinite(price(f))?price(f):0),0);$('formTotal').textContent=fa(forms.length);$('grandTotal').textContent=fa(total);$('validTotal').textContent=fa(forms.filter(f=>Number.isFinite(price(f))&&price(f)>0).length);const duplicateCount=duplicateGroups().length;$('duplicateSummary').textContent=duplicateCount?`${fa(duplicateCount)} فرم تکراری شناسایی شد؛ از هر مورد مشابه، اولین نسخه حفظ می‌شود.`:'هیچ فرم تکراری وجود ندارد؛ فرم‌های جدید و کپی‌ها بررسی می‌شوند.';$('removeDuplicatesBtn').disabled=duplicateCount===0;const filtered=filteredForms(),pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));formPage=Math.min(formPage,pages-1);const start=formPage*PAGE_SIZE,shown=filtered.slice(start,start+PAGE_SIZE);const cards=shown.map(({f,i})=>{return `<div class="form form-ticket ${formCardClass(f)} ${snapGames(f).length===13?'ticket-13':''}"><div class="row"><b>فرم ${fa(i+1)} <span class="tag">${esc(f.method||'دستی')}</span> ${f.locked?'<span class="tag">قفل‌شده</span>':''}</b><b>${fa(price(f))} تومان</b></div>${formVisualStatus(f)}<div class="row"><button class="secondary" onclick="toggleFormLock(${i})">${f.locked?'بازکردن قفل فرم':'قفل فرم'}</button></div>${snapGames(f).map(g=>{const picked=f.picks[g.index]||[];return `<div class="row form-match-row" style="justify-content:space-between;border-top:1px solid #eee;padding:5px 0"><small class="form-match-name">${g.index+1}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</small><div class="picks form-match-picks">${OUT.map(v=>`<button class="pick outcome-${v==='1'?'home':v==='X'?'draw':'away'} ${picked.includes(v)?'on':''} ${pickVisualClass(f,g,v)}" title="${valid(actualResults[g.index])?(v===actualResults[g.index]?'نتیجه واقعی':(!picked.includes(actualResults[g.index])&&picked.includes(v)?'انتخاب اشتباه فرم':'')):''}" ${f.locked?'disabled':''} onclick="editPick(${i},${g.index},'${v}')">${v==='1'?'۱':v==='2'?'۲':'X'}</button>`).join('')}</div></div>`}).join('')}<div class="row"><button class="secondary" onclick="archiveForm(${i})">بایگانی</button><button class="danger" ${f.locked?'disabled':''} onclick="deleteForm(${i})">حذف</button></div></div>`}).join('');$('formsList').innerHTML=(filtered.length?`<p class="muted">نمایش ${fa(start+1)} تا ${fa(Math.min(start+PAGE_SIZE,filtered.length))} از ${fa(filtered.length)} فرم فیلترشده</p>${paginationHTML(pages)}`:'')+(Object.values(actualResults).some(valid)?'<div class="forms-legend"><span><i style="background:#d9f5e3;border:2px solid #168044"></i>تیک درست فرم</span><span><i style="background:#ffe1df;border:2px solid #c62828"></i>تیک اشتباه فرم</span><span><i style="background:#e7f2ff;border:2px dashed #2463a6"></i>نتیجه واقعی (اگر انتخاب نشده)</span></div>':'')+(cards||'<p class="muted">فرمی با این جست‌وجو یا فیلتر پیدا نشد.</p>')+(filtered.length>PAGE_SIZE?paginationHTML(pages):'');renderArchivedForms()}
 function archiveForm(i){const f=forms[i];if(!f)return;archivedForms.unshift({...f,archivedAt:new Date().toISOString()});forms.splice(i,1);formPage=0;save();renderForms()}
 function restoreArchivedForm(i){const f=archivedForms[i];if(!f)return;const restored={...f};delete restored.archivedAt;forms.push(restored);archivedForms.splice(i,1);save();renderForms()}
 function restoreAllArchivedForms(){if(!Array.isArray(archivedForms)||!archivedForms.length){alert('فرمی در بایگانی وجود ندارد.');return}if(!confirm(`همه ${fa(archivedForms.length)} فرم بایگانی‌شده به فرم‌های من برگردند؟`))return;const restored=archivedForms.map(f=>{const copy={...f};delete copy.archivedAt;return copy});forms.push(...restored);archivedForms=[];formPage=0;save();renderForms();alert(`${fa(restored.length)} فرم با موفقیت به فرم‌های من برگشت.`)}
@@ -1074,7 +1126,7 @@ function randomStructureReport(){
  });
  const patternRows=Object.entries(summary.patterns).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${fa(n)}</td></tr>`).join('');
  const priceRows=Object.entries(summary.prices).sort((a,b)=>Number(a[0])-Number(b[0])).map(([k,n])=>`<tr><td>${k==='نامعتبر'?k:fa(k)+' تومان'}</td><td>${fa(n)}</td></tr>`).join('');
- const gameRows=summary.perGame.map(({game:g,counts:c})=>{const total=summary.total||0,pct=n=>total?Math.round(n/total*100):0,coverage=Object.fromEntries(OUT.map(v=>[v,batch.filter(f=>(f.picks?.[g.index]||[]).includes(v)).length]));const universe=g.locked?[g.fixedPick]:(g.allowed.length===1?OUT:g.allowed);const missing=universe.filter(v=>coverage[v]===0);const lowOdds=OUT.filter(v=>Number(oddsData[g.index]?.odds?.[v])>1&&Number(oddsData[g.index]?.odds?.[v])<=1.5);const lowMiss=lowOdds.filter(v=>coverage[v]<Math.ceil(total*.30));const status=missing.length?'ناقص: '+missing.join('، ')+' | '+(universe.length===3?'پوشش جزئی':'پوشش ناقص'): 'پوشش کامل';const quotaNote=lowOdds.length?` | ضریب≤۱٫۵۰: ${lowOdds.map(v=>v+' '+pct(coverage[v])+'٪').join('، ')} (هدف ۳۰٪)`+(lowMiss.length?'؛ هدف محقق نشد':'؛ هدف محقق شد'):'';return `<tr><td>${fa(g.index+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</td><td>${fa(c.single)} (${fa(pct(c.single))}٪)</td><td>${fa(c.double)} (${fa(pct(c.double))}٪)</td><td>${fa(c.triple)} (${fa(pct(c.triple))}٪)</td><td>${fa(coverage['1'])} (${fa(pct(coverage['1']))}٪)</td><td>${fa(coverage.X)} (${fa(pct(coverage.X))}٪)</td><td>${fa(coverage['2'])} (${fa(pct(coverage['2']))}٪)</td><td>${status}${quotaNote}</td></tr>`}).join('');
+ const gameRows=summary.perGame.map(({game:g,counts:c})=>{const total=summary.total||0,pct=n=>total?Math.round(n/total*100):0,coverage=Object.fromEntries(OUT.map(v=>[v,batch.filter(f=>(f.picks?.[g.index]||[]).includes(v)).length]));const universe=g.locked?[g.fixedPick]:(g.allowed.length===1?OUT:g.allowed);const missing=universe.filter(v=>coverage[v]===0);const status=missing.length?'ناقص: '+missing.join('، ')+' | '+(universe.length===3?'پوشش جزئی':'پوشش ناقص'): 'پوشش کامل';return `<tr><td>${fa(g.index+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</td><td>${fa(c.single)} (${fa(pct(c.single))}٪)</td><td>${fa(c.double)} (${fa(pct(c.double))}٪)</td><td>${fa(c.triple)} (${fa(pct(c.triple))}٪)</td><td>${fa(coverage['1'])} (${fa(pct(coverage['1']))}٪)</td><td>${fa(coverage.X)} (${fa(pct(coverage.X))}٪)</td><td>${fa(coverage['2'])} (${fa(pct(coverage['2']))}٪)</td><td>${status}</td></tr>`}).join('');
  const spread=values=>values.length?Math.max(...values)-Math.min(...values):0;const doubleFluctuation=spread(summary.perGame.map(x=>x.counts.double)),tripleFluctuation=spread(summary.perGame.map(x=>x.counts.triple));
  const target=summary.patterns['5 تک / 7 دابل / 1 تریپل']||0;
  return `<div class="condition"><h3>گزارش پوشش و ساختار فرم‌های Random</h3><div class="notice">فرم‌های اصلی Random بررسی شده‌اند؛ فرم‌های ترمیمی جدا هستند. تعداد فرم‌های بررسی‌شده: <b>${fa(summary.total)}</b> | فرم‌های دقیقاً با ساختار ۵ تک، ۷ دابل و ۱ تریپل: <b>${fa(target)}</b><br>نوسان گردش بین مسابقات: دابل ${fa(doubleFluctuation)} | تریپل ${fa(tripleFluctuation)} (اختلاف بیشترین و کمترین تعداد)</div><div class="grid2"><div><b>توزیع ساختار فرم‌ها</b><table><thead><tr><th>ترکیب</th><th>تعداد فرم</th></tr></thead><tbody>${patternRows||'<tr><td colspan="2">فرمی موجود نیست.</td></tr>'}</tbody></table></div><div><b>توزیع قیمت</b><table><thead><tr><th>قیمت هر فرم</th><th>تعداد</th></tr></thead><tbody>${priceRows||'<tr><td colspan="2">فرمی موجود نیست.</td></tr>'}</tbody></table></div></div><b>جایگاه دابل و تریپل در هر مسابقه</b><div style="overflow-x:auto"><table><thead><tr><th>مسابقه</th><th>تک</th><th>دابل</th><th>تریپل</th><th>حضور ۱</th><th>حضور X</th><th>حضور ۲</th><th>وضعیت پوشش</th></tr></thead><tbody>${gameRows}</tbody></table></div><small>این گزارش فقط نحوه پخش تیک‌ها را نشان می‌دهد؛ به‌تنهایی کیفیت پیش‌بینی یا احتمال سالم‌شدن فرم را اثبات نمی‌کند.</small></div>`;
