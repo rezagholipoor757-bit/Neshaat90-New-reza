@@ -1112,7 +1112,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   'const makeForm=(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)});';
  const code=helpers+source.slice(requiredStart,requiredEnd)+'\n'+source.slice(rotationStart,rotationEnd)+'\n'+
   source.slice(batchStart,batchEnd)+'\n'+source.slice(candidateStart,candidateEnd)+
-  '\nthis.games=games;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.recordRandomBatchRotation=recordRandomBatchRotation;';
+  '\nthis.games=games;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.recordRandomBatchRotation=recordRandomBatchRotation;this.recordSelectedRotationCoverage=recordSelectedRotationCoverage;this.randomStructureBalanceScore=randomStructureBalanceScore;';
  vm.runInContext(code,box);
  const plans=[{doubles:7,triples:1,cost:3840},{doubles:9,triples:0,cost:5120},{doubles:6,triples:2,cost:5760}];
  const batch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});
@@ -1130,5 +1130,36 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   if(coverage[i]['2']!==made)throw new Error('Program pick 2 must remain in every candidate for match '+(i+1));
   if(coverage[i]['1']<60||coverage[i].X<60)throw new Error('Program-picked match '+(i+1)+' did not receive both supplemental outcomes in the candidate pool: '+JSON.stringify(coverage[i]));
  }
- console.log('PASS: real 13-match program-pick scenario gives matches 8/10/12 mandatory 2 plus both supplements in at least 12% of the 500-candidate pool: '+JSON.stringify(coverage));
+ // Run the same quota-first final-pool selection used by generateBestRandom.
+ const finalState=box.createRandomBatchRotation(box.games,300,{mode:'combined'});
+ const selected=[],used=new Set();
+ for(let round=0;round<300;round++){
+  let best=-1,bestScore=-Infinity;
+  for(let i=0;i<pool.length;i++){
+   if(used.has(i))continue;
+   let need=0,gain=0;
+   for(const g of box.games){
+    if(g.locked)continue;
+    const state=finalState[g.index];if(!state)continue;
+    const picked=pool[i].picks[g.index]||[];
+    for(const v of ['1','X','2'].filter(v=>g.allowed.includes(v)||state.minimumByOutcome?.[v])){
+     const target=Math.max(state.minimumCoverage||0,state.minimumByOutcome?.[v]||0);
+     if((state.coverage[v]||0)<target){need++;if(picked.includes(v))gain++;}
+    }
+   }
+   const structure=box.randomStructureBalanceScore(pool[i],box.games,finalState);
+   const score=(need&&gain?1000000000+gain*1000000:0)+structure*100000;
+   if(score>bestScore){bestScore=score;best=i;}
+  }
+  if(best<0)break;
+  used.add(best);selected.push(pool[best]);
+  box.recordSelectedRotationCoverage(pool[best],box.games,finalState);
+ }
+ if(selected.length!==300||used.size!==300)throw new Error('Final Random selection must return 300 unique forms; got '+selected.length);
+ const finalCoverage=Object.fromEntries([7,9,11].map(i=>[i,{'1':0,X:0,'2':0}]));
+ for(const form of selected)for(const i of [7,9,11])for(const v of form.picks[i]||[])finalCoverage[i][v]++;
+ for(const i of [7,9,11]){
+  if(finalCoverage[i]['2']!==300||finalCoverage[i]['1']<36||finalCoverage[i].X<36)throw new Error('Final 300-form batch missed a mandatory/supplemental outcome for match '+(i+1)+': '+JSON.stringify(finalCoverage[i]));
+ }
+ console.log('PASS: real 13-match batch preserves primary 2 in 300/300 and both supplements in at least 36/300 final forms: '+JSON.stringify(finalCoverage));
 }
