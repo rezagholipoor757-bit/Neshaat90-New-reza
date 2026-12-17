@@ -418,6 +418,7 @@ function balancedWeightedPick(pool,w,batchState,index){
  const belowCap=entry?pool.filter(v=>!entry.maximumByOutcome?.[v]||(entry.coverage?.[v]||0)<entry.maximumByOutcome[v]):pool;
  const usable=belowCap.length?belowCap:pool;
  // سهمیه minimumByOutcome باید واقعاً اعمال شود؛ قبلاً چون minimumCoverage صفر بود، این شرط هیچ‌وقت اجرا نمی‌شد.
+ // تست تکمیلی این رفتار در test-random.js ثبت شده است.
  if(entry&&(floor>0||Object.keys(entry.minimumByOutcome||{}).length)){
   const under=usable.filter(v=>(entry.coverage?.[v]||0)<Math.max(floor,entry.minimumByOutcome?.[v]||0));
   if(under.length){
