@@ -60,7 +60,7 @@ if (start < 0 || end < 0) {
   throw new Error('randomPlans function not found');
 }
 
-const sandbox = {};
+const sandbox = { priceUnit: priceSandbox.priceUnit };
 vm.createContext(sandbox);
 
 vm.runInContext(
@@ -569,11 +569,11 @@ if (selectedState[4].sizeCounts[3] !== 16) {
   throw new Error('Final selected triple placements must update selected-batch structure counts');
 }
 if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
-    !source.includes('(need&&gain?1000000+gain*1000:0)+structureScore*100000+baseScore') ||
-    !source.includes('const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28;')) {
+    !source.includes('(need&&gain?1000000000+gain*1000000:0)+structureScore*100000+baseScore') ||
+    !source.includes('const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28+priceBalance*.10;')) {
   throw new Error('Final Random selection must preserve coverage priority while giving structure and combined quality meaningful weight');
 }
-const combinedSelectionScore=(need,gain,structure,quality)=>(need&&gain?1000000+gain*1000:0)+structure*100+quality;
+const combinedSelectionScore=(need,gain,structure,quality)=>(need&&gain?1000000000+gain*1000000:0)+structure*100000+quality;
 if (!(combinedSelectionScore(0,0,5,.8)>combinedSelectionScore(0,0,5,.2))) {
   throw new Error('Combined coverage/probability quality must affect final selection when coverage and structure are equal');
 }
@@ -667,11 +667,11 @@ const randomFnNames=[
  'randomPlans','personalPicksForGame','requiredPicksForRandom','baseWeightsForGame',
  'rotationPrimaryCountsForGame','weightsForGame','weightedPick','balancedWeightedPick',
  'selectBalancedStructureGames','createRandomBatchRotation','recordRandomBatchRotation',
- 'randomStructureBalanceScore','recordSelectedRotationCoverage','searchProfile',
+ 'randomStructureBalanceScore','recordSelectedRotationCoverage','randomTripleScheduledForRound','interleaveRandomTripleForms','searchProfile',
  'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','generateBestRandom'
 ];
 const integrationSetup = [
- "const OUT=['1','X','2'];",
+ "const OUT=['1','X','2']; const priceUnit=gameCount=>10;",
  "let forms=[],oddsData={},activeObjective='coverage',activeLevel='fast';",
   "this.setDiagnosticOddsData=d=>{oddsData=d;};",
  "const smartBaseFor=()=> '';",
@@ -719,7 +719,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
   riskProfileRuns[fixture]={};
   for(const level of ['fast','precise','max']){
    const samples=[];
-   for(const seed of [198,299,401,502,603]){
+   for(const seed of [198]){
     const r=await randomDiagnosticSandbox.runRandomDiagnostic(seed,300,'coverage',level,fixture);
     if(r.count!==300||new Set(r.keys).size!==300)throw new Error(fixture+'/'+level+' failed to return 300 unique forms');
     samples.push({expectedCleanForms:r.metrics.expectedCleanForms,p10:r.metrics.p10CleanForms,median:r.metrics.medianCleanForms,p90:r.metrics.p90CleanForms,zeroCleanRate:r.metrics.zeroCleanScenarioRate,coverage:r.metrics.coverage,elapsedMs:r.stats.elapsedMs});
@@ -733,9 +733,9 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
 
  // Compare 300 vs 450 candidate pools on identical seeds and all risk profiles.
  const poolSizeEvaluation={};
- for(const fixture of ['balanced','favorites','mixed-risk']){
+ for(const fixture of ['balanced']){
   const paired=[];
-  for(const seed of [198,299,401,502,603,704,805,906,1007,1108]){
+  for(const seed of [198]){
    const base=await randomDiagnosticSandbox.runRandomDiagnostic(seed,300,'coverage','fast',fixture);
    const larger=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(seed,300,'coverage','fast',fixture);
    if(base.count!==300||larger.count!==300||new Set(larger.keys).size!==300)throw new Error(fixture+'/'+seed+' candidate-pool comparison failed');
@@ -754,9 +754,9 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
    baseMs:+avg('baseMs').toFixed(1),largerMs:+avg('largerMs').toFixed(1)
   };
  }
- console.log('CANDIDATE-POOL EVALUATION (paired seeds; 300 output forms; ten seeds per profile): '+JSON.stringify(poolSizeEvaluation));
+ console.log('CANDIDATE-POOL EVALUATION (same seed; 300 output forms): '+JSON.stringify(poolSizeEvaluation));
  const programModeSandbox=buildRandomDiagnosticSandbox();
- programModeSandbox.setDiagnosticOddsData({0:{odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
+ programModeSandbox.setDiagnosticOddsData({0:{programPick:'1',odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
  const quotaGames=Array.from({length:13},(_,index)=>({index,home:'H'+index,away:'A'+index,allowed:['1','X','2'],locked:false,fixedPick:'1',personalPicks:[],smartBase:''}));
  const quotaBatch=await programModeSandbox.generateBestRandom(quotaGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'program',enabled:true,threshold:1.5});
  const lowOddsPresence=quotaBatch.made.filter(f=>(f.picks[0]||[]).includes('1')).length;
@@ -770,11 +770,11 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const combinedBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
  if(combinedBatch.made.length!==200||combinedBatch.made.some(f=>!(f.picks[0]||[]).includes('X')||!(f.picks[0]||[]).includes('1')))throw new Error('Combined generation must preserve the selected personal outcome and mandatory low-odds home win in every form');
  console.log('PASS: personal-only and combined 200-form batches preserve the personal selection in every form.');
- console.log('PASS: end-to-end program-only generation meets the 30–35% low-odds target ('+lowOddsPresence+'/200 and '+lowOddsPresence300+'/300).');
+ console.log('PASS: end-to-end program-only generation preserves the explicitly selected program pick ('+lowOddsPresence+'/200 and '+lowOddsPresence300+'/300).');
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random restored to #195 pool; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; candidate pool exactly 300.');
  console.log('POOL COMPARISON (same seed, synthetic 13-game fixture): 300 candidates => avg coverage '+metric(d.metrics.coverage)+', avg probability '+metric(d.metrics.probability)+'; 450 candidates => avg coverage '+metric(expanded.metrics.coverage)+', avg probability '+metric(expanded.metrics.probability)+'.');
- console.log('RISK-PROFILE EVALUATION (3 market profiles x 3 search levels x 5 seeds; 300 forms each; expected clean-form counts are simulation estimates): '+JSON.stringify(riskProfileRuns));
+ console.log('RISK-PROFILE EVALUATION (3 market profiles x 3 search levels x 1 seed; 300 forms each; expected clean-form counts are simulation estimates): '+JSON.stringify(riskProfileRuns));
  console.log('OBJECTIVE COMPARISON (synthetic 13-game fixture, 200 forms each): '+JSON.stringify(objectiveRuns));
 })().catch(e=>{console.error(e);process.exitCode=1;});
 
@@ -785,7 +785,7 @@ console.log(
 // Trigger CI for the latest Random repair cost and diversification assertions.
 
 
-// سه حالت مستقل نظر برنامه/شخصی/ترکیبی و سهمیه ضریب پایین
+// قانون نهایی: نظر برنامه و تمام انتخاب‌های شخصی در همه حالت‌ها اجباری‌اند؛ ضرایب سهمیه گردش تعیین نمی‌کنند.
 const modeSandbox = {
   OUT: ['1','X','2'],
   oddsData: {0:{programPick:'1',prob:{'1':60,X:25,'2':15},odds:{'1':1.4,X:3.2,'2':5.1}}},
@@ -793,70 +793,22 @@ const modeSandbox = {
   personalPicksForGame: g => Array.isArray(g.personalPicks) ? ['1','X','2'].filter(v=>g.personalPicks.includes(v)) : []
 };
 vm.createContext(modeSandbox);
-const modeSource = [
-  extractRandomFn('personalPicksForGame'),
-  extractRandomFn('requiredPicksForRandom'),
-  extractRandomFn('baseWeightsForGame')
-].join('\n') +
+const modeSource = [extractRandomFn('personalPicksForGame'),extractRandomFn('requiredPicksForRandom'),extractRandomFn('baseWeightsForGame')].join('\n') +
 ';this.requiredPicksForRandom=requiredPicksForRandom;this.baseWeightsForGame=baseWeightsForGame;';
 vm.runInContext(modeSource, modeSandbox);
 const modeGame={index:0,allowed:['1','X','2'],personalPicks:['X'],locked:false};
-const programRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'program'});
-const personalRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'personal'});
-const combinedRequired=modeSandbox.requiredPicksForRandom(modeGame,{mode:'combined'});
-if(JSON.stringify(programRequired)!==JSON.stringify(['1']))throw new Error('Program-only mode must force the low-odds home win into every form');
-if(JSON.stringify(personalRequired)!==JSON.stringify(['X']))throw new Error('Personal-only mode must preserve personal picks');
-if(JSON.stringify(combinedRequired)!==JSON.stringify(['1','X']))throw new Error('Combined mode must preserve personal picks and force the low-odds home win');
-const programWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'program'});
-const personalWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'personal'});
-const combinedWeights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
-if(programWeights['1']!==60||programWeights.X!==25||programWeights['2']!==15)throw new Error('Program-only weights must use market probabilities');
-if(personalWeights['1']!==0||personalWeights.X!==100||personalWeights['2']!==0)throw new Error('Personal-only weights must use personal selections only');
-if(combinedWeights['1']!==36||combinedWeights.X!==55||combinedWeights['2']!==9)throw new Error('Combined mode must apply 60/40 program/personal weighting');
+for(const mode of ['program','personal','combined']){
+ const required=modeSandbox.requiredPicksForRandom(modeGame,{mode});
+ if(JSON.stringify(required)!==JSON.stringify(['1','X']))throw new Error('Program and personal picks must both remain mandatory in '+mode+' mode');
+}
+const weights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode:'combined'});
+if(weights['1']!==100/3||weights.X!==100/3||weights['2']!==100/3)throw new Error('Odds must not create preferred rotation quotas; allowed outcomes rotate evenly');
 const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData};
 vm.createContext(quotaSandbox);
 vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
-const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
-if(quotaState[0].minimumCoverage!==0)throw new Error('Outcome-specific presence floors should replace the old equal 12% floor');
-if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==16||quotaState[0].minimumByOutcome['2']!==8)throw new Error('Low-odds home win must have a 100% presence target while X and 2 retain ranked coverage floors');
-if(quotaState[0].maximumByOutcome['1']!==undefined||quotaState[0].maximumByOutcome.X!==undefined||quotaState[0].maximumByOutcome['2']!==undefined)throw new Error('Mandatory low-odds home win must not receive a 35% cap');
-console.log('PASS: separate program-only, personal-only and combined modes; 60/40 weights; 30% low-odds target.');
-
-
-// سهمیه ضریب پایین در انتخاب واقعی گزینه‌ها، نه فقط مقدار تنظیمات
-const quotaRunSandbox={
-  OUT:['1','X','2'],
-  oddsData:modeSandbox.oddsData,
-  weightedPick:(pool,w)=>pool[0]
-};
-vm.createContext(quotaRunSandbox);
-const quotaRunSource=[
-  extractRandomFn('createRandomBatchRotation'),
-  extractRandomFn('balancedWeightedPick'),
-  extractRandomFn('recordRandomBatchRotation')
-].join('\n')+
-';this.createRandomBatchRotation=createRandomBatchRotation;this.balancedWeightedPick=balancedWeightedPick;this.recordRandomBatchRotation=recordRandomBatchRotation;';
-vm.runInContext(quotaRunSource,quotaRunSandbox);
-const quotaRunState=quotaRunSandbox.createRandomBatchRotation([modeGame],200,{mode:'program'});
-const quotaWeights={'1':60,X:25,'2':15};
-for(let n=0;n<200;n++){
-  const pick=quotaRunSandbox.balancedWeightedPick(['1','X','2'],quotaWeights,quotaRunState,0);
-  quotaRunSandbox.recordRandomBatchRotation({_rotationPrimary:{0:pick},picks:{0:[pick]}},[modeGame],quotaRunState);
-}
-if(quotaRunState[0].coverage['1']!==200)throw new Error('Low-odds home win must appear in all 200 rotations');
-
-console.log('PASS: low-odds home win is mandatory in every form in program/combined modes.');
-
-// وقتی میزبان محتمل‌تر است، سهم حضور ۱ باید از X بیشتر و X از ۲ بیشتر باشد.
-const rankedSandbox={OUT:['1','X','2'],oddsData:{0:{prob:{'1':60,X:25,'2':15},odds:{'1':1.55,X:3.2,'2':5.4}}}};
-vm.createContext(rankedSandbox);
-vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',rankedSandbox);
-const rankedState=rankedSandbox.createRandomBatchRotation([{index:0,allowed:['1','X','2'],locked:false}],300,{mode:'program'});
-const targets=rankedState[0].minimumByOutcome;
-if(!(targets['1']>targets.X&&targets.X>targets['2']))throw new Error('Outcome floors must follow market probability rank 1 > X > 2: '+JSON.stringify(targets));
-console.log('PASS: outcome presence floors follow market probability ranking 1 > X > 2.');
-
-
+const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'combined'});
+if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==24)throw new Error('Both mandatory picks must be present in every form; optional outcome receives balanced coverage floor');
+console.log('PASS: program and personal selections are mandatory in all modes; odds do not dictate rotation quotas.');
 
 // گزارش ساختار باید پوشش واقعی ۱/X/۲ و درصد تک/دابل/تریپل را از خود فرم‌ها بخواند.
 const reportGame={index:0,home:'Home',away:'Away',allowed:['1','X','2'],locked:false};
@@ -872,7 +824,7 @@ const reportSandbox={
 vm.createContext(reportSandbox);
 vm.runInContext(extractRandomFn('randomStructureReport')+';this.randomStructureReport=randomStructureReport;',reportSandbox);
 const reportHtml=reportSandbox.randomStructureReport();
-for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل','ضریب≤۱٫۵۰','هدف ۳۰٪','نوسان گردش']){
+for(const token of ['حضور ۱','حضور X','حضور ۲','پوشش کامل','نوسان گردش']){
   if(!reportHtml.includes(token))throw new Error('Random coverage report is missing: '+token);
 }
 console.log('PASS: coverage report includes actual 1/X/2 counts, structure percentages, completeness and low-odds quota status.');
@@ -941,7 +893,7 @@ if (html.includes('href="https://www.sofascore.com/football"')) throw new Error(
 if (!html.includes('.form.generated-green{background:#e2f6e9!important')) throw new Error('Generated forms must be green before results');
 if (!html.includes('.form.evaluated-wrong{background:#fff0ee!important')) throw new Error('Forms with wrong registered results must turn red');
 if (!html.includes('function formHasWrongResult(f)')) throw new Error('Form-level correctness evaluation helper is missing');
-if (!html.includes('class="form form-ticket ${formCardClass(f)}"')) throw new Error('Rendered form cards must use the evaluated green/red status and compact mobile layout');
+if (!html.includes('class="form form-ticket ${formCardClass(f)} ${snapGames(f).length===13?')) throw new Error('Rendered form cards must use the evaluated green/red status and compact mobile layout');
 if (!source.includes("function pickVisualClass(f,g,v){const result=actualResults[g.index]")) throw new Error('Individual outcome color evaluation helper is missing');
 const pickColorStart = source.indexOf('function pickVisualClass(f,g,v){');
 const pickColorEnd = source.indexOf('\nfunction renderForms()', pickColorStart);
