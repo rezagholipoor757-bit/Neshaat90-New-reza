@@ -1013,9 +1013,32 @@ if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCove
  const start=source.indexOf('function rotationCountsForGame(');
  const end=source.indexOf('\nfunction createRandomBatchRotation(',start);
  if(start<0||end<0)throw new Error('Rotation helpers not found');
- const box={OUT:['1','X','2'],forms:[{method:'Random',picks:{0:['1','X']}},{method:'Random',picks:{0:['1','2']}}],isGameVoided:()=>false};
+ const box={OUT:['1','X','2'],forms:[{method:'Random',locked:true,picks:{0:['1','X']}},{method:'Random',locked:true,picks:{0:['1','2']}},{method:'Random',locked:false,picks:{0:['X']}}],isGameVoided:()=>false};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+'\nthis.rotationCountsForGame=rotationCountsForGame;this.weightsForGame=weightsForGame;',box);
  const counts=box.rotationCountsForGame(0);
- if(counts.counts['1']!==2||counts.counts.X!==1||counts.counts['2']!==1)throw new Error('Rotation coverage must count all picks in multi-outcome forms');
+ if(counts.counts['1']!==2||counts.counts.X!==1||counts.counts['2']!==1||counts.total!==2)throw new Error('Rotation must count all picks in locked forms and ignore unlocked forms that are replaced by the next batch');
+}
+
+
+// Regression: a single allowed base outcome may be expanded to a double when the price plan requires it.
+{
+ const box={
+  OUT:['1','X','2'],
+  requiredPicksForRandom:()=>[],
+  baseWeightsForGame:()=>({'1':80,X:15,'2':5}),
+  weightsForGame:()=>({'1':80,X:15,'2':5}),
+  selectBalancedStructureGames:(pool,need)=>pool.slice(0,need),
+  balancedWeightedPick:pool=>pool[0],
+  makeForm:(method,picks)=>({method,picks}),
+  price:()=>2
+ };
+ vm.createContext(box);
+ const start=source.indexOf('function makeRandomCandidate(');
+ const end=source.indexOf('\nfunction randomMaxPrice(',start);
+ if(start<0||end<0)throw new Error('Random candidate function boundaries missing for single-option regression');
+ vm.runInContext(source.slice(start,end)+';this.makeRandomCandidate=makeRandomCandidate;',box);
+ const g={index:0,allowed:['1'],locked:false};
+ const made=box.makeRandomCandidate([g],[{doubles:1,triples:0,cost:2}],{'1':80,X:15,'2':5});
+ if(!made||made.picks[0].length!==2||!made.picks[0].includes('1'))throw new Error('A single-option game must be expandable to a double when the selected price plan requires it, without losing its base pick');
 }
