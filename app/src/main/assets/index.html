@@ -356,13 +356,13 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
 }
 function rotationCountsForGame(index){
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
- forms.forEach(f=>{if(!String(f.method||'').startsWith('Random'))return;const picks=f.picks?.[index]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
+ forms.forEach(f=>{if(!String(f.method||'').startsWith('Random')||f.locked!==true)return;const picks=f.picks?.[index]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
  return {counts,total};
 }
 function rotationPrimaryCountsForGame(index){
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
  forms.forEach(f=>{
-  if(!String(f.method||'').startsWith('Random'))return;
+  if(!String(f.method||'').startsWith('Random')||f.locked!==true)return;
   const picks=f.picks?.[index]||[];
   if(picks.length!==1)return;
   counts[picks[0]]++;total++;
@@ -572,11 +572,12 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:Math.max(1,required.length);
    const allowed=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
    // وقتی دو انتخاب اجباری داریم، تریپل می‌تواند فقط گزینه سوم را اضافه کند؛ دو انتخاب پایه حذف نمی‌شوند.
-   if(targetSize===3&&(required.length===2||g.allowed.length===1))allowed.splice(0,allowed.length,...OUT);
+   if((targetSize===3&&required.length===2)||(targetSize>=2&&g.allowed.length===1))allowed.splice(0,allowed.length,...OUT);
    selected=[...required];const pool=allowed.filter(v=>!selected.includes(v));
    while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
    if(selected.length!==targetSize)return null;
    rotationPrimary[g.index]=selected[0];
+   // اگر فقط یک گزینه مجاز ثبت شده باشد، دبل/تریپل تکمیلی طبق ظرفیت قیمت می‌تواند گزینه‌های دیگر را اضافه کند؛ انتخاب‌های اجباری حفظ می‌شوند.
    // امتیاز احتمال مستقل از گردش و سهمیه‌بندی بچ محاسبه می‌شود.
    const probabilityWeights=baseWeightsForGame(g,w,smartConfig);
    const probabilityUniverse=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
