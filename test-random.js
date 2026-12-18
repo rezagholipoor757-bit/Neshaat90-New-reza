@@ -1109,7 +1109,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  const oddsLiteral=JSON.stringify(Object.fromEntries(Object.entries(programPicks).map(([i,p])=>[i,{programPick:p,prob:{'1':p==='2'?18:55,X:p==='2'?20:25,'2':p==='2'?62:20}}])));
  const gameLiteral=JSON.stringify(Array.from({length:13},(_,index)=>({
   index,allowed:index===1?['1']:['1','X','2'],locked:index===1,fixedPick:'1',
-  voided:index===1,personalPicks:[]
+  voided:index===1,personalPicks:index===0?['X']:index===5?['1']:[]
  })));
  const box={OUT:['1','X','2'],oddsData:JSON.parse(oddsLiteral),forms:[],isGameVoided:()=>false,
   personalPicksForGame:g=>Array.isArray(g.personalPicks)?g.personalPicks:[],smartBaseFor:()=>'',smartRecommendation:()=>null,
@@ -1174,7 +1174,16 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  for(const i of [7,9,11]){
   if(finalCoverage[i]['2']!==300||finalCoverage[i]['1']<36||finalCoverage[i].X<36)throw new Error('Final 300-form batch missed a mandatory/supplemental outcome for match '+(i+1)+': '+JSON.stringify(finalCoverage[i]));
  }
- console.log('PASS: real 13-match batch preserves primary 2 in 300/300 and both supplements in at least 36/300 final forms: '+JSON.stringify(finalCoverage));
+ // Controlled mixed-source regression: program 1 + personal X, and program 2 + personal 1,
+ // must both remain intact in every one of the final 300 selected forms.
+ const mandatoryByIndex={0:['1','X'],5:['1','2']};
+ for(let formIndex=0;formIndex<selected.length;formIndex++){
+  for(const [gameIndex,required] of Object.entries(mandatoryByIndex)){
+   const actual=selected[formIndex].picks[gameIndex]||[];
+   if(!required.every(value=>actual.includes(value)))throw new Error('Program + personal mandatory picks were split or removed in final form '+(formIndex+1)+', match '+(Number(gameIndex)+1)+': '+JSON.stringify(actual));
+  }
+ }
+ console.log('PASS: final 300 forms preserve program+personal doubles in 300/300; supplemental coverage: '+JSON.stringify(finalCoverage));
 }
 
 
