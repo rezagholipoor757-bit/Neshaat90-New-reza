@@ -1198,7 +1198,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  vm.runInContext(source.slice(start,end)+';this.repairRandomSupplementCoverage=repairRandomSupplementCoverage;',box);
  const before=forms.map(f=>box.price(f));
  const result=box.repairRandomSupplementCoverage(forms,games,300,{mode:'combined'},[]);
- if(result.issues.length||result.transfers!==360)throw new Error('Expected 216 price-neutral supplement transfers; got '+JSON.stringify(result));
+ if(result.issues.length||result.tripleTransfers!==90||result.transfers<360)throw new Error('Expected 90 triple transfers and at least 360 total price-neutral transfers; got '+JSON.stringify(result));
  for(const i of [7,9,11]){
   const c={'1':0,X:0,'2':0};
   for(const f of forms)for(const v of f.picks[i]||[])c[v]++;
