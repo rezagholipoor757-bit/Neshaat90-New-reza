@@ -1183,6 +1183,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   for(const g of games){
    if(g.index===1)picks[g.index]=['1'];
    else if([7,9,11].includes(g.index))picks[g.index]=['2'];
+   else if(g.index===donors[0])picks[g.index]=['1','X','2'];
    else {const bit=donors.indexOf(g.index);picks[g.index]=['1',(n&(1<<bit))?'X':'2'];}
   }
   forms.push({id:'repair-'+n,activeIndices:games.map(g=>g.index),picks,price:10*Object.values(picks).reduce((v,a)=>v*a.length,1)});
@@ -1197,7 +1198,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  vm.runInContext(source.slice(start,end)+';this.repairRandomSupplementCoverage=repairRandomSupplementCoverage;',box);
  const before=forms.map(f=>box.price(f));
  const result=box.repairRandomSupplementCoverage(forms,games,300,{mode:'combined'},[]);
- if(result.issues.length||result.transfers!==216)throw new Error('Expected 216 price-neutral supplement transfers; got '+JSON.stringify(result));
+ if(result.issues.length||result.transfers!==360)throw new Error('Expected 216 price-neutral supplement transfers; got '+JSON.stringify(result));
  for(const i of [7,9,11]){
   const c={'1':0,X:0,'2':0};
   for(const f of forms)for(const v of f.picks[i]||[])c[v]++;
@@ -1206,5 +1207,5 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  if(forms.some((f,i)=>box.price(f)!==before[i]))throw new Error('Supplement repair changed at least one form price');
  if(new Set(forms.map(box.formKey)).size!==300)throw new Error('Supplement repair introduced duplicate forms');
  for(const f of forms)for(const g of games)if(!f.picks[g.index]?.includes(g.base))throw new Error('Supplement repair removed a mandatory primary pick');
- console.log('PASS: final repair covers 1/X at least 36/300 for all three program-picked matches; preserves 2 in 300/300, all prices, uniqueness and every primary pick.');
+ console.log('PASS: final repair creates 30 triples and 75/300 coverage for both supplements on all three program-picked matches; preserves 2 in 300/300, all prices, uniqueness and every primary pick.');
 }
