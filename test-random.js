@@ -782,10 +782,12 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  if(combinedBatch.made.length!==200||combinedBatch.made.some(f=>!(f.picks[0]||[]).includes('X')||!(f.picks[0]||[]).includes('1')))throw new Error('Combined generation must preserve the selected personal outcome and mandatory low-odds home win in every form');
  console.log('PASS: personal-only and combined 200-form batches preserve the personal selection in every form.');
 
- const finalDoubleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['2']:[],smartBase:i===0?'X':g.smartBase}));
+ programModeSandbox.setDiagnosticOddsData({0:{programPick:'X',odds:{'1':3.2,X:1.4,'2':5.1},prob:{'1':25,X:60,'2':15}}});
+ const finalDoubleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['2']:[],smartBase:g.smartBase}));
  const finalDoubleBatch=await programModeSandbox.generateBestRandom(finalDoubleGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
  if(finalDoubleBatch.made.length!==300||finalDoubleBatch.made.some(f=>!['X','2'].every(v=>(f.picks[0]||[]).includes(v))))throw new Error('Final double X2 must remain intact in all 300 forms; no splitting across forms is allowed');
- const finalTripleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X','2']:[],smartBase:i===0?'1':g.smartBase}));
+ programModeSandbox.setDiagnosticOddsData({0:{programPick:'1',odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
+ const finalTripleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X','2']:[],smartBase:g.smartBase}));
  const finalTripleBatch=await programModeSandbox.generateBestRandom(finalTripleGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
  if(finalTripleBatch.made.length!==300||finalTripleBatch.made.some(f=>!['1','X','2'].every(v=>(f.picks[0]||[]).includes(v))))throw new Error('Final triple 1X2 must remain intact in all 300 forms; no splitting across forms is allowed');
  console.log('PASS: final X2 double and 1X2 triple are preserved unchanged in all 300 forms.');
