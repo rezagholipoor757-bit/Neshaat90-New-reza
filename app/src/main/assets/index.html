@@ -769,7 +769,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
   const targetAllowed=OUT.filter(v=>(target.allowed||OUT).includes(v)||targetRequired.includes(v));
   const targetBaseLength=Math.max(1,targetRequired.length);
   const targetPrimary=targetRequired.length===1?targetRequired[0]:null;
-  if(!targetPrimary)continue;
+  if(targetPrimary!=='2')continue;
   const supplements=targetAllowed.filter(v=>v!==targetPrimary);
   if(supplements.length!==2)continue;
   let madeTriples=made.filter(f=>(f.picks?.[target.index]||[]).length===3).length;
