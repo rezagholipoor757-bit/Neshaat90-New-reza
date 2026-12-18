@@ -784,7 +784,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
       for(const remove of donorPicks){
        if(protectedPicks.includes(remove))continue;
        if(!donorRequired.every(v=>donorPicks.includes(v)))continue;
-       if(!donorBase.every(v=>donorPicks.includes(v.filter? v : v)))continue;
+       if(!donorBase.every(v=>donorPicks.includes(v)))continue;
        const remaining=donorPicks.filter(v=>v!==remove);
        if(!protectedPicks.every(v=>remaining.includes(v)))continue;
        const donorCount=counts[donor.index]?.[remove]||0;
@@ -879,7 +879,7 @@ async function generateRandom(){
    if(made.length<targetCount)reason=`پس از ${fa(tries)} تلاش محدود، ${fa(made.length)} فرم تازه پیدا شد؛ برای جلوگیری از کندشدن گوشی جست‌وجو متوقف شد.`;
   }
  }
- if(made.length&&smartEnabled&&$('smartPatternMode')?.value!=='exact'){
+ if(made.length&&$('smartPatternMode')?.value!=='exact'){
   const repair=repairRandomSupplementCoverage(made,ag,targetCount,smartConfig,preserved);
   if(repair.issues.length)reason+=(reason?' | ':'')+'ترمیم پوشش: '+repair.issues.join('؛ ');
  }
