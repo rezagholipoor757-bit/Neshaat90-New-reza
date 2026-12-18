@@ -1183,8 +1183,11 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   for(const g of games){
    if(g.index===1)picks[g.index]=['1'];
    else if([7,9,11].includes(g.index))picks[g.index]=['2'];
-   else if(g.index===donors[0])picks[g.index]=['1','X','2'];
-   else {const bit=donors.indexOf(g.index);picks[g.index]=['1',(n&(1<<bit))?'X':'2'];}
+   else {
+    const donorPosition=donors.indexOf(g.index),tripleDonor=n%donors.length;
+    if(donorPosition===tripleDonor)picks[g.index]=['1','X','2'];
+    else {const pattern=Math.floor(n/donors.length),bit=donorPosition-(donorPosition>tripleDonor?1:0);picks[g.index]=['1',(pattern&(1<<bit))?'X':'2'];}
+   }
   }
   forms.push({id:'repair-'+n,activeIndices:games.map(g=>g.index),picks,price:10*Object.values(picks).reduce((v,a)=>v*a.length,1)});
  }
