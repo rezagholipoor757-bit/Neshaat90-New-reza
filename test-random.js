@@ -1205,7 +1205,8 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  for(const i of [7,9,11]){
   const c={'1':0,X:0,'2':0};
   for(const f of forms)for(const v of f.picks[i]||[])c[v]++;
-  if(c['2']!==300||c['1']<36||c.X<36)throw new Error('Supplement repair missed match '+(i+1)+': '+JSON.stringify(c));
+  const triples=forms.filter(f=>(f.picks[i]||[]).length===3).length;
+  if(c['2']!==300||c['1']<75||c.X<75||triples<30)throw new Error('Supplement/triple repair missed match '+(i+1)+': '+JSON.stringify({coverage:c,triples}));
  }
  if(forms.some((f,i)=>box.price(f)!==before[i]))throw new Error('Supplement repair changed at least one form price');
  if(new Set(forms.map(box.formKey)).size!==300)throw new Error('Supplement repair introduced duplicate forms');
