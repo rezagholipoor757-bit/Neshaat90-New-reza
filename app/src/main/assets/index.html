@@ -744,6 +744,7 @@ function smartCheck(ag,min,max,count){
 function previewSmartRandom(){const ag=randomGenerationGames(),countRaw=readNum('formCount'),min=readNum('minForm'),max=readNum('maxForm');if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است.');if(!Number.isInteger(countRaw)||countRaw<1||!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<min)return alert('تعداد فرم و بازه قیمت را بررسی کن.');const locked=forms.filter(f=>String(f.method||'').startsWith('Random')&&f.locked).length;const check=smartCheck(ag,min,max,Math.max(0,Math.min(300,countRaw)-locked));const preview=[`درخواست: ${fa(Math.min(300,countRaw))} فرم | بازه قیمت: ${fa(min)} تا ${fa(max)} تومان`,`مسابقات فعال: ${fa(ag.length)} | فرم‌های قفل‌شده قبلی: ${fa(locked)} | ترکیب‌های قیمتی قابل بررسی: ${fa(check.plans.length)}`, ...check.rows];$('smartPreview').innerHTML=`<b>${check.issues.length?'نیازمند اصلاح':'بررسی اولیه بدون تعارض آشکار'}</b><br>${preview.map(esc).join('<br>')}${check.issues.length?'<hr><b class="bad">موارد نیازمند اصلاح:</b><br>'+check.issues.map(esc).join('<br>'):'<br><small>این پیش‌نمایش امکان‌پذیری اولیه را بررسی می‌کند؛ تعداد فرم یکتا و نهایی پس از تولید مشخص می‌شود.</small>'}`;return !check.issues.length;}
 function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,existingForms=[]){
  if(!Array.isArray(made)||!made.length)return {transfers:0,issues:[],floor:0,tripleQuota:0};
+ const baseFloor=Math.max(1,Math.ceil(Math.min(Number(targetCount)||made.length,made.length)*.12));
  const floor=Math.max(1,Math.ceil(Math.min(Number(targetCount)||made.length,made.length)*.25));
  const tripleQuota=Math.max(1,Math.ceil(Math.min(Number(targetCount)||made.length,made.length)*.10));
  const counts={},requiredByIndex={},baseFor=(g,form,picks)=>{
@@ -754,6 +755,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
   return picks.length?[picks[0]]:[];
  };
  const seen=new Set([...(existingForms||[]),...made].map(formKey));
+ const floorFor=g=>{const r=requiredByIndex[g.index]||[];return r.length===1&&r[0]==='2'?floor:baseFloor;};
  for(const g of ag){
   const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
   requiredByIndex[g.index]=required;
@@ -797,7 +799,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
      const removable=donorPicks.filter(v=>!protectedPicks.includes(v));
      if(removable.length!==2)continue;
      const donorOptional=removable.every(v=>(donor.allowed||OUT).includes(v)&&!donorRequired.includes(v));
-     if(donorOptional&&removable.some(v=>(counts[donor.index]?.[v]||0)-1<floor))continue;
+     if(donorOptional&&removable.some(v=>(counts[donor.index]?.[v]||0)-1<floorFor(donor)))continue;
      const next={...form,picks:{...form.picks}};
      next.picks[target.index]=OUT.filter(v=>targetPicks.includes(v)||supplements.includes(v));
      next.picks[donor.index]=OUT.filter(v=>protectedPicks.includes(v));
@@ -825,7 +827,8 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
   const targetBaseLength=Math.max(1,targetRequired.length);
   for(const outcome of targetAllowed){
    if(targetRequired.includes(outcome))continue;
-   let missing=Math.max(0,floor-(counts[target.index]?.[outcome]||0));
+   const targetFloor=floorFor(target);
+   let missing=Math.max(0,targetFloor-(counts[target.index]?.[outcome]||0));
    while(missing>0){
     let best=null;
     for(let fi=0;fi<made.length;fi++){
@@ -846,7 +849,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
        if(!protectedPicks.every(v=>remaining.includes(v)))continue;
        const donorCount=counts[donor.index]?.[remove]||0;
        const donorOptional=(donor.allowed||OUT).includes(remove)&&!donorRequired.includes(remove);
-       if(donorOptional&&donorCount-1<floor)continue;
+       if(donorOptional&&donorCount-1<floorFor(donor))continue;
        const next={...form,picks:{...form.picks}};
        next.picks[target.index]=OUT.filter(v=>targetPicks.includes(v)||v===outcome);
        next.picks[donor.index]=OUT.filter(v=>remaining.includes(v));
@@ -866,10 +869,10 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
     made[best.fi].price=price(made[best.fi]);
     transfers++;missing--;
    }
-   if(missing>0)issues.push(`مسابقه ${target.index+1} گزینه ${outcome}: سهمیه مکمل ${floor}تایی کامل نشد؛ ${missing} مورد باقی ماند.`);
+   if(missing>0)issues.push(`مسابقه ${target.index+1} گزینه ${outcome}: سهمیه مکمل ${targetFloor}تایی کامل نشد؛ ${missing} مورد باقی ماند.`);
   }
  }
- return {transfers,tripleTransfers,issues,floor,tripleQuota,coverage:counts};
+ return {transfers,tripleTransfers,issues,floor,baseFloor,tripleQuota,coverage:counts};
 }
 async function generateRandom(){
  const ag=randomGenerationGames(),countRaw=readNum('formCount');let min=readNum('minForm'),max=readNum('maxForm'),targetPrices=null;const priceMode=$('priceMode')?.value||'range';if(priceMode==='targets'){const raw=String($('targetPrices')?.value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const parts=raw.split(/[,،;؛\s]+/).filter(Boolean);if(!parts.length||parts.some(v=>!/^\d+$/.test(v)||Number(v)<1||!Number.isSafeInteger(Number(v))))return alert('قیمت‌های دلخواه را به‌صورت عدد صحیح مثبت و با ویرگول وارد کن');targetPrices=[...new Set(parts.map(Number))];min=Math.min(...targetPrices);max=Math.max(...targetPrices);}let w;
