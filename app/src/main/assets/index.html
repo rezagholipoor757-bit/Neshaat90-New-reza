@@ -742,6 +742,78 @@ function smartCheck(ag,min,max,count){
  return {threshold,plans,issues,rows,count,patternCheck};
 }
 function previewSmartRandom(){const ag=randomGenerationGames(),countRaw=readNum('formCount'),min=readNum('minForm'),max=readNum('maxForm');if(!ag.length)return alert('حداقل یک مسابقه فعال لازم است.');if(!Number.isInteger(countRaw)||countRaw<1||!Number.isInteger(min)||!Number.isInteger(max)||min<1||max<min)return alert('تعداد فرم و بازه قیمت را بررسی کن.');const locked=forms.filter(f=>String(f.method||'').startsWith('Random')&&f.locked).length;const check=smartCheck(ag,min,max,Math.max(0,Math.min(300,countRaw)-locked));const preview=[`درخواست: ${fa(Math.min(300,countRaw))} فرم | بازه قیمت: ${fa(min)} تا ${fa(max)} تومان`,`مسابقات فعال: ${fa(ag.length)} | فرم‌های قفل‌شده قبلی: ${fa(locked)} | ترکیب‌های قیمتی قابل بررسی: ${fa(check.plans.length)}`, ...check.rows];$('smartPreview').innerHTML=`<b>${check.issues.length?'نیازمند اصلاح':'بررسی اولیه بدون تعارض آشکار'}</b><br>${preview.map(esc).join('<br>')}${check.issues.length?'<hr><b class="bad">موارد نیازمند اصلاح:</b><br>'+check.issues.map(esc).join('<br>'):'<br><small>این پیش‌نمایش امکان‌پذیری اولیه را بررسی می‌کند؛ تعداد فرم یکتا و نهایی پس از تولید مشخص می‌شود.</small>'}`;return !check.issues.length;}
+function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,existingForms=[]){
+ if(!Array.isArray(made)||!made.length)return {transfers:0,issues:[],floor:0};
+ const floor=Math.max(1,Math.ceil(Math.min(Number(targetCount)||made.length,made.length)*.12));
+ const counts={},requiredByIndex={},baseFor=(g,form,picks)=>{
+  const required=requiredByIndex[g.index]||[];
+  if(required.length)return required;
+  const primary=form?._rotationPrimary?.[g.index];
+  if(OUT.includes(primary)&&picks.includes(primary))return [primary];
+  return picks.length?[picks[0]]:[];
+ };
+ const seen=new Set([...(existingForms||[]),...made].map(formKey));
+ for(const g of ag){
+  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
+  requiredByIndex[g.index]=required;
+  counts[g.index]={'1':0,X:0,'2':0};
+ }
+ for(const f of made)for(const g of ag)for(const v of f.picks?.[g.index]||[])if(OUT.includes(v))counts[g.index][v]++;
+ let transfers=0;const issues=[];
+ for(const target of ag){
+  if(target.locked||target.voided)continue;
+  const targetRequired=requiredByIndex[target.index]||[];
+  const targetAllowed=OUT.filter(v=>(target.allowed||OUT).includes(v)||targetRequired.includes(v));
+  const targetBaseLength=Math.max(1,targetRequired.length);
+  for(const outcome of targetAllowed){
+   if(targetRequired.includes(outcome))continue;
+   let missing=Math.max(0,floor-(counts[target.index]?.[outcome]||0));
+   while(missing>0){
+    let best=null;
+    for(let fi=0;fi<made.length;fi++){
+     const form=made[fi],targetPicks=form.picks?.[target.index]||[];
+     const targetBase=baseFor(target,form,targetPicks);
+     if(targetPicks.length!==targetBaseLength||!targetBase.every(v=>targetPicks.includes(v))||targetPicks.includes(outcome))continue;
+     for(const donor of ag){
+      if(donor.index===target.index||donor.locked||donor.voided)continue;
+      const donorPicks=form.picks?.[donor.index]||[];
+      if(donorPicks.length!==targetPicks.length+1)continue;
+      const donorRequired=requiredByIndex[donor.index]||[];
+      const donorBase=baseFor(donor,form,donorPicks);
+      const protectedPicks=[...new Set([...donorRequired,...donorBase])];
+      for(const remove of donorPicks){
+       if(protectedPicks.includes(remove))continue;
+       if(!donorRequired.every(v=>donorPicks.includes(v)))continue;
+       if(!donorBase.every(v=>donorPicks.includes(v.filter? v : v)))continue;
+       const remaining=donorPicks.filter(v=>v!==remove);
+       if(!protectedPicks.every(v=>remaining.includes(v)))continue;
+       const donorCount=counts[donor.index]?.[remove]||0;
+       const donorOptional=(donor.allowed||OUT).includes(remove)&&!donorRequired.includes(remove);
+       if(donorOptional&&donorCount-1<floor)continue;
+       const next={...form,picks:{...form.picks}};
+       next.picks[target.index]=OUT.filter(v=>targetPicks.includes(v)||v===outcome);
+       next.picks[donor.index]=OUT.filter(v=>remaining.includes(v));
+       if(price(next)!==price(form))continue;
+       const key=formKey(next);if(seen.has(key))continue;
+       const surplus=donorOptional?donorCount-floor:1000000+donorCount;
+       const score=surplus*1000000-(fi*100)-donor.index;
+       if(!best||score>best.score)best={score,fi,donorIndex:donor.index,remove,key,next};
+      }
+     }
+    }
+    if(!best)break;
+    const old=formKey(made[best.fi]),form=made[best.fi];
+    seen.delete(old);made[best.fi]=best.next;seen.add(best.key);
+    counts[target.index][outcome]++;
+    counts[best.donorIndex][best.remove]--;
+    made[best.fi].price=price(made[best.fi]);
+    transfers++;missing--;
+   }
+   if(missing>0)issues.push(`مسابقه ${target.index+1} گزینه ${outcome}: سهمیه مکمل ${floor}تایی کامل نشد؛ ${missing} مورد باقی ماند.`);
+  }
+ }
+ return {transfers,issues,floor,coverage:counts};
+}
 async function generateRandom(){
  const ag=randomGenerationGames(),countRaw=readNum('formCount');let min=readNum('minForm'),max=readNum('maxForm'),targetPrices=null;const priceMode=$('priceMode')?.value||'range';if(priceMode==='targets'){const raw=String($('targetPrices')?.value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));const parts=raw.split(/[,،;؛\s]+/).filter(Boolean);if(!parts.length||parts.some(v=>!/^\d+$/.test(v)||Number(v)<1||!Number.isSafeInteger(Number(v))))return alert('قیمت‌های دلخواه را به‌صورت عدد صحیح مثبت و با ویرگول وارد کن');targetPrices=[...new Set(parts.map(Number))];min=Math.min(...targetPrices);max=Math.max(...targetPrices);}let w;
  try{w=weights()}catch(e){return alert(e.message)}
@@ -806,6 +878,10 @@ async function generateRandom(){
    }
    if(made.length<targetCount)reason=`پس از ${fa(tries)} تلاش محدود، ${fa(made.length)} فرم تازه پیدا شد؛ برای جلوگیری از کندشدن گوشی جست‌وجو متوقف شد.`;
   }
+ }
+ if(made.length&&smartEnabled&&$('smartPatternMode')?.value!=='exact'){
+  const repair=repairRandomSupplementCoverage(made,ag,targetCount,smartConfig,preserved);
+  if(repair.issues.length)reason+=(reason?' | ':'')+'ترمیم پوشش: '+repair.issues.join('؛ ');
  }
  forms=preserved.concat(made);
  formPage=0;
