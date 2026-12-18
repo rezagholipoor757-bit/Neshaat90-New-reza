@@ -783,6 +783,11 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
     if(supplements.some(v=>targetPicks.includes(v)))continue;
     for(const donor of ag){
      if(donor.index===target.index||donor.locked||donor.voided)continue;
+     const donorRequiredForTriple=requiredByIndex[donor.index]||[];
+     if(donorRequiredForTriple.length===1&&donorRequiredForTriple[0]==='2'){
+      const donorTripleCount=made.reduce((n,f)=>n+((f.picks?.[donor.index]||[]).length===3?1:0),0);
+      if(donorTripleCount<=tripleQuota)continue;
+     }
      const donorPicks=form.picks?.[donor.index]||[];
      if(donorPicks.length!==targetPicks.length+2)continue;
      const donorRequired=requiredByIndex[donor.index]||[];
