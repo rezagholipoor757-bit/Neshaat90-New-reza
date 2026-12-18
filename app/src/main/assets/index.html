@@ -393,7 +393,10 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
   const required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
   // انتخاب‌های اجباری حتی اگر در فهرست مجاز پایه نباشند، باید در سهمیه چرخش ثبت شوند؛ تست رگرسیون این حالت در test-random.js اجرا می‌شود.
-  const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
+  const baseAllowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
+  // اگر فقط یک گزینه پایه ثبت شده، موتور در دبل/تریپل اجازه افزودن دو نتیجه مکمل را دارد؛
+  // سهمیه پوشش باید همان گزینه‌های قابل‌افزودن را هم ببیند، وگرنه هر ۳۰۰ فرم تک می‌مانند.
+  const allowed=(g.allowed||[]).length===1?OUT:baseAllowed;
   const optional=allowed.filter(v=>!required.includes(v));
   const equalFloor=optional.length?Math.max(1,Math.ceil(targetCount*.12)):targetCount;
   const tierFloor={};
