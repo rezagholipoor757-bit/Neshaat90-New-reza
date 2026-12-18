@@ -805,7 +805,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
      next.picks[donor.index]=OUT.filter(v=>protectedPicks.includes(v));
      if(price(next)!==price(form))continue;
      const key=formKey(next);if(seen.has(key))continue;
-     const surplus=removable.reduce((n,v)=>n+((donor.allowed||OUT).includes(v)?(counts[donor.index]?.[v]||0)-floor:100000),0);
+     const surplus=removable.reduce((n,v)=>n+((donor.allowed||OUT).includes(v)?(counts[donor.index]?.[v]||0)-floorFor(donor):100000),0);
      const score=surplus*100000-(fi*100)-donor.index;
      if(!best||score>best.score)best={score,fi,donorIndex:donor.index,removable,key,next};
     }
@@ -819,7 +819,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
   }
   if(madeTriples<tripleQuota)issues.push(`مسابقه ${target.index+1}: فقط ${madeTriples} از ${tripleQuota} تریپل هدف ساخته شد.`);
  }
- // Then bring each optional outcome to 25% of the batch using one-tick, price-neutral swaps.
+ // Then enforce 25% supplements for primary-2 matches and the baseline 12% for other matches.
  for(const target of ag){
   if(target.locked||target.voided)continue;
   const targetRequired=requiredByIndex[target.index]||[];
@@ -855,7 +855,7 @@ function repairRandomSupplementCoverage(made,ag,targetCount,smartConfig=null,exi
        next.picks[donor.index]=OUT.filter(v=>remaining.includes(v));
        if(price(next)!==price(form))continue;
        const key=formKey(next);if(seen.has(key))continue;
-       const surplus=donorOptional?donorCount-floor:1000000+donorCount;
+       const surplus=donorOptional?donorCount-floorFor(donor):1000000+donorCount;
        const score=surplus*1000000-(fi*100)-donor.index;
        if(!best||score>best.score)best={score,fi,donorIndex:donor.index,remove,key,next};
       }
