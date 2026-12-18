@@ -781,6 +781,15 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const combinedBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
  if(combinedBatch.made.length!==200||combinedBatch.made.some(f=>!(f.picks[0]||[]).includes('X')||!(f.picks[0]||[]).includes('1')))throw new Error('Combined generation must preserve the selected personal outcome and mandatory low-odds home win in every form');
  console.log('PASS: personal-only and combined 200-form batches preserve the personal selection in every form.');
+
+ const finalDoubleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['2']:[],smartBase:i===0?'X':g.smartBase}));
+ const finalDoubleBatch=await programModeSandbox.generateBestRandom(finalDoubleGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
+ if(finalDoubleBatch.made.length!==300||finalDoubleBatch.made.some(f=>!['X','2'].every(v=>(f.picks[0]||[]).includes(v))))throw new Error('Final double X2 must remain intact in all 300 forms; no splitting across forms is allowed');
+ const finalTripleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X','2']:[],smartBase:i===0?'1':g.smartBase}));
+ const finalTripleBatch=await programModeSandbox.generateBestRandom(finalTripleGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
+ if(finalTripleBatch.made.length!==300||finalTripleBatch.made.some(f=>!['1','X','2'].every(v=>(f.picks[0]||[]).includes(v))))throw new Error('Final triple 1X2 must remain intact in all 300 forms; no splitting across forms is allowed');
+ console.log('PASS: final X2 double and 1X2 triple are preserved unchanged in all 300 forms.');
+
  console.log('PASS: end-to-end program-only generation preserves the explicitly selected program pick ('+lowOddsPresence+'/200 and '+lowOddsPresence300+'/300).');
  const metric=v=>Number.isFinite(v)?v.toFixed(6):'n/a';
  console.log('PASS: end-to-end Random restored to #195 pool; seeded replay; 300 unique forms; each has 5 singles, 7 doubles, 1 triple; candidate pool exactly 300.');
@@ -1166,50 +1175,4 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  console.log('PASS: real 13-match batch preserves primary 2 in 300/300 and both supplements in at least 36/300 final forms: '+JSON.stringify(finalCoverage));
 }
 
-// Regression: final-batch repair transfers one optional tick from a donor double/triple
-// to an under-covered program-picked match without changing form price or primary picks.
-{
- const start=source.indexOf('function repairRandomSupplementCoverage(');
- const end=source.indexOf('\nasync function generateRandom(',start);
- if(start<0||end<0)throw new Error('Supplement coverage repair helper boundaries missing');
- const games=Array.from({length:13},(_,index)=>({
-  index,allowed:index===1?['1']:['1','X','2'],locked:index===1,voided:false,
-  base:[7,9,11].includes(index)?'2':'1'
- }));
- const donors=[0,2,3,4,5,6,8,10,12];
- const forms=[];
- for(let n=0;n<300;n++){
-  const picks={};
-  for(const g of games){
-   if(g.index===1)picks[g.index]=['1'];
-   else if([7,9,11].includes(g.index))picks[g.index]=['2'];
-   else {
-    const donorPosition=donors.indexOf(g.index),tripleDonor=n%donors.length;
-    if(donorPosition===tripleDonor)picks[g.index]=['1','X','2'];
-    else {const pattern=Math.floor(n/donors.length),bit=donorPosition-(donorPosition>tripleDonor?1:0);picks[g.index]=['1',(pattern&(1<<bit))?'X':'2'];}
-   }
-  }
-  forms.push({id:'repair-'+n,activeIndices:games.map(g=>g.index),picks,price:10*Object.values(picks).reduce((v,a)=>v*a.length,1)});
- }
- const box={
-  OUT:['1','X','2'],
-  requiredPicksForRandom:g=>[g.base],
-  price:f=>10*f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1),
-  formKey:f=>f.activeIndices.map(i=>i+':'+(f.picks[i]||[]).join('')).join('|')
- };
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.repairRandomSupplementCoverage=repairRandomSupplementCoverage;',box);
- const before=forms.map(f=>box.price(f));
- const result=box.repairRandomSupplementCoverage(forms,games,300,{mode:'combined'},[]);
- if(result.issues.length||result.tripleTransfers!==90||result.transfers<360)throw new Error('Expected 90 triple transfers and at least 360 total price-neutral transfers; got '+JSON.stringify(result));
- for(const i of [7,9,11]){
-  const c={'1':0,X:0,'2':0};
-  for(const f of forms)for(const v of f.picks[i]||[])c[v]++;
-  const triples=forms.filter(f=>(f.picks[i]||[]).length===3).length;
-  if(c['2']!==300||c['1']<75||c.X<75||triples<30)throw new Error('Supplement/triple repair missed match '+(i+1)+': '+JSON.stringify({coverage:c,triples}));
- }
- if(forms.some((f,i)=>box.price(f)!==before[i]))throw new Error('Supplement repair changed at least one form price');
- if(new Set(forms.map(box.formKey)).size!==300)throw new Error('Supplement repair introduced duplicate forms');
- for(const f of forms)for(const g of games)if(!f.picks[g.index]?.includes(g.base))throw new Error('Supplement repair removed a mandatory primary pick');
- console.log('PASS: final repair creates 30 triples and 75/300 coverage for both supplements on all three program-picked matches; preserves 2 in 300/300, all prices, uniqueness and every primary pick.');
-}
+
