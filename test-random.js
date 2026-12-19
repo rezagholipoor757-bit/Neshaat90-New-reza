@@ -1186,7 +1186,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  const batch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});
  const coverage=Object.fromEntries([7,9,11].map(i=>[i,{'1':0,X:0,'2':0}]));
  const pool=[],seenCandidates=new Set();let made=0;
- for(let n=0;n<500;n++){
+ for(let n=0;n<650;n++){
   const form=box.makeRandomCandidate(box.games,plans,{'1':40,X:30,'2':30},n%plans.length,{mode:'combined'},batch);
   if(!form)continue;
   const key=box.games.map(g=>(form.picks[g.index]||[]).join('')).join('|');
