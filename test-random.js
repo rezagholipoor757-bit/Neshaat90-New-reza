@@ -1178,7 +1178,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  vm.createContext(box);
  const helpers='const OUT=["1","X","2"];const oddsData='+oddsLiteral+';const forms=[];'+
   'const isGameVoided=()=>false;const personalPicksForGame=g=>Array.isArray(g.personalPicks)?g.personalPicks:[];'+
-  'const smartBaseFor=()=>"";const smartRecommendation=()=>null;const weightedPick=pool=>pool[0];'+
+  'const smartBaseFor=()=>"";const smartRecommendation=()=>null;const weightedPick=(pool,w)=>{const total=pool.reduce((n,v)=>n+Math.max(0,Number(w?.[v])||0),0);let r=Math.random()*total;for(const v of pool){r-=Math.max(0,Number(w?.[v])||0);if(r<=0)return v}return pool[pool.length-1]};'+
   'const games='+gameLiteral+';const price=f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1)*10;'+
   'const makeForm=(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)});';
  const code=helpers+source.slice(requiredStart,requiredEnd)+'\n'+source.slice(rotationStart,rotationEnd)+'\n'+
