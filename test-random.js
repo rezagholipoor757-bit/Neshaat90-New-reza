@@ -1102,7 +1102,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const start=source.indexOf('function randomSupplementQuotas(');
  const end=source.indexOf('\nfunction baseWeightsForGame(',start);
  if(start<0||end<0)throw new Error('Dynamic supplemental quota helper missing');
- const box={oddsData:{0:{programPick:'2',odds:{'2':1.75}},1:{programPick:'2',odds:{'2':1.51}} ,2:{programPick:'2',odds:{'2':2.35}}},smartBaseFor:()=>''};
+ const box={oddsData:{0:{programPick:'2',odds:{'2':1.50}},1:{programPick:'2',odds:{'2':1.51}} ,2:{programPick:'2',odds:{'2':2.35}}},smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
  const low=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},300,'2');
