@@ -421,12 +421,12 @@ function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null
   },0);
  };
  return [...pool].sort((a,b)=>{
-  // کمبود پوشش گزینه‌های مکمل باید قبل از تعادل تعداد دبل/تریپل اولویت داشته باشد؛
-  // وگرنه بازی‌های دیگر می‌توانند سهمیه را پر کنند و بعضی بازی‌ها در تمام فرم‌ها تک بمانند.
-  const ad=supplementDeficit(a),bd=supplementDeficit(b);
-  if(Math.abs(ad-bd)>1e-9)return bd-ad;
+  // ابتدا تعداد دبل/تریپل بین همه مسابقه‌ها متوازن می‌ماند؛
+  // در تساوی، کمبود گزینه‌های مکمل اولویت می‌گیرد تا یک بازی از گردش جا نماند.
   const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
   if(ac!==bc)return ac-bc;
+  const ad=supplementDeficit(a),bd=supplementDeficit(b);
+  if(Math.abs(ad-bd)>1e-9)return bd-ad;
   const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
   return br-ar;
  }).slice(0,need);
