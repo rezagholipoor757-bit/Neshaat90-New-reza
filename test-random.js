@@ -884,6 +884,7 @@ const riskSandbox={
   baseWeightsForGame:g=>g.index===0?{'1':34,X:33,'2':33}:({'1':90,X:5,'2':5}),
   weightsForGame:()=>({'1':90,X:5,'2':5}),
   balancedWeightedPick:pool=>pool[0],
+  poolWeightedPick: pool => pool[0],
   makeForm:(method,picks)=>({method,picks}),
   price:()=>6
 };
@@ -975,6 +976,7 @@ const personalSandbox = {
   baseWeightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
   weightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
   balancedWeightedPick: pool => pool[0],
+  poolWeightedPick: pool => pool[0],
   makeForm: (method, picks) => ({ method, picks }),
   price: () => 4
 };
@@ -1070,6 +1072,7 @@ if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCove
   weightsForGame:()=>({'1':80,X:15,'2':5}),
   selectBalancedStructureGames:(pool,need)=>pool.slice(0,need),
   balancedWeightedPick:pool=>pool[0],
+  poolWeightedPick: pool => pool[0],
   makeForm:(method,picks)=>({method,picks}),
   price:()=>2
  };
