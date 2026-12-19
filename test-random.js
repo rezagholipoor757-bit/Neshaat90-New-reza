@@ -675,7 +675,7 @@ function extractRandomFn(name) {
 }
 const randomFnNames=[
  'randomPlans','personalPicksForGame','requiredPicksForRandom','baseWeightsForGame',
- 'rotationCountsForGame','rotationPrimaryCountsForGame','weightsForGame','weightedPick','balancedWeightedPick',
+ 'rotationCountsForGame','rotationPrimaryCountsForGame','weightsForGame','weightedPick','poolWeightedPick','balancedWeightedPick',
  'selectBalancedStructureGames','randomSupplementQuotas','createRandomBatchRotation','recordRandomBatchRotation',
  'randomStructureBalanceScore','recordSelectedRotationCoverage','randomTripleScheduledForRound','interleaveRandomTripleForms','enforceRandomSupplementCoverage','searchProfile',
  'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','generateBestRandom'
