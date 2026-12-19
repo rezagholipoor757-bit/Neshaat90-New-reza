@@ -1207,3 +1207,32 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
 }
 
 
+
+
+// A cancelled match must never be used as a donor during supplemental-coverage transfers.
+{
+ const start=source.indexOf('function enforceRandomSupplementCoverage(');
+ const end=source.indexOf('\nasync function generateBestRandom',start);
+ if(start<0||end<0)throw new Error('Supplement coverage function boundaries missing for voided-donor regression');
+ const box={
+  OUT:['1','X','2'],
+  requiredPicksForRandom:()=>[],
+  isGameVoided:index=>index===1,
+  formKey:f=>Object.keys(f.picks).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+  forms:[]
+ };
+ box.forms=[
+  {picks:{0:['1'],1:['1','X'],2:['1']},_rotationPrimary:{0:'1',1:'1'}},
+  {picks:{0:['1'],1:['1','X'],2:['X']},_rotationPrimary:{0:'1',1:'1'}}
+ ];
+ const before=box.forms.map(f=>(f.picks[1]||[]).join(''));
+ vm.createContext(box);
+ vm.runInContext('const OUT=["1","X","2"];'+source.slice(start,end)+';this.enforceRandomSupplementCoverage=enforceRandomSupplementCoverage;',box);
+ box.enforceRandomSupplementCoverage(box.forms,[
+  {index:0,locked:false,allowed:['1','X','2']},
+  {index:1,locked:false,allowed:['1','X','2']},
+  {index:2,locked:false,allowed:['1','X','2']}
+ ],2,null);
+ const after=box.forms.map(f=>(f.picks[1]||[]).join(''));
+ if(JSON.stringify(before)!==JSON.stringify(after))throw new Error('Voided match was modified as a donor during supplemental coverage repair');
+}
