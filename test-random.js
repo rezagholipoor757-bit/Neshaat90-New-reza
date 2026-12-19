@@ -233,6 +233,7 @@ const candidateSandbox = {
   weightsForGame: () => ({ '1': 1, X: 98, '2': 1 }),
   baseWeightsForGame: () => ({ '1': 80, X: 15, '2': 5 }),
   balancedWeightedPick: pool => pool[0],
+  poolWeightedPick: pool => pool[0],
   makeForm: (method, picks) => ({ method, picks }),
   price: () => 6
 };
