@@ -579,7 +579,7 @@ function randomPlans(ag,min,max,smartConfig=null){
  }
  return states.map(st=>({...st,cost:Math.floor(st.rawCost*unit)})).filter(st=>st.cost>=min&&st.cost<=max&&(!Array.isArray(smartConfig?.targetPrices)||smartConfig.targetPrices.includes(Math.floor(st.rawCost*unit))));
 }
-function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null){
+function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null,structureState=batchState){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
@@ -599,11 +599,11 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  const tripleNeed=plan.triples-forcedTriple.length;
  if(tripleNeed<0)return null;
  const triplePool=shuffle(free.filter(g=>requiredPicksForRandom(g,smartConfig).length<=2&&candidateValues(g,true).length>=3));
- const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,batchState,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
+ const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,structureState,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
  const remainingForcedDouble=forcedDouble.filter(g=>!chosenTriple.includes(g));
  const doubleNeed=plan.doubles-remainingForcedDouble.length;if(doubleNeed<0)return null;
  const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&requiredPicksForRandom(g,smartConfig).length<=1&&candidateValues(g).length>=2));
- const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,batchState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
+ const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,structureState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
@@ -725,7 +725,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
  const report=eligible.map(g=>{const required=[...new Set([...requiredPicksForRandom(g,smartConfig),dominantPrimary(g.index)].filter(v=>OUT.includes(v)))],quotas=randomSupplementQuotas(g,targetCount,dominantPrimary(g.index));return {index:g.index,required,quotas,counts:{...coverage[g.index]}};});
  return {floor:Math.ceil(Math.max(0,Number(targetCount)||0)*.12),transfers,report,complete:report.every(row=>OUT.filter(v=>!row.required.includes(v)&&(ag.find(g=>g.index===row.index)?.allowed?.length===1||ag.find(g=>g.index===row.index)?.allowed?.includes(v))).every(v=>row.counts[v]>=(row.quotas[v]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12))))};
 }
-async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*(level==='max'?60:30);for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
+async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig),poolStructureRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*(level==='max'?60:30);for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation,poolStructureRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);recordRandomBatchRotation(f,ag,poolStructureRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
 const coverageNorm=normalizeMetric(pool.map(f=>f.simCoverage)),probabilityNorm=normalizeMetric(pool.map(f=>f.probabilityLog));
