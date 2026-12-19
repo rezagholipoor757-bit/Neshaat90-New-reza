@@ -1103,15 +1103,19 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const start=source.indexOf('function randomSupplementQuotas(');
  const end=source.indexOf('\nfunction baseWeightsForGame(',start);
  if(start<0||end<0)throw new Error('Dynamic supplemental quota helper missing');
- const box={oddsData:{0:{programPick:'2',odds:{'2':1.50}},1:{programPick:'2',odds:{'2':1.51}} ,2:{programPick:'2',odds:{'2':2.35}}},smartBaseFor:()=>''};
+ const box={oddsData:{0:{programPick:'2',odds:{'2':1.50}},1:{programPick:'2',odds:{'2':1.51}} ,2:{programPick:'2',odds:{'2':2.35}},3:{programPick:'2',odds:{'2':3}},4:{programPick:'2',odds:{'2':5}}},smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
  const low=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},300,'2');
  const middle=box.randomSupplementQuotas({index:1,allowed:['1','X','2']},300,'2');
  const high=box.randomSupplementQuotas({index:2,allowed:['1','X','2']},300,'2');
+ const higher=box.randomSupplementQuotas({index:3,allowed:['1','X','2']},300,'2');
+ const maximum=box.randomSupplementQuotas({index:4,allowed:['1','X','2']},300,'2');
  if(low.X!==80||low['1']!==50)throw new Error('Low away odds must require X=80 and home=50 in 300 forms');
- if(middle.X!==36||middle['1']!==36)throw new Error('Odds above 1.50 must retain the 12% supplemental quota');
- if(high.X!==36||high['1']!==36)throw new Error('Normal odds must retain the 12% supplemental quota');
+ if(middle.X!==81||middle['1']!==51)throw new Error('Coverage must increase immediately above 1.50 odds');
+ if(high.X!==114||high['1']!==84)throw new Error('2.35 away odds must raise X/home coverage progressively');
+ if(higher.X!==140||higher['1']!==110)throw new Error('3.00 away odds must increase both supplementary outcomes');
+ if(maximum.X!==200||maximum['1']!==170)throw new Error('5.00+ away odds must reach the defined coverage ceiling');
  const scaled=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},600,'2');
  if(scaled.X!==160||scaled['1']!==100)throw new Error('Candidate-pool quotas must scale proportionally from the 300-form target');
 }
