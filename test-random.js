@@ -1260,3 +1260,5 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  const after=box.forms.map(f=>(f.picks[1]||[]).join(''));
  if(JSON.stringify(before)!==JSON.stringify(after))throw new Error('Voided match was modified as a donor during supplemental coverage repair');
 }
+
+// Regression: candidate generation must not be prematurely capped by pool coverage.
