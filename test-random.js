@@ -577,7 +577,7 @@ if (selectedState[4].sizeCounts[3] !== 16) {
   throw new Error('Final selected triple placements must update selected-batch structure counts');
 }
 if (!source.includes('const structureScore=randomStructureBalanceScore(pool[i],ag,selectedRotation);') ||
-    !source.includes('(need&&gain?1000000000+gain*10000000:0)+structureScore*100000+baseScore') ||
+    !source.includes('(need&&gain?1000000000+largestDeficit*1000000000+gain*10000000:0)+structureScore*100000+baseScore') ||
     !source.includes('const baseScore=pool[i].rankScore*.72+(1-maxSimilarity[i])*.28+priceBalance*.10;')) {
   throw new Error('Final Random selection must preserve coverage priority while giving structure and combined quality meaningful weight');
 }
