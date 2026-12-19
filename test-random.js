@@ -848,7 +848,7 @@ const weights=modeSandbox.baseWeightsForGame(modeGame,{'1':45,X:30,'2':25},{mode
 if(Math.abs(weights['1']-60)>0.001||Math.abs(weights.X-25)>0.001||Math.abs(weights['2']-15)>0.001)throw new Error('Base weights must follow normalized market probabilities while preserving mandatory picks');
 const quotaSandbox={OUT:['1','X','2'],oddsData:modeSandbox.oddsData,smartBaseFor:()=>''};
 vm.createContext(quotaSandbox);
-vm.runInContext(extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
+vm.runInContext(extractRandomFn('randomSupplementQuotas')+';this.randomSupplementQuotas=randomSupplementQuotas;'+extractRandomFn('createRandomBatchRotation')+';this.createRandomBatchRotation=createRandomBatchRotation;',quotaSandbox);
 const quotaState=quotaSandbox.createRandomBatchRotation([modeGame],200,{mode:'combined'});
 const outsideAllowedGame={index:1,allowed:['2'],personalPicks:['X'],locked:false};
 quotaSandbox.oddsData[1]={programPick:'1',prob:{'1':70,X:20,'2':10}};
