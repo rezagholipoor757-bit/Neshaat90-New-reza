@@ -422,13 +422,9 @@ function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null
  };
  return [...pool].sort((a,b)=>{
   const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
-  // عدالت ساختاری حفظ می‌شود: اختلاف بیش از یک، مسابقه کم‌استفاده‌تر را مقدم می‌کند.
-  // در بازه نزدیک، کمبود گزینه‌های مکمل اولویت می‌گیرد تا بازی‌های انتخاب‌اصلی‌دار جا نمانند.
-  if(ac+1<bc)return -1;
-  if(bc+1<ac)return 1;
+  if(ac!==bc)return ac-bc;
   const ad=supplementDeficit(a),bd=supplementDeficit(b);
   if(Math.abs(ad-bd)>1e-9)return bd-ad;
-  if(ac!==bc)return ac-bc;
   const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
   return br-ar;
  }).slice(0,need);
