@@ -804,7 +804,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  programModeSandbox.setDiagnosticOddsData({0:{programPick:'1',odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
  const finalTripleGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X','2']:[],smartBase:g.smartBase}));
  const finalTripleBatch=await programModeSandbox.generateBestRandom(finalTripleGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'combined',enabled:true,threshold:1.5});
- if(finalTripleBatch.made.length!==300||finalTripleBatch.made.some(f=>!['1','X','2'].every(v=>(f.picks[0]||[]).includes(v))))throw new Error('Final triple 1X2 must remain intact in all 300 forms; no splitting across forms is allowed');
+ const triplePresence={'1':finalTripleBatch.made.filter(f=>(f.picks[0]||[]).includes('1')).length,X:finalTripleBatch.made.filter(f=>(f.picks[0]||[]).includes('X')).length,'2':finalTripleBatch.made.filter(f=>(f.picks[0]||[]).includes('2')).length}; if(finalTripleBatch.made.length!==300||Object.values(triplePresence).some(n=>n!==300))throw new Error('Final triple 1X2 failure: made='+finalTripleBatch.made.length+', presence='+JSON.stringify(triplePresence)+', reason='+(finalTripleBatch.reason||'none')+', stats='+JSON.stringify(finalTripleBatch.stats||{} )+', samples='+JSON.stringify(finalTripleBatch.made.slice(0,5).map(f=>f.picks[0])));
  console.log('PASS: final X2 double and 1X2 triple are preserved unchanged in all 300 forms.');
 
  console.log('PASS: end-to-end program-only generation preserves the explicitly selected program pick ('+lowOddsPresence+'/200 and '+lowOddsPresence300+'/300).');
