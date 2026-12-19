@@ -645,6 +645,61 @@ function interleaveRandomTripleForms(forms,ag){
  }
  return ordered;
 }
+function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
+ const floor=Math.ceil(Math.max(0,Number(targetCount)||0)*.12),coverage={};
+ const eligible=ag.filter(g=>!g.locked&&requiredPicksForRandom(g,smartConfig).length===1);
+ const keys=new Set(forms.map(formKey));let transfers=0;
+ const countOutcome=(index,value)=>forms.reduce((n,f)=>n+((f.picks?.[index]||[]).includes(value)?1:0),0);
+ for(const target of eligible){
+  const required=requiredPicksForRandom(target,smartConfig),primary=required[0];
+  const optional=OUT.filter(v=>!required.includes(v)&&(target.allowed?.length===1||target.allowed?.includes(v)));
+  for(const outcome of optional){
+   let guard=0;
+   while(countOutcome(target.index,outcome)<floor&&guard++<forms.length*2){
+    let best=null,bestDonor=null,bestScore=-Infinity;
+    for(const form of forms){
+     const targetPicks=form.picks?.[target.index]||[];
+     if(targetPicks.includes(outcome)||targetPicks.length<1||targetPicks.length>=3)continue;
+     const donorSize=targetPicks.length+1;
+     for(const donor of ag){
+      if(donor.index===target.index||donor.locked)continue;
+      const donorPicks=form.picks?.[donor.index]||[];
+      if(donorPicks.length!==donorSize)continue;
+      const donorRequired=requiredPicksForRandom(donor,smartConfig);
+      if(donorRequired.length>donorSize-1)continue;
+      const removable=donorPicks.filter(v=>!donorRequired.includes(v));
+      if(!removable.length)continue;
+      const removableCandidates=removable.filter(v=>{
+       if(donorRequired.length===0&&v===donorPicks[0])return false;
+       return countOutcome(donor.index,v)>floor;
+      });
+      if(!removableCandidates.length)continue;
+      const remove=removableCandidates.sort((a,b)=>countOutcome(donor.index,b)-countOutcome(donor.index,a))[0];
+      const donorUse=(coverage[donor.index]||0);
+      const score=(targetPicks.length===1?100:0)+(eligible.some(g=>g.index===donor.index)?0:20)-donorUse+countOutcome(donor.index,remove)*.001;
+      if(score>bestScore){bestScore=score;best={form,targetPicks,donorPicks,remove};bestDonor=donor;}
+     }
+    }
+    if(!best)break;
+    const oldTarget=[...best.targetPicks],oldDonor=[...best.donorPicks],oldKey=formKey(best.form);
+    best.form.picks[target.index]=OUT.filter(v=>oldTarget.includes(v)||v===outcome);
+    best.form.picks[bestDonor.index]=OUT.filter(v=>oldDonor.includes(v)&&v!==best.remove);
+    const newKey=formKey(best.form);
+    if(keys.has(newKey)){
+     best.form.picks[target.index]=oldTarget;
+     best.form.picks[bestDonor.index]=oldDonor;
+     // This exact pairing would duplicate a form; try a different target form next.
+     best.form._coverageSkip=best.form._coverageSkip||[];
+     best.form._coverageSkip.push(target.index+":"+outcome);
+     break;
+    }
+    keys.delete(oldKey);keys.add(newKey);coverage[bestDonor.index]=(coverage[bestDonor.index]||0)+1;transfers++;
+   }
+  }
+ }
+ const report=eligible.map(g=>({index:g.index,required:requiredPicksForRandom(g,smartConfig),counts:Object.fromEntries(OUT.map(v=>[v,countOutcome(g.index,v)]))}));
+ return {floor,transfers,report,complete:report.every(row=>OUT.filter(v=>!row.required.includes(v)&&(ag.find(g=>g.index===row.index)?.allowed?.length===1||ag.find(g=>g.index===row.index)?.allowed?.includes(v))).every(v=>row.counts[v]>=floor))};
+}
 async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);if(!targetPriceMode)recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
 const normalizeMetric=(values)=>{const lo=Math.min(...values),hi=Math.max(...values),span=hi-lo;return values.map(v=>span>1e-12?(v-lo)/span:(values.length?0.5:0))};
@@ -711,7 +766,7 @@ for(let round=0;round<count;round++){
   if(used[i])continue;let totalSimilarity=0;const sig=signatures[i];for(let j=0;j<sig.length;j++)totalSimilarity+=maskSimilarity[sig[j]]?.[chosenSig[j]]||0;
   const sim=ids.length?totalSimilarity/ids.length:0;if(sim>maxSimilarity[i])maxSimilarity[i]=sim;
  }
-}const interleaved=interleaveRandomTripleForms(selected,ag);const elapsed=Date.now()-started;return {made:interleaved,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length,selected:selected.length,reserve:Math.max(0,pool.length-selected.length),scenarios:scenarioCount,elapsedMs:elapsed,level}}}
+}const supplementCoverage=enforceRandomSupplementCoverage(selected,ag,count,smartConfig);const interleaved=interleaveRandomTripleForms(selected,ag);const elapsed=Date.now()-started;return {made:interleaved,supplementCoverage,reason:`سطح ${profile.label}: ${fa(selected.length)} فرم تازه انتخاب شد؛ ${fa(attempts)} تلاش، ${fa(scenarioCount)} سناریو و ${fa(elapsed/1000)} ثانیه. ${selected.length<count?'فرم تازهٔ کافی با تنظیمات فعلی پیدا نشد؛ فرم‌های قبلی تکرار نشدند یا بودجه اجازه نداد.':''}`,stats:{attempts,candidates:pool.length,selected:selected.length,reserve:Math.max(0,pool.length-selected.length),scenarios:scenarioCount,elapsedMs:elapsed,level}}}
 async function runRandomSafely(){
  const btn=$('randomGenerateBtn'),hint=$('randomHint');
  if(btn&&btn.dataset.busy==='1')return;
