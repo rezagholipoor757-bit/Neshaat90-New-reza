@@ -1262,3 +1262,5 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
 }
 
 // Regression: candidate generation must not be prematurely capped by pool coverage.
+
+// Candidate-pool generation is independent from final rotation quotas.
