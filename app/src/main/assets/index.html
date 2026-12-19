@@ -343,6 +343,15 @@ function requiredPicksForRandom(g,smartConfig=null){
  if(OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
+function randomSupplementQuotas(g,targetCount,programPick=null){
+ const total=Math.max(0,Number(targetCount)||0),market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+ const primary=programPick||(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
+ const odds=Number(market.odds?.[primary]);
+ const lowAwayFavorite=primary==='2'&&Number.isFinite(odds)&&odds>0&&odds<=2.0;
+ const base=Math.max(1,Math.ceil(total*.12));
+ const scale=total/300;
+ return {'1':Math.min(total,lowAwayFavorite?Math.ceil(50*scale):base),X:Math.min(total,lowAwayFavorite?Math.ceil(80*scale):base),'2':0};
+}
 function baseWeightsForGame(g,fallback,smartConfig=null){
  // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
@@ -398,9 +407,9 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   // سهمیه پوشش باید همان گزینه‌های قابل‌افزودن را هم ببیند، وگرنه هر ۳۰۰ فرم تک می‌مانند.
   const allowed=(g.allowed||[]).length===1?OUT:baseAllowed;
   const optional=allowed.filter(v=>!required.includes(v));
-  const equalFloor=optional.length?Math.max(1,Math.ceil(targetCount*.12)):targetCount;
+  const quotas=randomSupplementQuotas(g,targetCount,programPick);
   const tierFloor={};
-  for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:equalFloor;
+  for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:(optional.includes(v)?(quotas[v]||Math.max(1,Math.ceil(targetCount*.12))):0);
   state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome:{}};
  }
  return state;
@@ -646,7 +655,7 @@ function interleaveRandomTripleForms(forms,ag){
  return ordered;
 }
 function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
- const floor=Math.ceil(Math.max(0,Number(targetCount)||0)*.12),coverage={},donorUsage={};
+ const coverage={},donorUsage={};
  const primaryOf=(form,index)=>form?._rotationPrimary?.[index]||form?._rotationPrimary?.[String(index)]||'';
  const requiredOf=(g,form)=>[...new Set([...requiredPicksForRandom(g,smartConfig),primaryOf(form,g.index)].filter(v=>OUT.includes(v)))];
  for(const g of ag){coverage[g.index]={'1':0,X:0,'2':0};for(const form of forms)for(const v of form.picks?.[g.index]||[])if(OUT.includes(v))coverage[g.index][v]++;}
@@ -665,7 +674,9 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
  for(const target of eligible){
   const baseRequired=[...new Set([...requiredPicksForRandom(target,smartConfig),dominantPrimary(target.index)].filter(v=>OUT.includes(v)))];
   const optional=OUT.filter(v=>!baseRequired.includes(v)&&(target.allowed?.length===1||target.allowed?.includes(v)));
+  const quotas=randomSupplementQuotas(target,targetCount,dominantPrimary(target.index));
   for(const outcome of optional){
+   const floor=quotas[outcome]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12);
    let guard=0;
    while(countOutcome(target.index,outcome)<floor&&guard++<forms.length*2){
     let best=null,bestScore=-Infinity;
@@ -699,8 +710,8 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
    }
   }
  }
- const report=eligible.map(g=>({index:g.index,required:[...new Set([...requiredPicksForRandom(g,smartConfig),dominantPrimary(g.index)].filter(v=>OUT.includes(v)))],counts:{...coverage[g.index]}}));
- return {floor,transfers,report,complete:report.every(row=>OUT.filter(v=>!row.required.includes(v)&&(ag.find(g=>g.index===row.index)?.allowed?.length===1||ag.find(g=>g.index===row.index)?.allowed?.includes(v))).every(v=>row.counts[v]>=floor))};
+ const report=eligible.map(g=>{const required=[...new Set([...requiredPicksForRandom(g,smartConfig),dominantPrimary(g.index)].filter(v=>OUT.includes(v)))],quotas=randomSupplementQuotas(g,targetCount,dominantPrimary(g.index));return {index:g.index,required,quotas,counts:{...coverage[g.index]}};});
+ return {floor:Math.ceil(Math.max(0,Number(targetCount)||0)*.12),transfers,report,complete:report.every(row=>OUT.filter(v=>!row.required.includes(v)&&(ag.find(g=>g.index===row.index)?.allowed?.length===1||ag.find(g=>g.index===row.index)?.allowed?.includes(v))).every(v=>row.counts[v]>=(row.quotas[v]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12))))};
 }
 async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=profile.pool,scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig);let attempts=0;const maxAttempts=poolSize*20;for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);if(!targetPriceMode)recordRandomBatchRotation(f,ag,poolRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
