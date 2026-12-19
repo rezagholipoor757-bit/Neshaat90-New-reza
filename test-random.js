@@ -1283,7 +1283,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
 // scaled correctly for a 200-form batch (not scaled twice).
 {
  const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\\nfunction baseWeightsForGame',start);
+ const end=source.indexOf('\nfunction baseWeightsForGame',start);
  if(start<0||end<0)throw new Error('randomSupplementQuotas boundaries missing');
  const box={oddsData:{0:{programPick:'1'}},OUT:['1','X','2']};
  vm.createContext(box);
