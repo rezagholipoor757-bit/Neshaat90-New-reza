@@ -442,25 +442,11 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
 // ساختار دابل/تریپل در کل بچ با کمترین سهم فعلی توزیع می‌شود؛ تساوی‌ها تصادفی می‌شکنند.
 function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null){
  if(need<=0)return [];
- // اگر یک مسابقه انتخاب برنامه‌ای دارد، پیش از هر چیز باید فرصت دبل/تریپل شدن برای گردش گزینه‌های مکمل پیدا کند.
- // این اولویت فقط تا تکمیل سهمیه گزینه‌های اختیاری فعال است؛ سپس چرخش متوازن قبلی و ریسک تعیین‌کننده‌اند.
- const supplementDeficit=g=>{
-  const state=batchState?.[g.index];if(!state)return 0;
-  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g):[];
-  return OUT.reduce((sum,v)=>{
-   if(required.includes(v))return sum;
-   const target=Number(state.minimumByOutcome?.[v])||0;
-   const current=Number(state.coverage?.[v])||0;
-   return target>current?sum+(target-current)/Math.max(1,target):sum;
-  },0);
- };
+ // در مجموعه نامزدها فقط تعداد دابل/تریپل بین مسابقات متوازن می‌شود؛
+ // سهمیه نتیجه‌های مکمل در مرحله انتخاب نتیجه‌ها اعمال می‌شود تا تنوع فرم‌ها از بین نرود.
  return [...pool].sort((a,b)=>{
-  // ابتدا تعداد دبل/تریپل بین همه مسابقه‌ها متوازن می‌ماند؛
-  // در تساوی، کمبود گزینه‌های مکمل اولویت می‌گیرد تا یک بازی از گردش جا نماند.
   const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
   if(ac!==bc)return ac-bc;
-  const ad=supplementDeficit(a),bd=supplementDeficit(b);
-  if(Math.abs(ad-bd)>1e-9)return bd-ad;
   const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
   return br-ar;
  }).slice(0,need);
@@ -613,11 +599,11 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  const tripleNeed=plan.triples-forcedTriple.length;
  if(tripleNeed<0)return null;
  const triplePool=shuffle(free.filter(g=>requiredPicksForRandom(g,smartConfig).length<=2&&candidateValues(g,true).length>=3));
- const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,null,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
+ const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,batchState,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
  const remainingForcedDouble=forcedDouble.filter(g=>!chosenTriple.includes(g));
  const doubleNeed=plan.doubles-remainingForcedDouble.length;if(doubleNeed<0)return null;
  const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&requiredPicksForRandom(g,smartConfig).length<=1&&candidateValues(g).length>=2));
- const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,null,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
+ const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,batchState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
