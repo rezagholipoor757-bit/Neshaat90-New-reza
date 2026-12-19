@@ -596,7 +596,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
   const top=universe.reduce((best,v)=>Math.max(best,Math.max(0,Number(probabilities[v])||0)),0);
   riskByIndex[g.index]=total>0?1-top/total:(universe.length>1?1-1/universe.length:0);
  }
- const candidateValues=(g,forTriple=false)=>{const required=requiredPicksForRandom(g,smartConfig),expand=g.allowed.length===1||forTriple&&required.length===2;let values=OUT.filter(v=>required.includes(v)||g.allowed.includes(v)||(expand));const state=batchState?.[g.index];if(state)values=values.filter(v=>!state.maximumByOutcome?.[v]||(state.coverage?.[v]||0)<state.maximumByOutcome[v]);return values;};
+ const candidateValues=(g,forTriple=false)=>{const required=requiredPicksForRandom(g,smartConfig),expand=g.allowed.length===1||forTriple&&required.length===2;return OUT.filter(v=>required.includes(v)||g.allowed.includes(v)||(expand));};
  const tripleNeed=plan.triples-forcedTriple.length;
  if(tripleNeed<0)return null;
  const triplePool=shuffle(free.filter(g=>requiredPicksForRandom(g,smartConfig).length<=2&&candidateValues(g,true).length>=3));
