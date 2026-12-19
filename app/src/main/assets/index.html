@@ -477,7 +477,7 @@ function poolWeightedPick(pool,w,batchState,index){
   const current=Number(entry.coverage?.[v])||0;
   if(target>current){
    const deficit=(target-current)/Math.max(1,target);
-   adjusted[v]=Math.max(0,Number(w[v])||0)*(1+Math.min(3,deficit*3));
+   adjusted[v]=Math.max(0,Number(w[v])||0)*(1+Math.min(10,deficit*10));
   }
  }
  return weightedPick(pool,adjusted);
