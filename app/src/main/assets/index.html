@@ -451,19 +451,6 @@ function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null
   return br-ar;
  }).slice(0,need);
 }
-function poolWeightedPick(pool,w,batchState,index){
- const entry=batchState?.[index];if(!entry)return weightedPick(pool,w);
- const adjusted={...w};
- for(const v of pool){
-  const target=Math.max(Number(entry.minimumCoverage)||0,Number(entry.minimumByOutcome?.[v])||0);
-  const current=Number(entry.coverage?.[v])||0;
-  if(target>current){
-   const deficit=(target-current)/Math.max(1,target);
-   adjusted[v]=Math.max(0,Number(w[v])||0)*(1+Math.min(3,deficit*3));
-  }
- }
- return weightedPick(pool,adjusted);
-}
 function balancedWeightedPick(pool,w,batchState,index){
  const entry=batchState?.[index],floor=entry?.minimumCoverage||0;
  const belowCap=entry?pool.filter(v=>!entry.maximumByOutcome?.[v]||(entry.coverage?.[v]||0)<entry.maximumByOutcome[v]):pool;
@@ -481,6 +468,20 @@ function balancedWeightedPick(pool,w,batchState,index){
  return weightedPick(usable,w);
 }
 
+
+function poolWeightedPick(pool,w,batchState,index){
+ const entry=batchState?.[index];if(!entry)return weightedPick(pool,w);
+ const adjusted={...w};
+ for(const v of pool){
+  const target=Math.max(Number(entry.minimumCoverage)||0,Number(entry.minimumByOutcome?.[v])||0);
+  const current=Number(entry.coverage?.[v])||0;
+  if(target>current){
+   const deficit=(target-current)/Math.max(1,target);
+   adjusted[v]=Math.max(0,Number(w[v])||0)*(1+Math.min(3,deficit*3));
+  }
+ }
+ return weightedPick(pool,adjusted);
+}
 
 function recordRandomBatchRotation(form,ag,state){
  for(const g of ag){
