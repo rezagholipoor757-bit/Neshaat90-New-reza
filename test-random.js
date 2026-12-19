@@ -1183,7 +1183,8 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   '\nthis.games=games;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.recordRandomBatchRotation=recordRandomBatchRotation;this.recordSelectedRotationCoverage=recordSelectedRotationCoverage;this.randomStructureBalanceScore=randomStructureBalanceScore;';
  vm.runInContext(code,box);
  const plans=[{doubles:7,triples:1,cost:3840},{doubles:9,triples:0,cost:5120},{doubles:6,triples:2,cost:5760}];
- const batch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});\n const structureBatch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});
+ const batch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});
+ const structureBatch=box.createRandomBatchRotation(box.games,500,{mode:'combined'});
  const coverage=Object.fromEntries([7,9,11].map(i=>[i,{'1':0,X:0,'2':0}]));
  const pool=[],seenCandidates=new Set();let made=0;
  for(let n=0;n<650;n++){
@@ -1193,7 +1194,8 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   if(seenCandidates.has(key))continue;seenCandidates.add(key);pool.push(form);
   made++;
   for(const i of [7,9,11])for(const v of form.picks[i]||[])coverage[i][v]++;
-  box.recordRandomBatchRotation(form,box.games,batch);\n  box.recordRandomBatchRotation(form,box.games,structureBatch);
+  box.recordRandomBatchRotation(form,box.games,batch);
+  box.recordRandomBatchRotation(form,box.games,structureBatch);
  }
  if(made<300)throw new Error('Real-backup candidate pool must produce at least 300 valid forms; got '+made);
  for(const i of [7,9,11]){
