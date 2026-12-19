@@ -122,7 +122,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۵ | ترمیم هوشمند پوشش گزینه‌ها</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۶ | ترمیم هوشمند پوشش گزینه‌ها</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -321,7 +321,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:2,
-  appVersion:'11.5',
+  appVersion:'11.6',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0},
   fixtures:allGames.map((g,index)=>({...g,index,actualResult:actualResults?.[index]||null})),
@@ -347,7 +347,7 @@ function randomSupplementQuotas(g,targetCount,programPick=null){
  const total=Math.max(0,Number(targetCount)||0),market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const primary=programPick||(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
  const odds=Number(market.odds?.[primary]);
- const lowAwayFavorite=primary==='2'&&Number.isFinite(odds)&&odds>0&&odds<=2.0;
+ const lowAwayFavorite=primary==='2'&&Number.isFinite(odds)&&odds>0&&odds<=1.5;
  const base=Math.max(1,Math.ceil(total*.12));
  const scale=total/300;
  return {'1':Math.min(total,lowAwayFavorite?Math.ceil(50*scale):base),X:Math.min(total,lowAwayFavorite?Math.ceil(80*scale):base),'2':0};
@@ -690,7 +690,8 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
       if(donorPicks.length!==donorSize)continue;
       const donorRequired=requiredOf(donor,form);
       if(donorRequired.length>donorSize-1)continue;
-      const removable=donorPicks.filter(v=>!donorRequired.includes(v)&&countOutcome(donor.index,v)>floor);
+      const donorQuotas=randomSupplementQuotas(donor,targetCount,dominantPrimary(donor.index));
+      const removable=donorPicks.filter(v=>!donorRequired.includes(v)&&countOutcome(donor.index,v)>(donorQuotas[v]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12)));
       for(const remove of removable){
        const nextTarget=OUT.filter(v=>targetPicks.includes(v)||v===outcome);
        const nextDonor=OUT.filter(v=>donorPicks.includes(v)&&v!==remove);
