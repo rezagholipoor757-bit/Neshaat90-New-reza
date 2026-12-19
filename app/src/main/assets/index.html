@@ -346,7 +346,7 @@ function requiredPicksForRandom(g,smartConfig=null){
 function baseWeightsForGame(g,fallback,smartConfig=null){
  // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
- const allowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
+ const allowed=(g.allowed||[]).length===1?OUT:OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const probability=market.prob&&typeof market.prob==='object'?market.prob:null;
  const weights={};let sum=0;
@@ -375,7 +375,7 @@ function weightsForGame(g,fallback,batchState=null,smartConfig=null){
  const counts={};let total=0;
  for(const v of OUT){counts[v]=(prior.counts[v]||0)+(batch.coverage?.[v]||0);total+=counts[v];}
  if(!total){const first={};let sum=0;for(const v of OUT){first[v]=(g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v))?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
- const adjusted={};let sum=0;const eligible=OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));
+ const adjusted={};let sum=0;const eligible=g.allowed.length===1?OUT:OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));
  for(const v of OUT){
   if(!eligible.includes(v)){adjusted[v]=0;continue;}
   const expected=Math.max(1,base[v]),observed=counts[v]/total*100;
@@ -600,7 +600,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    // اگر فقط یک گزینه مجاز ثبت شده باشد، دبل/تریپل تکمیلی طبق ظرفیت قیمت می‌تواند گزینه‌های دیگر را اضافه کند؛ انتخاب‌های اجباری حفظ می‌شوند.
    // امتیاز احتمال مستقل از گردش و سهمیه‌بندی بچ محاسبه می‌شود.
    const probabilityWeights=baseWeightsForGame(g,w,smartConfig);
-   const probabilityUniverse=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
+   const probabilityUniverse=g.allowed.length===1?OUT:OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
    const probabilityTotal=probabilityUniverse.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
    const selectedProbability=selected.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
    const prob=probabilityTotal>0?selectedProbability/probabilityTotal:0;
