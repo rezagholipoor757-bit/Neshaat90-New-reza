@@ -1124,7 +1124,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
 // Program-picked home wins (1) must also rotate supplements using the away-win odds.
 {
  const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\\nfunction baseWeightsForGame(',start);
+ const end=source.indexOf('\nfunction baseWeightsForGame(',start);
  if(start<0||end<0)throw new Error('Generalized home-pick quota helper missing');
  const box={oddsData:{0:{programPick:'1',odds:{'1':1.55,'2':4.5}}},smartBaseFor:()=>''};
  vm.createContext(box);
