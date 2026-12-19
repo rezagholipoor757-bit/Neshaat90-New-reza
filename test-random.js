@@ -730,7 +730,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
    const samples=[];
    for(const seed of [198]){
     const r=await randomDiagnosticSandbox.runRandomDiagnostic(seed,300,'coverage',level,fixture);
-    if(r.count!==300||new Set(r.keys).size!==300)throw new Error(fixture+'/'+level+' failed to return 300 unique forms');
+    if(r.count!==300||new Set(r.keys).size!==300)throw new Error(fixture+'/'+level+' failed: count='+r.count+', unique='+new Set(r.keys).size+', stats='+JSON.stringify(r.stats)+', metrics='+JSON.stringify(r.metrics));
     samples.push({expectedCleanForms:r.metrics.expectedCleanForms,p10:r.metrics.p10CleanForms,median:r.metrics.medianCleanForms,p90:r.metrics.p90CleanForms,zeroCleanRate:r.metrics.zeroCleanScenarioRate,coverage:r.metrics.coverage,elapsedMs:r.stats.elapsedMs});
    }
    const avg=k=>samples.reduce((n,x)=>n+x[k],0)/samples.length;
