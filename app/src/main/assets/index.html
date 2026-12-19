@@ -352,7 +352,7 @@ function randomSupplementQuotas(g,targetCount,programPick=null){
  // برای انتخاب اصلی ۱ نیز ضریب ۲ (برد مهمانِ مکمل) معیار افزایش X و ۲ خواهد بود.
  // انتخاب اصلی در تمام فرم‌ها اجباری می‌ماند؛ این سهمیه‌ها فقط مکمل‌ها را هدف می‌گیرند.
  const anchor=primary==='1'?'2':primary==='2'?'2':'';
- const odds=Number(market.odds?.[anchor]??market.odds?.[primary]);
+ const odds=Number(market.odds?.[anchor]);
  if(!['1','2'].includes(primary)||!Number.isFinite(odds)||odds<=0){
   const floor=Math.min(total,Math.ceil(base*scale));
   return {'1':primary==='1'?0:floor,X:primary==='X'?0:floor,'2':primary==='2'?0:floor};
