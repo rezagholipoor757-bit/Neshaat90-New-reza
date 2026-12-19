@@ -9,6 +9,7 @@ on:
       - main
     paths:
       - 'app/**'
+      - 'app/src/main/assets/index.html'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle.properties'
