@@ -302,12 +302,15 @@ function buildFormsExportPayload(){
  const allGames=Array.isArray(games)?games:[];
  const allForms=Array.isArray(forms)?forms:[];
  const enrichGame=g=>{
-  const current=allGames[g.index]||{};
-  return {...current,...g,index:g.index,actualResult:actualResults?.[g.index]||null,isVoided:!!current.voided,gameLocked:!!current.locked,personalPicks:Array.isArray(current.personalPicks)?[...current.personalPicks]:[]};
+  const current=allGames[g.index]||{},market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
+  const merged={...current,...g,index:g.index};
+  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(merged):'')||merged.smartBase||'';
+  const personalPicks=Array.isArray(current.personalPicks)?OUT.filter(v=>current.personalPicks.includes(v)):[];
+  const requiredPicks=OUT.filter(v=>personalPicks.includes(v)||v===programPick);
+  return {...merged,programPick:valid(programPick)?programPick:'',programOdds:market.odds&&typeof market.odds==='object'?{...market.odds}:null,programProbabilities:market.prob&&typeof market.prob==='object'?{...market.prob}:null,requiredPicks,personalPicks,actualResult:actualResults?.[g.index]||null,isVoided:!!current.voided,gameLocked:!!current.locked};
  };
  const enrichForm=f=>{
-  const ids=indices(f),gameRows=snapGames(f).map(enrichGame);
-  const picks=f.picks||{};
+  const ids=indices(f),gameRows=snapGames(f).map(enrichGame),picks=f.picks||{};
   const counts={singles:0,doubles:0,triples:0,totalTicks:0};
   const matchRows=gameRows.map(g=>{
    const selected=Array.isArray(picks[g.index])?picks[g.index].filter(valid):[];
@@ -315,19 +318,26 @@ function buildFormsExportPayload(){
    else if(selected.length===2)counts.doubles++;
    else if(selected.length===3)counts.triples++;
    counts.totalTicks+=selected.length;
-   return {...g,selectedOutcomes:selected,personalSelectionPresent:g.personalPicks.some(v=>selected.includes(v))};
+   const missingRequiredPicks=g.requiredPicks.filter(v=>!selected.includes(v));
+   return {...g,selectedOutcomes:selected,personalSelectionPresent:g.personalPicks.some(v=>selected.includes(v)),missingRequiredPicks,programPickPresent:!g.programPick||selected.includes(g.programPick)};
   });
-  return {...f,price:price(f),tickCounts:counts,matchCount:ids.length,matchDetails:matchRows,locked:!!f.locked,qualityScore:Number.isFinite(Number(f.qualityScore))?Number(f.qualityScore):null};
+  const checked=matchRows.filter(g=>!g.isVoided&&g.requiredPicks.length>0);
+  const missing=checked.filter(g=>g.missingRequiredPicks.length>0);
+  return {...f,price:price(f),tickCounts:counts,matchCount:ids.length,matchDetails:matchRows,mandatoryPickAudit:{checkedMatches:checked.length,passedMatches:checked.length-missing.length,failedMatches:missing.length,unknownProgramPickMatches:matchRows.filter(g=>!g.isVoided&&!g.programPick).length},locked:!!f.locked,qualityScore:Number.isFinite(Number(f.qualityScore))?Number(f.qualityScore):null};
  };
+ const enrichedForms=allForms.map(enrichForm),fixtureRows=allGames.map((g,index)=>enrichGame({...g,index}));
+ const totalChecks=enrichedForms.reduce((n,f)=>n+(f.mandatoryPickAudit?.checkedMatches||0),0);
+ const totalFailures=enrichedForms.reduce((n,f)=>n+(f.mandatoryPickAudit?.failedMatches||0),0);
  return {
   schema:'neshaat90.forms-export',
-  schemaVersion:2,
-  appVersion:'11.7',
+  schemaVersion:3,
+  appVersion:'11.8',
   exportedAt:new Date().toISOString(),
-  summary:{fixtureCount:allGames.length,formCount:allForms.length,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0},
-  fixtures:allGames.map((g,index)=>({...g,index,actualResult:actualResults?.[index]||null})),
-  forms:allForms.map(enrichForm),
+  summary:{fixtureCount:allGames.length,formCount:allForms.length,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
+  fixtures:fixtureRows,
+  forms:enrichedForms,
   archivedForms:(Array.isArray(archivedForms)?archivedForms:[]).map(enrichForm),
+  oddsData:typeof oddsData!=='undefined'?oddsData:{},
   formSnapshots:formSnapshots||{},
   radikalBatches:Array.isArray(radikalBatches)?radikalBatches:[]
  };
