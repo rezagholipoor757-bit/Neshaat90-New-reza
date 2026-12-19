@@ -467,6 +467,21 @@ function balancedWeightedPick(pool,w,batchState,index){
  }
  return weightedPick(usable,w);
 }
+
+function poolWeightedPick(pool,w,batchState,index){
+ const entry=batchState?.[index];if(!entry)return weightedPick(pool,w);
+ const adjusted={...w};
+ for(const v of pool){
+  const target=Math.max(Number(entry.minimumCoverage)||0,Number(entry.minimumByOutcome?.[v])||0);
+  const current=Number(entry.coverage?.[v])||0;
+  if(target>current){
+   const deficit=(target-current)/Math.max(1,target);
+   adjusted[v]=Math.max(0,Number(w[v])||0)*(1+Math.min(3,deficit*3));
+  }
+ }
+ return weightedPick(pool,adjusted);
+}
+
 function recordRandomBatchRotation(form,ag,state){
  for(const g of ag){
   if(g.locked)continue;
@@ -615,7 +630,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    // وقتی دو انتخاب اجباری داریم، تریپل می‌تواند فقط گزینه سوم را اضافه کند؛ دو انتخاب پایه حذف نمی‌شوند.
    if((targetSize===3&&required.length===2)||(targetSize>=2&&g.allowed.length===1))allowed.splice(0,allowed.length,...OUT);
    selected=[...required];const pool=allowed.filter(v=>!selected.includes(v));
-   while(selected.length<targetSize&&pool.length){const v=balancedWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
+   while(selected.length<targetSize&&pool.length){const v=poolWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
    if(selected.length!==targetSize)return null;
    rotationPrimary[g.index]=selected[0];
    // اگر فقط یک گزینه مجاز ثبت شده باشد، دبل/تریپل تکمیلی طبق ظرفیت قیمت می‌تواند گزینه‌های دیگر را اضافه کند؛ انتخاب‌های اجباری حفظ می‌شوند.
