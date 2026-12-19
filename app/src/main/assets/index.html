@@ -674,7 +674,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
      if(targetPicks.includes(outcome)||targetPicks.length<1||targetPicks.length>=3)continue;
      const donorSize=targetPicks.length+1;
      for(const donor of ag){
-      if(donor.index===target.index||donor.locked)continue;
+      if(donor.index===target.index||donor.locked||(typeof isGameVoided==='function'&&isGameVoided(donor.index)))continue;
       const donorPicks=form.picks?.[donor.index]||[];
       if(donorPicks.length!==donorSize)continue;
       const donorRequired=requiredOf(donor,form);
