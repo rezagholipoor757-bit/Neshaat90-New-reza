@@ -609,7 +609,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
   let selected;
   if(g.locked)selected=[g.fixedPick];
   else{
-   const required=requiredPicksForRandom(g,smartConfig),gameWeights=weightsForGame(g,w,batchState,smartConfig);
+   const required=requiredPicksForRandom(g,smartConfig),gameWeights=weightsForGame(g,w,null,smartConfig);
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:Math.max(1,required.length);
    const allowed=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
    // وقتی دو انتخاب اجباری داریم، تریپل می‌تواند فقط گزینه سوم را اضافه کند؛ دو انتخاب پایه حذف نمی‌شوند.
