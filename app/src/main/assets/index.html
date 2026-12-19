@@ -793,9 +793,18 @@ for(let round=0;round<count;round++){
   for(const g of ag){
    if(g.locked)continue;const state=selectedRotation[g.index];if(!state)continue;
    const picked=pool[i].picks?.[g.index]||[];
-   for(const v of OUT.filter(v=>g.allowed.includes(v)||state.minimumByOutcome?.[v])){const target=Math.max(state.minimumCoverage||0,state.minimumByOutcome?.[v]||0);if((state.coverage[v]||0)<target){need++;if(picked.includes(v))gain++;}}
+   for(const v of OUT.filter(v=>g.allowed.includes(v)||state.minimumByOutcome?.[v])){
+    const target=Math.max(state.minimumCoverage||0,state.minimumByOutcome?.[v]||0);
+    const current=state.coverage[v]||0;
+    if(current<target){
+     need++;
+     // کمبود بزرگ‌تر وزن بیشتری می‌گیرد؛ صرفاً شمردن تعداد گزینه‌های کم‌پوشش
+     // باعث می‌شد چند بازی نزدیک به تکمیل، از یک بازی عقب‌مانده جلو بزنند.
+     if(picked.includes(v))gain+=Math.max(0,(target-current)/Math.max(1,target));
+    }
+   }
   }
-  const score=(need&&gain?1000000000+gain*1000000:0)+structureScore*100000+baseScore;
+  const score=(need&&gain?1000000000+gain*10000000:0)+structureScore*100000+baseScore;
   if(score>bestScore){bestScore=score;best=i}
  }
  if(best<0)break;
