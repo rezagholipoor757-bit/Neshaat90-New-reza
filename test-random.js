@@ -1102,12 +1102,14 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const start=source.indexOf('function randomSupplementQuotas(');
  const end=source.indexOf('\nfunction baseWeightsForGame(',start);
  if(start<0||end<0)throw new Error('Dynamic supplemental quota helper missing');
- const box={oddsData:{0:{programPick:'2',odds:{'2':1.75}},1:{programPick:'2',odds:{'2':2.35}}},smartBaseFor:()=>''};
+ const box={oddsData:{0:{programPick:'2',odds:{'2':1.75}},1:{programPick:'2',odds:{'2':1.51}} ,2:{programPick:'2',odds:{'2':2.35}}},smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
  const low=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},300,'2');
- const high=box.randomSupplementQuotas({index:1,allowed:['1','X','2']},300,'2');
+ const middle=box.randomSupplementQuotas({index:1,allowed:['1','X','2']},300,'2');
+ const high=box.randomSupplementQuotas({index:2,allowed:['1','X','2']},300,'2');
  if(low.X!==80||low['1']!==50)throw new Error('Low away odds must require X=80 and home=50 in 300 forms');
+ if(middle.X!==36||middle['1']!==36)throw new Error('Odds above 1.50 must retain the 12% supplemental quota');
  if(high.X!==36||high['1']!==36)throw new Error('Normal odds must retain the 12% supplemental quota');
  const scaled=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},600,'2');
  if(scaled.X!==160||scaled['1']!==100)throw new Error('Candidate-pool quotas must scale proportionally from the 300-form target');
