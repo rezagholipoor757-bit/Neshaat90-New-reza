@@ -99,4 +99,4 @@ jobs:
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
 
-# Trigger CI after adding the 300-form supplemental-outcome rotation regression.
+# Trigger CI after adding low-odds away-win supplemental quotas: 80 draws and 50 home outcomes.
