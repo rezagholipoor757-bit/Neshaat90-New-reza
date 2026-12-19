@@ -355,7 +355,13 @@ function randomSupplementQuotas(g,targetCount,programPick=null){
  const anchor=primary==='1'?'2':primary==='2'?'2':'';
  const odds=Number(market.odds?.[anchor]);
  if(!['1','2'].includes(primary)||!Number.isFinite(odds)||odds<=0){
-  const floor=Math.min(total,Math.ceil(base*scale));
+  // نبود ضریب نباید سهمیه را به ۱۲٪ دوبار مقیاس‌شده (مثلاً فقط ۱۶ از ۲۰۰) سقوط دهد.
+  // حداقل پیش‌فرض برابر ردیف ضریب ۱٫۵ است و برای تعداد فرم‌ها متناسب می‌شود.
+  const xFloor=Math.min(total,Math.ceil(80*scale));
+  const otherFloor=Math.min(total,Math.ceil(50*scale));
+  if(primary==='1')return {'1':0,X:xFloor,'2':otherFloor};
+  if(primary==='2')return {'1':otherFloor,X:xFloor,'2':0};
+  const floor=Math.min(total,Math.max(base,xFloor));
   return {'1':primary==='1'?0:floor,X:primary==='X'?0:floor,'2':primary==='2'?0:floor};
  }
  const points=[[1.5,80,50],[2,100,70],[2.5,120,90],[3,140,110],[4,170,140],[5,200,170]];
