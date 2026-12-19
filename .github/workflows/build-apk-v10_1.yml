@@ -1,5 +1,5 @@
 
-name: Neshaat90 v11.1 - Signed Release APK
+name: Neshaat90 v11.2 - Signed Release APK
 # Re-run full validation after the latest Random engine corrections.
 
 on:
@@ -94,7 +94,7 @@ jobs:
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v11.1-Signed-Release
+          name: Neshaat90-v11.2-Signed-Release
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
 
