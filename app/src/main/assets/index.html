@@ -653,7 +653,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
  const primaryCounts={};
  for(const g of ag){primaryCounts[g.index]={};for(const form of forms){const v=primaryOf(form,g.index);if(OUT.includes(v))primaryCounts[g.index][v]=(primaryCounts[g.index][v]||0)+1;}}
  const dominantPrimary=index=>Object.entries(primaryCounts[index]||{}).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';
- const eligible=ag.filter(g=>!g.locked&&(requiredPicksForRandom(g,smartConfig).length>0||dominantPrimary(g.index)));
+ const eligible=ag.filter(g=>!g.locked&&!(typeof isGameVoided==='function'&&isGameVoided(g.index))&&(requiredPicksForRandom(g,smartConfig).length>0||dominantPrimary(g.index)));
  const keys=new Set(forms.map(formKey));let transfers=0;
  const countOutcome=(index,value)=>coverage[index]?.[value]||0;
  const applyPicks=(form,index,next)=>{
