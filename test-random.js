@@ -789,6 +789,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  if(threeProgramTwoBatch.made.length!==300||threeProgramTwoCoverage.some(x=>x.primary!==300||x.home<36||x.draw<36))throw new Error('Three program-pick-2 fixtures must keep 2 in all 300 forms and rotate 1/X supplements in at least 12%: '+JSON.stringify(threeProgramTwoCoverage));
  console.log('PASS: three program-pick-2 fixtures retain 2 in 300/300 and rotate 1/X supplements: '+JSON.stringify(threeProgramTwoCoverage));
  console.log('PASS: 300-form program-only batch preserves the primary pick 300/300 and rotates both supplemental outcomes (X='+supplementalCoverage300.X+', 2='+supplementalCoverage300['2']+').');
+ programModeSandbox.setDiagnosticOddsData({0:{programPick:'1',odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}},1:{programPick:'1',odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}},2:{programPick:'1',odds:{'1':1.4,X:3.2,'2':5.1},prob:{'1':60,X:25,'2':15}}});
  const personalGames=quotaGames.map((g,i)=>({...g,personalPicks:i===0?['X']:[]}));
  const personalBatch=await programModeSandbox.generateBestRandom(personalGames,200,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'personal',enabled:true,threshold:1.5});
  if(personalBatch.made.length!==200||personalBatch.made.some(f=>!(f.picks[0]||[]).includes('X')))throw new Error('Personal-only generation must preserve the selected personal outcome in every form');
