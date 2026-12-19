@@ -603,6 +603,7 @@ if (rotationStart < 0 || rotationEnd < 0 || recordStart < 0 || recordEnd < 0) {
 const structureSandbox = { OUT: ['1', 'X', '2'] };
 vm.createContext(structureSandbox);
 vm.runInContext(
+  source.slice(source.indexOf('function randomSupplementQuotas('), source.indexOf('\nfunction baseWeightsForGame(')) +
   source.slice(rotationStart, rotationEnd) +
   source.slice(recordStart, recordEnd) +
   ';this.createRandomBatchRotation=createRandomBatchRotation;' +
@@ -1160,6 +1161,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
   'const games='+gameLiteral+';const price=f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,1)*10;'+
   'const makeForm=(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)});';
  const code=helpers+source.slice(requiredStart,requiredEnd)+'\n'+source.slice(rotationStart,rotationEnd)+'\n'+
+  source.slice(source.indexOf('function randomSupplementQuotas('),source.indexOf('\nfunction baseWeightsForGame('))+'\n'+
   source.slice(batchStart,batchEnd)+'\n'+source.slice(candidateStart,candidateEnd)+
   '\nthis.games=games;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.recordRandomBatchRotation=recordRandomBatchRotation;this.recordSelectedRotationCoverage=recordSelectedRotationCoverage;this.randomStructureBalanceScore=randomStructureBalanceScore;';
  vm.runInContext(code,box);
@@ -1245,7 +1247,7 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  ];
  const before=box.forms.map(f=>(f.picks[1]||[]).join(''));
  vm.createContext(box);
- vm.runInContext('const OUT=["1","X","2"];'+source.slice(start,end)+';this.enforceRandomSupplementCoverage=enforceRandomSupplementCoverage;',box);
+ vm.runInContext('const OUT=["1","X","2"];'+source.slice(source.indexOf('function randomSupplementQuotas('),source.indexOf('\nfunction baseWeightsForGame('))+'\n'+source.slice(start,end)+';this.enforceRandomSupplementCoverage=enforceRandomSupplementCoverage;',box);
  box.enforceRandomSupplementCoverage(box.forms,[
   {index:0,locked:false,allowed:['1','X','2']},
   {index:1,locked:false,allowed:['1','X','2']},
