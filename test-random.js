@@ -1120,6 +1120,19 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  if(scaled.X!==160||scaled['1']!==100)throw new Error('Candidate-pool quotas must scale proportionally from the 300-form target');
 }
  
+
+// Program-picked home wins (1) must also rotate supplements using the away-win odds.
+{
+ const start=source.indexOf('function randomSupplementQuotas(');
+ const end=source.indexOf('\\nfunction baseWeightsForGame(',start);
+ if(start<0||end<0)throw new Error('Generalized home-pick quota helper missing');
+ const box={oddsData:{0:{programPick:'1',odds:{'1':1.55,'2':4.5}}},smartBaseFor:()=>''};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
+ const q=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},200,'1');
+ if(q['1']!==0||q.X<118||q['2']<98)throw new Error('A fixed home pick must retain 1 while high away odds raise X and 2 coverage: '+JSON.stringify(q));
+}
+
 // An explicitly saved program pick must take precedence over a freshly calculated recommendation.
 {
  const start=source.indexOf('function smartBaseFor(');
