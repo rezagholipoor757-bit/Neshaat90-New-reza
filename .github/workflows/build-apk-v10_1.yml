@@ -1,6 +1,7 @@
 
 name: Neshaat90 v11.7 - Signed Release APK
 # Re-run full validation after the latest Random engine corrections.
+# Build includes the corrected in-app 11.7 version label.
 
 on:
   workflow_dispatch:
