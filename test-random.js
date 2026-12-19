@@ -675,7 +675,7 @@ const randomFnNames=[
  'randomPlans','personalPicksForGame','requiredPicksForRandom','baseWeightsForGame',
  'rotationCountsForGame','rotationPrimaryCountsForGame','weightsForGame','weightedPick','balancedWeightedPick',
  'selectBalancedStructureGames','createRandomBatchRotation','recordRandomBatchRotation',
- 'randomStructureBalanceScore','recordSelectedRotationCoverage','randomTripleScheduledForRound','interleaveRandomTripleForms','searchProfile',
+ 'randomStructureBalanceScore','recordSelectedRotationCoverage','randomTripleScheduledForRound','interleaveRandomTripleForms','enforceRandomSupplementCoverage','searchProfile',
  'scenarioCoverage','formKey','makeRandomCandidate','simulateRandomScenarios','generateBestRandom'
 ];
 const integrationSetup = [
@@ -781,6 +781,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
  const threeSingleBatch=await programModeSandbox.generateBestRandom(threeSingleGames,300,3840,3840,{'1':50,X:30,'2':20},0,[],{mode:'program',enabled:true,threshold:1.5});
  const threeSingleCoverage=Array.from({length:3},(_,i)=>({primary:threeSingleBatch.made.filter(f=>(f.picks[i]||[]).includes('1')).length,draw:threeSingleBatch.made.filter(f=>(f.picks[i]||[]).includes('X')).length,away:threeSingleBatch.made.filter(f=>(f.picks[i]||[]).includes('2')).length}));
  if(threeSingleBatch.made.length!==300||threeSingleCoverage.some(x=>x.primary!==300||x.draw<36||x.away<36))throw new Error('Three single-allowed fixtures must keep primary 300/300 and rotate X/2 supplements in at least 12%: '+JSON.stringify(threeSingleCoverage));
+ if(!threeSingleBatch.supplementCoverage?.complete||threeSingleBatch.supplementCoverage.report.some(row=>row.counts.X<36||row.counts['2']<36))throw new Error('Final selected batch must enforce supplemental outcome floors after candidate ranking: '+JSON.stringify(threeSingleBatch.supplementCoverage));
  console.log('PASS: three single-allowed fixtures retain their primary pick in 300/300 and rotate both supplements: '+JSON.stringify(threeSingleCoverage));
  programModeSandbox.setDiagnosticOddsData(Object.fromEntries([0,1,2].map(i=>[i,{programPick:'2',odds:{'1':5.1,X:3.2,'2':1.4},prob:{'1':15,X:25,'2':60}}])));
  const threeProgramTwoGames=quotaGames.map(g=>({...g}));
