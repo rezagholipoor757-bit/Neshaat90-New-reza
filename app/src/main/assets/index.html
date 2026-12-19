@@ -374,7 +374,7 @@ function weightsForGame(g,fallback,batchState=null,smartConfig=null){
  const base=baseWeightsForGame(g,fallback,smartConfig),prior=rotationCountsForGame(g.index),batch=batchState?.[g.index]||{coverage:{'1':0,X:0,'2':0}};
  const counts={};let total=0;
  for(const v of OUT){counts[v]=(prior.counts[v]||0)+(batch.coverage?.[v]||0);total+=counts[v];}
- if(!total){const first={};let sum=0;for(const v of OUT){first[v]=(g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v))?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
+ if(!total){const first={};let sum=0;const eligible=g.allowed.length===1?OUT:OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));for(const v of OUT){first[v]=eligible.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
  const adjusted={};let sum=0;const eligible=g.allowed.length===1?OUT:OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));
  for(const v of OUT){
   if(!eligible.includes(v)){adjusted[v]=0;continue;}
