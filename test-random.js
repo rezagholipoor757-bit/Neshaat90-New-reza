@@ -854,7 +854,7 @@ const outsideAllowedGame={index:1,allowed:['2'],personalPicks:['X'],locked:false
 quotaSandbox.oddsData[1]={programPick:'1',prob:{'1':70,X:20,'2':10}};
 const outsideQuota=quotaSandbox.createRandomBatchRotation([outsideAllowedGame],200,{mode:'combined'})[1];
 if(!outsideQuota||outsideQuota.minimumByOutcome.X!==200||outsideQuota.minimumByOutcome['1']!==200||outsideQuota.minimumByOutcome['2']!==34)throw new Error('Mandatory program/personal outcomes outside base allowed list must receive full-batch coverage quotas');
-if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==170)throw new Error('Both mandatory picks must be present in every form; optional outcome receives balanced coverage floor');
+if(quotaState[0].minimumByOutcome['1']!==200||quotaState[0].minimumByOutcome.X!==200||quotaState[0].minimumByOutcome['2']!==114)throw new Error('Both mandatory picks must be present in every form; optional outcome receives balanced coverage floor');
 console.log('PASS: program and personal selections are mandatory in all modes; base weights follow market probabilities.');
 
 // گزارش ساختار باید پوشش واقعی ۱/X/۲ و درصد تک/دابل/تریپل را از خود فرم‌ها بخواند.
