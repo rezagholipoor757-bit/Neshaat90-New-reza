@@ -1100,7 +1100,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
 // Low decimal odds on program away-win (2): enforce 80 draws and 50 home-win supplements per 300 forms.
 {
  const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\\nfunction baseWeightsForGame(',start);
+ const end=source.indexOf('\nfunction baseWeightsForGame(',start);
  if(start<0||end<0)throw new Error('Dynamic supplemental quota helper missing');
  const box={oddsData:{0:{programPick:'2',odds:{'2':1.75}},1:{programPick:'2',odds:{'2':2.35}}},smartBaseFor:()=>''};
  vm.createContext(box);
