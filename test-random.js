@@ -379,6 +379,53 @@ if (repairs.some(f => f.price !== repairSandbox.price(f))) {
   throw new Error('Random repair form price field must match the product of its own picks');
 }
 
+ 
+// Regression: when program + personal picks make 1 and 2 mandatory,
+// repair must still treat X as a legal third pick and add it within the 2x price cap.
+const tripleRepairGames = Array.from({length:13},(_,index)=>({
+ index, enabled:true,
+ allowed:index===0?['1','2']:index<=8?['1','X']:['1'],
+ locked:false, voided:false, fixedPick:'1',
+ personalPicks:index===0?['1','2']:[]
+}));
+const tripleRepairForms = Array.from({length:200},(_,n)=>{
+ const picks={0:['1','2']};
+ for(let j=1;j<=8;j++) picks[j]=((n>>(j-1))&1)?['X']:['1'];
+ for(let j=9;j<13;j++) picks[j]=['1'];
+ return {id:'triple-repair-base-'+n,method:'Random',picks,activeIndices:tripleRepairGames.map(g=>g.index)};
+});
+const tripleRepairSandbox={
+ forms:tripleRepairForms,games:tripleRepairGames,actualResults:{},valid:v=>['1','X','2'].includes(v),
+ formPage:0,OUT:['1','X','2'],active:()=>tripleRepairGames,
+ randomGenerationGames:()=>tripleRepairGames,
+ requiredPicksForRandom:g=>g.personalPicks||[],
+ randomSupplementQuotas:(g,total,primary)=>primary==='1'?{X:Math.ceil(total*.27),'2':Math.ceil(total*.17)}:{'1':Math.ceil(total*.17),X:Math.ceil(total*.27)},
+ fallbackWeightsForRepair:()=>({'1':45,X:30,'2':25}),
+ price:f=>(f.activeIndices||[]).reduce((n,i)=>n*(f.picks?.[i]||[]).length,1)*10,
+ makeForm:(method,picks,ag,extra)=>({method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+ formKey:f=>Object.keys(f.picks).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+ save:()=>{},renderForms:()=>{},renderAnalytics:()=>{},alert:()=>{},fa:v=>String(v)
+};
+tripleRepairSandbox.makeForm=(method,picks,ag,extra)=>{
+ const f={method,picks,activeIndices:ag.map(g=>g.index),...extra};
+ f.price=tripleRepairSandbox.price(f);return f;
+};
+vm.createContext(tripleRepairSandbox);
+vm.runInContext('const OUT=["1","X","2"];'+source.slice(repairStart,repairEnd),tripleRepairSandbox);
+const tripleRepairResult=tripleRepairSandbox.proposeCoverageRepair({silent:true});
+const tripleRepairs=tripleRepairSandbox.forms.filter(f=>f.repair);
+if(!tripleRepairResult.coverageReport[0].permitted.includes('X')) {
+ throw new Error('A third outcome must be permitted for a match with two mandatory picks');
+}
+if(tripleRepairs.length<20 || tripleRepairs.length>50 ||
+ tripleRepairs.some(f=>!['1','2','X'].every(v=>f.picks[0].includes(v)))) {
+ throw new Error('Coverage repair must add the missing third outcome while preserving both mandatory picks');
+}
+if(tripleRepairs.some(f=>{
+ const src=tripleRepairForms.find(x=>x.id===f.repairSourceFormId);
+ return !src || tripleRepairSandbox.price(f)>tripleRepairSandbox.price(src)*2;
+})) throw new Error('Triple-pick repair must remain within twice the source form price');
+
 
 // تولید معمولی و حالت الگوی دقیق باید هر دو ترمیم تطبیقی را خودکار فراخوانی کنند؛
  // بدون وابستگی به نتایج یک روز یا تیم‌های مشخص.
