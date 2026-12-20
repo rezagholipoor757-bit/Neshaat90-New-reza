@@ -577,13 +577,15 @@ function randomPlans(ag,min,max,smartConfig=null){
  // مسابقه خنثی‌شده به‌صورت تک ثابت در قیمت پایه باقی می‌ماند؛ فقط از چرخش حذف می‌شود.
  const unit=priceUnit(gameCount);
  const free=ag.filter(g=>!g.voided&&!g.locked&&Array.isArray(g.allowed)&&g.allowed.length>0);
- let states=[{doubles:0,triples:0,rawCost:1}];
- for(const g of free){
+ // یک مدل واحد، منبع حقیقت ظرفیت و انتخاب‌های پایه برای برنامه‌ریز و سازنده فرم است.
+ const gameModels=free.map(g=>{
   const required=getRequired(g),base=Math.max(1,required.length);
-  // ظرفیت برنامه‌ریز باید دقیقاً با candidateValues در سازنده یکی باشد:
-  // انتخاب اجباری خارج از allowed نیز می‌تواند گزینه سومِ دبل/تریپل باشد.
-  const candidateUniverse=g.allowed.length===1?OUT:[...new Set([...required,...g.allowed])];
-  const capacity=Math.min(3,Math.max(base,candidateUniverse.length));
+  const candidates=g.allowed.length===1?OUT:[...new Set([...required,...g.allowed])];
+  return {index:g.index,required,candidates,minSize:base,maxSize:Math.min(3,Math.max(base,candidates.length))};
+ });
+ let states=[{doubles:0,triples:0,rawCost:1}];
+ for(const model of gameModels){
+  const base=model.minSize,capacity=model.maxSize;
   const next=[];
   for(const st of states){
    for(let size=base;size<=capacity;size++){
@@ -599,43 +601,45 @@ function randomPlans(ag,min,max,smartConfig=null){
    seen.add(key);return true;
   });
  }
- return states.map(st=>({...st,cost:Math.floor(st.rawCost*unit)})).filter(st=>st.cost>=min&&st.cost<=max&&(!Array.isArray(smartConfig?.targetPrices)||smartConfig.targetPrices.includes(Math.floor(st.rawCost*unit))));
+ return states.map(st=>({...st,cost:Math.floor(st.rawCost*unit),gameModels})).filter(st=>st.cost>=min&&st.cost<=max&&(!Array.isArray(smartConfig?.targetPrices)||smartConfig.targetPrices.includes(Math.floor(st.rawCost*unit))));
 }
 function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=null,structureState=batchState){
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
- const free=ag.filter(g=>!g.locked),forcedTriple=free.filter(g=>requiredPicksForRandom(g,smartConfig).length===3),forcedDouble=free.filter(g=>requiredPicksForRandom(g,smartConfig).length===2);
+ const free=ag.filter(g=>!g.locked);
+ const models=Array.isArray(plan.gameModels)?plan.gameModels:null;
+ const modelByIndex=models?new Map(models.map(m=>[m.index,m])):null;
+ const modelFor=g=>modelByIndex?.get(g.index)||{required:requiredPicksForRandom(g,smartConfig),candidates:(g.allowed||[]).length===1?OUT:[...new Set([...requiredPicksForRandom(g,smartConfig),...(g.allowed||[])])],minSize:Math.max(1,requiredPicksForRandom(g,smartConfig).length),maxSize:Math.min(3,Math.max(1,requiredPicksForRandom(g,smartConfig).length,(g.allowed||[]).length===1?3:new Set([...requiredPicksForRandom(g,smartConfig),...(g.allowed||[])]).size))};
+ const forcedTriple=free.filter(g=>modelFor(g).minSize===3),forcedDouble=free.filter(g=>modelFor(g).minSize===2);
  // ریسک هر مسابقه از توزیع احتمال واقعی/نظر برنامه محاسبه می‌شود؛
  // هرچه احتمال گزینه برتر کمتر و توزیع نزدیک‌تر باشد، مسابقه پرریسک‌تر است.
  const riskByIndex={};
  for(const g of free){
-  const required=requiredPicksForRandom(g,smartConfig);
-  const universe=OUT.filter(v=>required.includes(v)||g.allowed.includes(v)||g.allowed.length===1);
+  const model=modelFor(g),required=model.required;
+  const universe=model.candidates;
   const probabilities=baseWeightsForGame(g,w,smartConfig);
   const total=universe.reduce((sum,v)=>sum+Math.max(0,Number(probabilities[v])||0),0);
   const top=universe.reduce((best,v)=>Math.max(best,Math.max(0,Number(probabilities[v])||0)),0);
   riskByIndex[g.index]=total>0?1-top/total:(universe.length>1?1-1/universe.length:0);
  }
- const candidateValues=(g,forTriple=false)=>{const required=requiredPicksForRandom(g,smartConfig),expand=g.allowed.length===1||forTriple&&required.length===2;return OUT.filter(v=>required.includes(v)||g.allowed.includes(v)||(expand));};
+ const candidateValues=g=>modelFor(g).candidates;
  const tripleNeed=plan.triples-forcedTriple.length;
  if(tripleNeed<0)return null;
- const triplePool=shuffle(free.filter(g=>requiredPicksForRandom(g,smartConfig).length<=2&&candidateValues(g,true).length>=3));
+ const triplePool=shuffle(free.filter(g=>modelFor(g).minSize<=2&&modelFor(g).maxSize>=3&&candidateValues(g).length>=3));
  const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,structureState,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
  const remainingForcedDouble=forcedDouble.filter(g=>!chosenTriple.includes(g));
  const doubleNeed=plan.doubles-remainingForcedDouble.length;if(doubleNeed<0)return null;
- const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&requiredPicksForRandom(g,smartConfig).length<=1&&candidateValues(g,true).length>=2));
+ const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&modelFor(g).minSize<=1&&modelFor(g).maxSize>=2&&candidateValues(g).length>=2));
  const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,structureState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
   if(g.locked)selected=[g.fixedPick];
   else{
-   const required=requiredPicksForRandom(g,smartConfig),gameWeights=weightsForGame(g,w,null,smartConfig);
+   const model=modelFor(g),required=model.required,gameWeights=weightsForGame(g,w,null,smartConfig);
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:Math.max(1,required.length);
-   const allowed=OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
-   // وقتی دو انتخاب اجباری داریم، تریپل می‌تواند فقط گزینه سوم را اضافه کند؛ دو انتخاب پایه حذف نمی‌شوند.
-   if((targetSize===3&&required.length===2)||(targetSize>=2&&g.allowed.length===1))allowed.splice(0,allowed.length,...OUT);
+   const allowed=model.candidates;
    selected=[...required];const pool=allowed.filter(v=>!selected.includes(v));
    while(selected.length<targetSize&&pool.length){const v=poolWeightedPick(pool,gameWeights,batchState,g.index);selected.push(v);pool.splice(pool.indexOf(v),1);}
    if(selected.length!==targetSize)return null;
