@@ -1179,13 +1179,16 @@ function proposeCoverageRepair(options={}){
   if(typeof randomSupplementQuotas==='function'){try{quota=randomSupplementQuotas(g,base.length,mainPick)||{};}catch(e){}}
   targets[g.index]={};
   for(const value of permitted){
-   if(required.includes(value)||value===mainPick)continue;
+   // فقط انتخاب‌های اجباری از سهمیه مکمل معاف‌اند؛ انتخاب اصلیِ غیر اجباری هم باید پوشش حداقلی داشته باشد.
+   if(required.includes(value))continue;
    const quotaTarget=Number(quota[value])||0,probability=probs[value]||normalized[value]||0;
    const riskFactor=.88+.24*risk,probabilityFactor=.9+.2*clamp(probability*permitted.length,0,1.5);
    const target=Math.min(base.length,Math.max(1,Math.ceil(quotaTarget*riskFactor*probabilityFactor)));
    targets[g.index][value]=target;
    const deficit=Math.max(0,target-(coverage[g.index][value]||0));
-   if(deficit>0)riskPairs.push({index:g.index,value,target,deficit,risk,probability,score:(.45*risk+.55*probability)*Math.min(1,deficit/Math.max(1,target))});
+   if(deficit>0)riskPairs.push({index:g.index,value,target,deficit,risk,probability,
+    // اولویت اصلی با کمبود نسبی است؛ احتمال بازار فقط در تساوی نقش جزئی دارد.
+    score:.8*(deficit/Math.max(1,target))+.2*(1-clamp(probability,0,1))});
   }
  }
  if(!riskPairs.length){const report=buildRepairCoverageReport(ag,coverage,targets);const r=result(0,'coverage-sufficient',targets,'',report);r.coverageReport=report;if(!silent)alert(r.message);return r;}
@@ -1219,10 +1222,12 @@ function proposeCoverageRepair(options={}){
   for(const pair of riskPairs){
    const deficit=pair.target-(coverage[pair.index]?.[pair.value]||0);if(deficit<=0)continue;
    const urgency=deficit/Math.max(1,pair.target);
+   const current=coverage[pair.index]?.[pair.value]||0;
+   const relativeCoverage=current/Math.max(1,allRandom.length+added.length);
    for(const source of base){
     const candidate=getCandidate(pair,source);if(!candidate)continue;
     const sourceUse=added.filter(f=>f.repairSourceFormId===source.id).length;
-    const score=(pair.score+.35*urgency)*1000-sourceUse*.01;
+    const score=(pair.score+.35*urgency-.15*relativeCoverage)*1000-sourceUse*.05;
     if(score>bestScore){best=candidate;bestScore=score;bestPair=pair;}
    }
   }
