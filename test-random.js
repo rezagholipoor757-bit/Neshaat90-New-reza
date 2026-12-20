@@ -371,6 +371,32 @@ if (Math.abs(candidate.qualityScore - expectedLogProbability) > 1e-9) {
  console.log('PASS: candidate generator constructs all requested prices 5120/5760/7680 with six mandatory program+personal pairs.');
 }
 
+// برنامه‌ریز و سازنده باید دقیقاً از یک مدل ظرفیت و انتخاب‌های پایه استفاده کنند.
+{
+ const sourcePlan=mandatoryPairPlans.find(p=>p.cost===5120);
+ if(!sourcePlan||!Array.isArray(sourcePlan.gameModels)||sourcePlan.gameModels.length!==13)throw new Error('Price planner must attach the shared per-game feasibility model');
+ const first=sourcePlan.gameModels[0];
+ if(first.minSize!==2||!first.required.includes('1')||!first.required.includes('X')||first.maxSize!==3)throw new Error('Shared model must preserve mandatory 1/X and allow the third option');
+ const games=Array.from({length:13},(_,index)=>({index,allowed:['1'],locked:false,fixedPick:'1',personalPicks:index<6?['X']:[]}));
+ const box={
+  OUT:['1','X','2'],
+  requiredPicksForRandom:()=>[],
+  weightsForGame:()=>({'1':1,X:1,'2':1}),
+  baseWeightsForGame:()=>({'1':1,X:1,'2':1}),
+  poolWeightedPick:pool=>pool[0],
+  makeForm:(method,picks)=>({method,picks}),
+  price:form=>Object.values(form.picks).reduce((cost,picks)=>cost*picks.length,10)
+ };
+ vm.createContext(box);
+ const selectStart=source.indexOf('function selectBalancedStructureGames('),selectEnd=source.indexOf('\nfunction balancedWeightedPick(',selectStart);
+ const makeStart=source.indexOf('function makeRandomCandidate('),makeEnd=source.indexOf('\nfunction randomMaxPrice(',makeStart);
+ vm.runInContext('const OUT=["1","X","2"];'+source.slice(selectStart,selectEnd)+'\n'+source.slice(makeStart,makeEnd)+';this.makeRandomCandidate=makeRandomCandidate;',box);
+ const built=box.makeRandomCandidate(games,[sourcePlan],{'1':1,X:1,'2':1},0,{mode:'combined'});
+ if(!built||box.price(built)!==5120)throw new Error('Candidate generator must build from the exact planner model, even when its fallback picker disagrees');
+ for(let i=0;i<6;i++)if(!(built.picks[i]||[]).includes('1')||!(built.picks[i]||[]).includes('X'))throw new Error('Shared model lost mandatory pick at fixture '+(i+1));
+ console.log('PASS: price planner and candidate builder share one feasibility model; mandatory picks survive.');
+}
+
 // نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
 const autoStart = source.indexOf('function setAutomaticResult(');
 const autoEnd = source.indexOf('function setActualResult(', autoStart);
