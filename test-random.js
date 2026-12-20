@@ -82,12 +82,12 @@ if (!thirteenPlans.some(p => p.doubles === 8 && p.triples === 0 && p.cost === 25
 
 // Neutralized fixtures stay visible but must not affect the ticket count or price tier.
 const neutralizedPriceGames=[
- ...Array.from({length:13},(_,index)=>({index,allowed:index<8?['1','X']:['1'],locked:false,voided:false})),
- {index:13,allowed:['1'],locked:true,voided:true,fixedPick:'1'},
- {index:14,allowed:['2'],locked:true,voided:true,fixedPick:'2'}
+ ...Array.from({length:11},(_,index)=>({index,allowed:index<7?['1','X']:['1'],locked:false,voided:false})),
+ {index:11,allowed:['1'],locked:true,voided:true,fixedPick:'1'},
+ {index:12,allowed:['2'],locked:true,voided:true,fixedPick:'2'}
 ];
-const neutralizedPlans=sandbox.randomPlans(neutralizedPriceGames,2000,6000);
-if(!neutralizedPlans.some(p=>p.doubles===8&&p.cost===2560))throw new Error('Two neutralized fixtures must not turn a 13-game 10-toman price tier into the 15-game tier');
+const neutralizedPlans=sandbox.randomPlans(neutralizedPriceGames,1000,3000);
+if(!neutralizedPlans.some(p=>p.doubles===7&&p.cost===1280))throw new Error('Two neutralized fixtures must remain fixed singles in the 13-game price tier');
 // 13-game target prices must be recognized when their double/triple structures are feasible.
 const targetPriceGames=Array.from({length:13},(_,index)=>({index,allowed:['1','X','2'],locked:false}));
 const targetPricePlans=sandbox.randomPlans(targetPriceGames,5120,7680,{targetPrices:[5120,5760,7680]});
@@ -397,7 +397,7 @@ const voidPriceGames = Array.from({length:13},(_,index)=>({
 }));
 const voidPricePlans = sandbox.randomPlans(voidPriceGames,3800,3860,{mode:'combined'});
 if (!voidPricePlans.some(p=>p.cost===3840 && p.doubles===7 && p.triples===1)) {
- throw new Error('13-game price basis must remain available when one game is voided; 3840-toman plan should exist');
+ throw new Error('A voided match must remain a fixed single within the original 13-game price tier');
 }
 const voidGenerationSource = source.slice(source.indexOf('function active(){'),source.indexOf('function smartBaseFor('));
 const voidGenerationSandbox = {games:voidPriceGames,OUT:['1','X','2'],normalizeGame:(g,index)=>({...g,index})};
