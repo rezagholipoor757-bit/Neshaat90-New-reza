@@ -413,7 +413,7 @@ function weightsForGame(g,fallback,batchState=null,smartConfig=null){
 function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  const state={};
  for(const g of ag){
-  if(g.locked)continue;
+  if(g.locked||g.voided)continue;
   const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
   const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
   const required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
@@ -487,7 +487,7 @@ function poolWeightedPick(pool,w,batchState,index){
 
 function recordRandomBatchRotation(form,ag,state){
  for(const g of ag){
-  if(g.locked)continue;
+  if(g.locked||g.voided)continue;
   if(!state[g.index])state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},total:0,minimumCoverage:0};
   const entry=state[g.index],size=(form.picks?.[g.index]||[]).length;
   if(!entry.sizeCounts)entry.sizeCounts={2:0,3:0};
@@ -607,7 +607,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  if(!Array.isArray(ag)||!Array.isArray(plans)||!plans.length)return null;
  const plan=plans[((Number(planIndex)%plans.length)+plans.length)%plans.length];
  const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
- const free=ag.filter(g=>!g.locked);
+ const free=ag.filter(g=>!g.locked&&!g.voided);
  const models=Array.isArray(plan.gameModels)?plan.gameModels:null;
  const modelByIndex=models?new Map(models.map(m=>[m.index,m])):null;
  const modelFor=g=>modelByIndex?.get(g.index)||{required:requiredPicksForRandom(g,smartConfig),candidates:(g.allowed||[]).length===1?OUT:[...new Set([...requiredPicksForRandom(g,smartConfig),...(g.allowed||[])])],minSize:Math.max(1,requiredPicksForRandom(g,smartConfig).length),maxSize:Math.min(3,Math.max(1,requiredPicksForRandom(g,smartConfig).length,(g.allowed||[]).length===1?3:new Set([...requiredPicksForRandom(g,smartConfig),...(g.allowed||[])]).size))};
@@ -635,7 +635,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
   let selected;
-  if(g.locked)selected=[g.fixedPick];
+  if(g.locked||g.voided)selected=[g.fixedPick];
   else{
    const model=modelFor(g),required=model.required,gameWeights=weightsForGame(g,w,null,smartConfig);
    const targetSize=chosenTriple.includes(g)?3:chosenDouble.includes(g)?2:Math.max(1,required.length);
