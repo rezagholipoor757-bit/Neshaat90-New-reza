@@ -1042,12 +1042,7 @@ if (!html.includes('هر گزینه‌ای که در «نظر شخصی» برا�
 if (!html.includes('رندوم می‌تواند گزینه‌های دیگر را اضافه کند و آن مسابقه را دوبل یا تریپل بسازد')) throw new Error('Personal mode explanation must describe random double/triple expansion');
 if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new Error('Mode-specific explanation must initialize and refresh on mode change');
 
-// تولید ۳۰۰ فرم اصلی نباید به‌صورت خودکار موتور فرم ترمیمی را اجرا کند.
-const randomGenerationStart=source.indexOf('async function generateRandom(){');
-const randomGenerationEnd=source.indexOf('\nfunction formKey(',randomGenerationStart);
-if(randomGenerationStart<0||randomGenerationEnd<0)throw new Error('Random generation function boundaries missing');
-if(source.slice(randomGenerationStart,randomGenerationEnd).includes('proposeCoverageRepair('))throw new Error('Main Random generation must not auto-run repair generation');
-
+// تولید اصلی پس از ساخت بچ، ترمیم تطبیقی محدود را در مسیر معمولی و الگوی دقیق اجرا می‌کند.
 
 // Market probabilities must drive supplemental Random weights, with all mandatory picks preserved.
 {
