@@ -94,6 +94,15 @@ const targetPricePlans=sandbox.randomPlans(targetPriceGames,5120,7680,{targetPri
 for(const expected of [5120,5760,7680]){
  if(!targetPricePlans.some(plan=>plan.cost===expected))throw new Error('Feasible 13-game target price '+expected+' must be recognized');
 }
+// Realistic 13-game case: six mandatory two-pick games and seven single-pick games.
+// All three requested totals must remain feasible; a mandatory pair may expand to a triple.
+const mandatoryPairGames=Array.from({length:13},(_,index)=>({
+ index,allowed:['1'],personalPicks:index<6?['1','X']:[],locked:false
+}));
+const mandatoryPairPlans=sandbox.randomPlans(mandatoryPairGames,5120,7680,{enabled:true,mode:'combined',targetPrices:[5120,5760,7680]});
+for(const expected of [5120,5760,7680]){
+ if(!mandatoryPairPlans.some(plan=>plan.cost===expected))throw new Error('Six mandatory pairs + seven singles must support target price '+expected);
+}
 // 15 مسابقه تک: قیمت پایه 2 تومان
 const singles = Array.from({ length: 15 }, (_, index) => ({
   index,
