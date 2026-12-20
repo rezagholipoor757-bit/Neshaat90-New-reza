@@ -27,7 +27,7 @@ const source = scripts.join('\n');
 // and thousands separators such as 5,120 / 5,760 / 7,680.
 {
  const start=source.indexOf('function parseTargetPriceList(');
- const end=source.indexOf('\\n',start);
+ const end=source.indexOf('\n',start);
  if(start<0||end<0)throw new Error('Target price parser missing');
  const box={};
  vm.createContext(box);
