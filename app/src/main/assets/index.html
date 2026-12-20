@@ -419,7 +419,7 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   const baseAllowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
   // اگر فقط یک گزینه پایه ثبت شده، موتور در دبل/تریپل اجازه افزودن دو نتیجه مکمل را دارد؛
   // سهمیه پوشش باید همان گزینه‌های قابل‌افزودن را هم ببیند، وگرنه هر ۳۰۰ فرم تک می‌مانند.
-  const allowed=(g.allowed||[]).length===1?OUT:baseAllowed;
+  const allowed=(g.allowed||[]).length===1||required.length===2?OUT:baseAllowed;
   const optional=allowed.filter(v=>!required.includes(v));
   const quotas=randomSupplementQuotas(g,targetCount,programPick);
   const tierFloor={};
@@ -689,7 +689,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
  };
  for(const target of eligible){
   const baseRequired=[...new Set([...requiredPicksForRandom(target,smartConfig),dominantPrimary(target.index)].filter(v=>OUT.includes(v)))];
-  const optional=OUT.filter(v=>!baseRequired.includes(v)&&(target.allowed?.length===1||target.allowed?.includes(v)));
+  const optional=OUT.filter(v=>!baseRequired.includes(v)&&(target.allowed?.length===1||baseRequired.length===2||target.allowed?.includes(v)));
   const quotas=randomSupplementQuotas(target,targetCount,dominantPrimary(target.index));
   for(const outcome of optional){
    const floor=quotas[outcome]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12);
