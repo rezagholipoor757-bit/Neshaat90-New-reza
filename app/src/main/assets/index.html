@@ -895,7 +895,7 @@ async function generateRandom(){
   const cap=randomMaxPrice(ag);
   const lockedCount=ag.filter(g=>g.locked).length;
   const multiCount=ag.filter(g=>!g.locked&&g.allowed.length>1).length;
-  const msg=targetPrices?`هیچ‌یک از قیمت‌های درخواستی قابل ساخت نیست: ${targetPrices.map(fa).join('، ')} تومان.`:`با تنظیمات فعلی، قیمت قابل‌ساختی در بازه ${fa(min)} تا ${fa(max)} تومان وجود ندارد. وضعیت: ${fa(ag.length)} مسابقه فعال، ${fa(lockedCount)} قفل انتخاب و ${fa(multiCount)} مسابقه آزاد چندگزینه‌ای؛ حداکثر قیمت قابل‌ساخت ${fa(cap)} تومان است.`;
+  const nearbyPlans=targetPrices?randomPlans(ag,1,Math.max(max,randomMaxPrice(ag)),{...smartConfig,targetPrices:undefined}):[];const nearbyPrices=[...new Set(nearbyPlans.map(p=>p.cost))].sort((a,b)=>Math.min(...targetPrices.map(v=>Math.abs(a-v)))-Math.min(...targetPrices.map(v=>Math.abs(b-v)))).slice(0,8);const msg=targetPrices?`قیمت‌های درخواستی (${targetPrices.map(fa).join('، ')} تومان) با انتخاب‌های اجباری و مسابقات فعلی قابل ساخت نیستند. نزدیک‌ترین قیمت‌های واقعاً قابل ساخت: ${nearbyPrices.length?nearbyPrices.map(fa).join('، ')+' تومان':'در حال حاضر هیچ ترکیب معتبری پیدا نشد'}. انتخاب‌های اجباری حذف نشده‌اند؛ برای ساخت، یکی از قیمت‌های قابل ساخت را انتخاب کن یا گزینه‌های مجاز/قفل‌ها را بازبینی کن.`:`با تنظیمات فعلی، قیمت قابل‌ساختی در بازه ${fa(min)} تا ${fa(max)} تومان وجود ندارد. وضعیت: ${fa(ag.length)} مسابقه فعال، ${fa(lockedCount)} قفل انتخاب و ${fa(multiCount)} مسابقه آزاد چندگزینه‌ای؛ حداکثر قیمت قابل‌ساخت ${fa(cap)} تومان است.`;
   $('randomHint').textContent=msg;return alert(msg);
  }
  if(targetCount>0){
