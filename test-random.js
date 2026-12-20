@@ -23,6 +23,29 @@ for (const [i, script] of scripts.entries()) {
 
 const source = scripts.join('\n');
 
+// Price input accepts Persian digits, standard comma-separated lists,
+// and thousands separators such as 5,120 / 5,760 / 7,680.
+{
+ const start=source.indexOf('function parseTargetPriceList(');
+ const end=source.indexOf('\\n',start);
+ if(start<0||end<0)throw new Error('Target price parser missing');
+ const box={};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.parse=parseTargetPriceList;',box);
+ const cases=[
+  ['۵۱۲۰، ۵۷۶۰، ۷۶۸۰',[5120,5760,7680]],
+  ['5,120, 5,760, 7,680',[5120,5760,7680]],
+  ['5120,5760,7680',[5120,5760,7680]],
+  ['٥١٢٠؛ ٥٧٦٠؛ ٧٦٨٠',[5120,5760,7680]]
+ ];
+ for(const [input,expected] of cases){
+  const actual=box.parse(input);
+  if(JSON.stringify(actual)!==JSON.stringify(expected))throw new Error('Target price parsing failed for '+input+': '+JSON.stringify(actual));
+ }
+ if(box.parse('5120,abc')!==null)throw new Error('Invalid target price input must be rejected');
+}
+
+
 // هدف جدید باید به رابط و رتبه‌بندی موتور متصل باشد و شبیه‌سازی موفقیت کامل را در اولویت بگذارد.
 if (!html.includes('<option value="clean">بیشترین فرم بدون خطا</option>') ||
     !source.includes("objective==='clean'?(c*.85+p*.15)")) {
