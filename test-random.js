@@ -1304,3 +1304,50 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  const q=box.randomSupplementQuotas({index:0,allowed:['1']},200,'1');
  if(q.X<54||q['2']<34)throw new Error('Missing odds fallback too low for 200 forms: '+JSON.stringify(q));
 }
+
+
+// Regression: when program + personal picks are both mandatory (1 and 2),
+// smart repair must use triple picks to materially improve the only missing outcome X.
+{
+ const repairStart=source.indexOf('function proposeCoverageRepair(options={})');
+ const repairEnd=source.indexOf('function renderAnalytics()',repairStart);
+ if(repairStart<0||repairEnd<0)throw new Error('Coverage repair function boundaries missing for mandatory-double regression');
+ const games=Array.from({length:13},(_,index)=>({
+  index,home:'Home '+index,away:'Away '+index,voided:false,
+  allowed:index===12?['1','X','2']:['1','X'],
+  locked:false,fixedPick:'1',personalPicks:index===12?['1','2']:[]
+ }));
+ const base=Array.from({length:200},(_,n)=>{
+  const picks={};
+  for(let i=0;i<12;i++)picks[i]=((n>>i)&1)?['X']:['1'];
+  picks[12]=n<16?['1','X','2']:['1','2'];
+  return {id:'mandatory-base-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
+ });
+ const box={
+  forms:base.slice(),games,oddsData:{},actualResults:{},formPage:0,OUT:['1','X','2'],
+  randomGenerationGames:()=>games,
+  requiredPicksForRandom:g=>g.personalPicks||[],
+  randomSupplementQuotas:(g,total)=>g.index===12?{X:60,'1':0,'2':0}:{X:0,'1':0,'2':0},
+  smartBaseFor:()=> '1',
+  fallbackWeightsForRepair:()=>({'1':45,X:30,'2':25}),
+  baseWeightsForGame:(g,w)=>w,
+  price:f=>f.activeIndices.reduce((cost,i)=>cost*(f.picks[i]||[]).length,2),
+  makeForm:(method,picks,ag,extra)=>({id:'repair-made-'+Math.random(),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+  formKey:f=>Object.keys(f.picks).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+  save:()=>{},renderForms:()=>{},renderAnalytics:()=>{},alert:()=>{},fa:String,
+  buildRepairCoverageReport:(ag,coverage,targets)=>ag.filter(g=>!g.voided).map(g=>({
+   index:g.index,home:g.home,away:g.away,counts:{...(coverage[g.index]||{})},
+   targets:{...(targets[g.index]||{})},permitted:g.allowed
+  }))
+ };
+ vm.createContext(box);
+ vm.runInContext('const OUT=["1","X","2"];'+source.slice(repairStart,repairEnd)+';this.proposeCoverageRepair=proposeCoverageRepair;',box);
+ const outcome=box.proposeCoverageRepair({silent:true});
+ const repairs=box.forms.filter(f=>f.repair);
+ const xRepairs=repairs.filter(f=>(f.picks[12]||[]).includes('X'));
+ if(outcome.added<40||xRepairs.length<40)throw new Error('Mandatory 1+2 game must receive at least 40 X-covering repairs from a 60-form target; added='+outcome.added+', X repairs='+xRepairs.length);
+ if(repairs.some(f=>!['1','2'].every(v=>(f.picks[12]||[]).includes(v))))throw new Error('Repair removed a mandatory program/personal pick from the two-pick match');
+ if(repairs.some(f=>box.price(f)>f.repairSourcePrice*2))throw new Error('Mandatory-double repair exceeded the 2x source price cap');
+ if(new Set(box.forms.map(box.formKey)).size!==box.forms.length)throw new Error('Mandatory-double repair generated duplicate forms');
+ console.log('PASS: mandatory 1+2 preserved; '+xRepairs.length+' repairs add X within the 2x price cap.');
+}
