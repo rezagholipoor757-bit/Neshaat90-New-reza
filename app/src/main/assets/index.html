@@ -355,37 +355,16 @@ function requiredPicksForRandom(g,smartConfig=null){
  return OUT.filter(v=>required.has(v));
 }
 function randomSupplementQuotas(g,targetCount,programPick=null){
- const total=Math.max(0,Number(targetCount)||0),market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
- const primary=programPick||(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
- const base=Math.max(1,Math.ceil(total*.12));
+ // سهمیه پوشش فقط از تعداد فرم و انتخاب‌های پایه تعیین می‌شود؛ ضرایب بازار در چرخش نقشی ندارند.
+ const total=Math.max(0,Number(targetCount)||0);
+ const primary=OUT.includes(programPick)?programPick:'';
  const scale=total/300;
- // برای انتخاب اصلی ۲، ضریب ۲ معیار افزایش مکمل‌های X و ۱ است.
- // برای انتخاب اصلی ۱ نیز ضریب ۲ (برد مهمانِ مکمل) معیار افزایش X و ۲ خواهد بود.
- // انتخاب اصلی در تمام فرم‌ها اجباری می‌ماند؛ این سهمیه‌ها فقط مکمل‌ها را هدف می‌گیرند.
- const anchor=primary==='1'?'2':primary==='2'?'2':'';
- const odds=Number(market.odds?.[anchor]);
- if(!['1','2'].includes(primary)||!Number.isFinite(odds)||odds<=0){
-  // نبود ضریب نباید سهمیه را به ۱۲٪ دوبار مقیاس‌شده (مثلاً فقط ۱۶ از ۲۰۰) سقوط دهد.
-  // حداقل پیش‌فرض برابر ردیف ضریب ۱٫۵ است و برای تعداد فرم‌ها متناسب می‌شود.
-  const xFloor=Math.min(total,Math.ceil(80*scale));
-  const otherFloor=Math.min(total,Math.ceil(50*scale));
-  if(primary==='1')return {'1':0,X:xFloor,'2':otherFloor};
-  if(primary==='2')return {'1':otherFloor,X:xFloor,'2':0};
-  const floor=Math.min(total,Math.max(base,xFloor));
-  return {'1':primary==='1'?0:floor,X:primary==='X'?0:floor,'2':primary==='2'?0:floor};
- }
- const points=[[1.5,80,50],[2,100,70],[2.5,120,90],[3,140,110],[4,170,140],[5,200,170]];
- let xQuota=80,otherQuota=50;
- if(odds>=5){xQuota=200;otherQuota=170;}
- else if(odds>1.5){
-  let i=1;
-  while(i<points.length&&odds>points[i][0])i++;
-  const a=points[i-1],b=points[i],ratio=(odds-a[0])/(b[0]-a[0]);
-  xQuota=Math.ceil(a[1]+(b[1]-a[1])*ratio);
-  otherQuota=Math.ceil(a[2]+(b[2]-a[2])*ratio);
- }
- const x=Math.min(total,Math.ceil(xQuota*scale)),other=Math.min(total,Math.ceil(otherQuota*scale));
- return primary==='2'?{'1':other,X:x,'2':0}:{'1':0,X:x,'2':other};
+ const xFloor=Math.min(total,Math.ceil(81*scale));
+ const otherFloor=Math.min(total,Math.ceil(51*scale));
+ if(primary==='1')return {'1':0,X:xFloor,'2':otherFloor};
+ if(primary==='2')return {'1':otherFloor,X:xFloor,'2':0};
+ if(primary==='X')return {'1':otherFloor,X:0,'2':otherFloor};
+ return {'1':xFloor,X:xFloor,'2':xFloor};
 }
 function baseWeightsForGame(g,fallback,smartConfig=null){
  // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
