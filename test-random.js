@@ -1109,41 +1109,30 @@ if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new E
 console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with zero global minimumCoverage.');
 
 
-// Low decimal odds on program away-win (2): enforce 80 draws and 50 home-win supplements per 300 forms.
+// Supplemental coverage quotas must be independent of market odds.
 {
  const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\nfunction baseWeightsForGame(',start);
- if(start<0||end<0)throw new Error('Dynamic supplemental quota helper missing');
- const box={oddsData:{0:{programPick:'2',odds:{'2':1.50}},1:{programPick:'2',odds:{'2':1.51}} ,2:{programPick:'2',odds:{'2':2.35}},3:{programPick:'2',odds:{'2':3}},4:{programPick:'2',odds:{'2':5}}},smartBaseFor:()=>''};
+ const end=source.indexOf('\\nfunction baseWeightsForGame(',start);
+ if(start<0||end<0)throw new Error('Independent quota helper missing');
+ const box={OUT:['1','X','2'],oddsData:{
+  0:{programPick:'2',odds:{'2':1.01}},
+  1:{programPick:'2',odds:{'2':9.99}},
+  2:{programPick:'1',odds:{'2':1.20}},
+  3:{programPick:'1',odds:{'2':8.50}}
+ },smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
  const low=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},300,'2');
- const middle=box.randomSupplementQuotas({index:1,allowed:['1','X','2']},300,'2');
- const high=box.randomSupplementQuotas({index:2,allowed:['1','X','2']},300,'2');
- const higher=box.randomSupplementQuotas({index:3,allowed:['1','X','2']},300,'2');
- const maximum=box.randomSupplementQuotas({index:4,allowed:['1','X','2']},300,'2');
- if(low.X!==80||low['1']!==50)throw new Error('Low away odds must require X=80 and home=50 in 300 forms');
- if(middle.X!==81||middle['1']!==51)throw new Error('Coverage must increase immediately above 1.50 odds');
- if(high.X!==114||high['1']!==84)throw new Error('2.35 away odds must raise X/home coverage progressively');
- if(higher.X!==140||higher['1']!==110)throw new Error('3.00 away odds must increase both supplementary outcomes');
- if(maximum.X!==200||maximum['1']!==170)throw new Error('5.00+ away odds must reach the defined coverage ceiling');
- const scaled=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},600,'2');
- if(scaled.X!==160||scaled['1']!==100)throw new Error('Candidate-pool quotas must scale proportionally from the 300-form target');
+ const high=box.randomSupplementQuotas({index:1,allowed:['1','X','2']},300,'2');
+ const homeLow=box.randomSupplementQuotas({index:2,allowed:['1','X','2']},300,'1');
+ const homeHigh=box.randomSupplementQuotas({index:3,allowed:['1','X','2']},300,'1');
+ if(JSON.stringify(low)!==JSON.stringify(high))throw new Error('Market odds must not change supplemental coverage quotas');
+ if(JSON.stringify(homeLow)!==JSON.stringify(homeHigh))throw new Error('Market odds must not change home-pick supplemental quotas');
+ if(low.X!==81||low['1']!==51||low['2']!==0)throw new Error('Away-pick 300-form quota must be X=81, home=51, required away=0: '+JSON.stringify(low));
+ if(homeLow.X!==81||homeLow['2']!==51||homeLow['1']!==0)throw new Error('Home-pick 300-form quota must be X=81, away=51, required home=0: '+JSON.stringify(homeLow));
+ const scaled=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},200,'2');
+ if(scaled.X!==54||scaled['1']!==34)throw new Error('Coverage quotas must scale linearly for 200 forms: '+JSON.stringify(scaled));
 }
- 
-
-// Program-picked home wins (1) must also rotate supplements using the away-win odds.
-{
- const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\nfunction baseWeightsForGame(',start);
- if(start<0||end<0)throw new Error('Generalized home-pick quota helper missing');
- const box={oddsData:{0:{programPick:'1',odds:{'1':1.55,'2':4.5}}},smartBaseFor:()=>''};
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
- const q=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},200,'1');
- if(q['1']!==0||q.X<118||q['2']<98)throw new Error('A fixed home pick must retain 1 while high away odds raise X and 2 coverage: '+JSON.stringify(q));
-}
-
 // An explicitly saved program pick must take precedence over a freshly calculated recommendation.
 {
  const start=source.indexOf('function smartBaseFor(');
