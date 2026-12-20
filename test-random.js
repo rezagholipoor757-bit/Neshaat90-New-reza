@@ -1133,6 +1133,22 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const scaled=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},200,'2');
  if(scaled.X!==54||scaled['1']!==34)throw new Error('Coverage quotas must scale linearly for 200 forms: '+JSON.stringify(scaled));
 }
+// A game with two mandatory outcomes must still reserve quota for the third outcome via triples.
+{
+ const start=source.indexOf('function randomSupplementQuotas(');
+ const end=source.indexOf('\nfunction baseWeightsForGame(',start);
+ const rotationStart=source.indexOf('function createRandomBatchRotation(');
+ const rotationEnd=source.indexOf('\nfunction selectBalancedStructureGames(',rotationStart);
+ if(start<0||end<0||rotationStart<0||rotationEnd<0)throw new Error('Two-mandatory-pick quota boundaries missing');
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2'}},smartBaseFor:()=>''};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+source.slice(rotationStart,rotationEnd)+';this.createRandomBatchRotation=createRandomBatchRotation;',box);
+ const game={index:0,allowed:['1','2'],personalPicks:['1'],locked:false};
+ const state=box.createRandomBatchRotation([game],300);
+ if(state[0].minimumByOutcome['1']!==300||state[0].minimumByOutcome['2']!==300||state[0].minimumByOutcome.X!==81) {
+  throw new Error('When 1 and 2 are mandatory, X must receive an 81-form triple coverage quota: '+JSON.stringify(state[0].minimumByOutcome));
+ }
+}
 // An explicitly saved program pick must take precedence over a freshly calculated recommendation.
 {
  const start=source.indexOf('function smartBaseFor(');
