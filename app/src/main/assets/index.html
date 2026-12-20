@@ -350,7 +350,8 @@ function requiredPicksForRandom(g,smartConfig=null){
  // اولویت انتخاب پایه: نظر ثبت‌شده، سپس نظر ذخیره‌شده برنامه، سپس پیشنهاد محاسباتی.
  const required=new Set(personalPicksForGame(g));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
- const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+ const configuredProgram=smartConfig?.baseByIndex?.[g.index];
+ const programPick=OUT.includes(configuredProgram)?configuredProgram:(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
  if(OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
@@ -566,7 +567,8 @@ function randomPlans(ag,min,max,smartConfig=null){
   // برنامه و انتخاب‌های شخصی در همه حالت‌ها پایه ثابت فرم هستند.
   (Array.isArray(g.personalPicks)?g.personalPicks:[]).filter(v=>OUT.includes(v)).forEach(v=>required.add(v));
   const oddsRoot=typeof oddsData!=='undefined'?oddsData:null;
-  const program=oddsRoot?.[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const configuredProgram=smartConfig?.baseByIndex?.[g.index];
+  const program=OUT.includes(configuredProgram)?configuredProgram:(oddsRoot?.[g.index]?.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
   if(OUT.includes(program))required.add(program);
   return OUT.filter(v=>required.has(v));
  };
