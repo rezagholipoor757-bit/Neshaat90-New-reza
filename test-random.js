@@ -97,9 +97,9 @@ for(const expected of [5120,5760,7680]){
 // Realistic 13-game case: six mandatory two-pick games and seven single-pick games.
 // All three requested totals must remain feasible; a mandatory pair may expand to a triple.
 const mandatoryPairGames=Array.from({length:13},(_,index)=>({
- index,allowed:['1'],personalPicks:index<6?['1','X']:[],locked:false
+ index,allowed:['1'],personalPicks:index<6?['X']:[],locked:false
 }));
-const mandatoryPairPlans=sandbox.randomPlans(mandatoryPairGames,5120,7680,{enabled:true,mode:'combined',targetPrices:[5120,5760,7680]});
+const mandatoryPairPlans=sandbox.randomPlans(mandatoryPairGames,5120,7680,{enabled:true,mode:'combined',baseByIndex:Object.fromEntries(Array.from({length:13},(_,index)=>[index,'1'])),targetPrices:[5120,5760,7680]});
 for(const expected of [5120,5760,7680]){
  if(!mandatoryPairPlans.some(plan=>plan.cost===expected))throw new Error('Six mandatory pairs + seven singles must support target price '+expected);
 }
