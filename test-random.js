@@ -314,6 +314,7 @@ const repairSandbox = {
   active: () => repairGames,
   randomGenerationGames: () => repairGames,
   requiredPicksForRandom: g => g.personalPicks || [],
+  randomSupplementQuotas: (g,total,primary) => primary==='1' ? {X:Math.ceil(total*.27),'2':Math.ceil(total*.17)} : {'1':Math.ceil(total*.17),X:Math.ceil(total*.27)},
   price: f => (f.activeIndices || []).reduce((n, i) => n * ((f.picks?.[i] || []).length), 1) * 2,
   makeForm: (method, picks, ag, extra) => {
     const form = { method, picks, activeIndices: ag.map(g => g.index), ...extra };
