@@ -80,6 +80,14 @@ if (!thirteenPlans.some(p => p.doubles === 8 && p.triples === 0 && p.cost === 25
   throw new Error('13-game Random must find the 2560-toman plan inside 2000–6000');
 }
 
+// Neutralized fixtures stay visible but must not affect the ticket count or price tier.
+const neutralizedPriceGames=[
+ ...Array.from({length:13},(_,index)=>({index,allowed:index<8?['1','X']:['1'],locked:false,voided:false})),
+ {index:13,allowed:['1'],locked:true,voided:true,fixedPick:'1'},
+ {index:14,allowed:['2'],locked:true,voided:true,fixedPick:'2'}
+];
+const neutralizedPlans=sandbox.randomPlans(neutralizedPriceGames,2000,6000);
+if(!neutralizedPlans.some(p=>p.doubles===8&&p.cost===2560))throw new Error('Two neutralized fixtures must not turn a 13-game 10-toman price tier into the 15-game tier');
 // 13-game target prices must be recognized when their double/triple structures are feasible.
 const targetPriceGames=Array.from({length:13},(_,index)=>({index,allowed:['1','X','2'],locked:false}));
 const targetPricePlans=sandbox.randomPlans(targetPriceGames,5120,7680,{targetPrices:[5120,5760,7680]});
