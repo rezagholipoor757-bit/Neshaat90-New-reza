@@ -80,6 +80,12 @@ if (!thirteenPlans.some(p => p.doubles === 8 && p.triples === 0 && p.cost === 25
   throw new Error('13-game Random must find the 2560-toman plan inside 2000–6000');
 }
 
+// 13-game target prices must be recognized when their double/triple structures are feasible.
+const targetPriceGames=Array.from({length:13},(_,index)=>({index,allowed:['1','X','2'],locked:false}));
+const targetPricePlans=sandbox.randomPlans(targetPriceGames,5120,7680,{targetPrices:[5120,5760,7680]});
+for(const expected of [5120,5760,7680]){
+ if(!targetPricePlans.some(plan=>plan.cost===expected))throw new Error('Feasible 13-game target price '+expected+' must be recognized');
+}
 // 15 مسابقه تک: قیمت پایه 2 تومان
 const singles = Array.from({ length: 15 }, (_, index) => ({
   index,
