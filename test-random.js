@@ -50,7 +50,7 @@ const source = scripts.join('\n');
 
 // Range inputs must accept Persian/Arabic digits and all common thousands separators.
 {
- const start=source.indexOf('function readNum('),end=source.indexOf('\\n',start);
+ const start=source.indexOf('function readNum('),end=source.indexOf('\n',start);
  if(start<0||end<0)throw new Error('Range price parser missing');
  const values={price:''},box={$:id=>({value:values[id]})};
  vm.createContext(box);
