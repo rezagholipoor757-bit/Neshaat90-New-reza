@@ -48,6 +48,17 @@ const source = scripts.join('\n');
 }
 
 
+// Range inputs must accept Persian/Arabic digits and all common thousands separators.
+{
+ const start=source.indexOf('function readNum('),end=source.indexOf('\\n',start);
+ if(start<0||end<0)throw new Error('Range price parser missing');
+ const values={price:''},box={$:id=>({value:values[id]})};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.read=readNum;',box);
+ const cases=[['۵۱۲۰',5120],['۵٬۱۲۰',5120],['۵،۱۲۰',5120],['5,120',5120],['٥،٧٦٠',5760],['۷٬۶۸۰',7680]];
+ for(const [input,expected] of cases){values.price=input;const actual=box.read('price');if(actual!==expected)throw new Error('Range price parsing failed for '+input+': '+actual);}
+}
+ 
 // هدف جدید باید به رابط و رتبه‌بندی موتور متصل باشد و شبیه‌سازی موفقیت کامل را در اولویت بگذارد.
 if (!html.includes('<option value="clean">بیشترین فرم بدون خطا</option>') ||
     !source.includes("objective==='clean'?(c*.85+p*.15)")) {
