@@ -126,6 +126,19 @@ const mandatoryPairPlans=sandbox.randomPlans(mandatoryPairGames,5120,7680,{enabl
 for(const expected of [5120,5760,7680]){
  if(!mandatoryPairPlans.some(plan=>plan.cost===expected))throw new Error('Six mandatory pairs + seven singles must support target price '+expected);
 }
+// Regression: a mandatory program pick outside a two-option allowed set
+// creates a genuine third candidate; planner must account for that triple capacity.
+{
+ const outsideRequiredGames=Array.from({length:13},(_,index)=>({
+  index,allowed:['1','X'],locked:false,personalPicks:[]
+ }));
+ const config={mode:'program',baseByIndex:Object.fromEntries(outsideRequiredGames.map(g=>[g.index,'2'])),targetPrices:[7680]};
+ const plans=sandbox.randomPlans(outsideRequiredGames,7680,7680,config);
+ if(!plans.some(p=>p.cost===7680&&p.doubles===8&&p.triples===1)){
+  throw new Error('Planner must allow one triple when mandatory program pick 2 expands allowed [1,X] to [1,X,2]');
+ }
+}
+
 // 15 مسابقه تک: قیمت پایه 2 تومان
 const singles = Array.from({ length: 15 }, (_, index) => ({
   index,
