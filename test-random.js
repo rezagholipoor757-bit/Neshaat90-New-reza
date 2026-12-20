@@ -1149,6 +1149,28 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
   throw new Error('When 1 and 2 are mandatory, X must receive an 81-form triple coverage quota: '+JSON.stringify(state[0].minimumByOutcome));
  }
 }
+// Triple placement must favor a two-mandatory-pick game until its third-outcome quota is met.
+{
+ const quotaStart=source.indexOf('function randomSupplementQuotas(');
+ const quotaEnd=source.indexOf('\nfunction baseWeightsForGame(',quotaStart);
+ const rotationStart=source.indexOf('function createRandomBatchRotation(');
+ const selectStart=source.indexOf('function selectBalancedStructureGames(',rotationStart);
+ const selectEnd=source.indexOf('\nfunction balancedWeightedPick(',selectStart);
+ const recordStart=source.indexOf('function recordRandomBatchRotation(');
+ const recordEnd=source.indexOf('\nfunction recordSelectedRotationCoverage(',recordStart);
+ if([quotaStart,quotaEnd,rotationStart,selectStart,selectEnd,recordStart,recordEnd].some(v=>v<0))throw new Error('Triple-priority test helper boundaries missing');
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2'}},smartBaseFor:()=>''};
+ vm.createContext(box);
+ vm.runInContext(source.slice(quotaStart,quotaEnd)+source.slice(rotationStart,selectStart)+source.slice(selectStart,selectEnd)+source.slice(recordStart,recordEnd)+';this.createRandomBatchRotation=createRandomBatchRotation;this.selectBalancedStructureGames=selectBalancedStructureGames;this.recordRandomBatchRotation=recordRandomBatchRotation;',box);
+ const games=Array.from({length:13},(_,index)=>({index,allowed:index===0?['1','2']:['1','X','2'],personalPicks:index===0?['1']:[],locked:false}));
+ const state=box.createRandomBatchRotation(games,100,{mode:'combined'});
+ for(let n=0;n<100;n++){
+  const triple=box.selectBalancedStructureGames(games,1,state,3);
+  const picks=Object.fromEntries(games.map(g=>[g.index,triple.includes(g)?['1','X','2']:(g.index===0?['1','2']:['1'])]));
+  box.recordRandomBatchRotation({picks},games,state);
+ }
+ if(state[0].sizeCounts[3]!==27||state[0].coverage.X!==27)throw new Error('Mandatory 1+2 game must receive exactly its 27/100 triple quota before normal balancing: '+JSON.stringify({triples:state[0].sizeCounts[3],coverage:state[0].coverage}));
+}
 // A two-mandatory-pick game must be reported incomplete when its third outcome has not been covered.
 {
  const start=source.indexOf('function randomSupplementQuotas(');
