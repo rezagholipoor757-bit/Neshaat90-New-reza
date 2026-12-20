@@ -286,6 +286,55 @@ if (Math.abs(candidate.qualityScore - expectedLogProbability) > 1e-9) {
   throw new Error('Candidate probability score must use static base probabilities, not rotation-adjusted weights');
 }
 
+ 
+// Regression: requested 13-game prices must be constructible when six games
+// carry mandatory program=1 + personal=X, while all other games are single-allowed.
+{
+ const candidateGames13=Array.from({length:13},(_,index)=>({
+  index,allowed:['1'],locked:false,fixedPick:'1',
+  personalPicks:index<6?['X']:[]
+ }));
+ const smartConfig={mode:'combined',baseByIndex:Object.fromEntries(candidateGames13.map(g=>[g.index,'1']))};
+ const box={
+  OUT:['1','X','2'],
+  requiredPicksForRandom:(g,c)=>['1',...(g.personalPicks||[])].filter((v,i,a)=>a.indexOf(v)===i),
+  weightsForGame:()=>({'1':1,X:1,'2':1}),
+  baseWeightsForGame:()=>({'1':1,X:1,'2':1}),
+  poolWeightedPick:pool=>pool[0],
+  makeForm:(method,picks)=>({method,picks}),
+  price:form=>Object.values(form.picks).reduce((cost,picks)=>cost*picks.length,10)
+ };
+ vm.createContext(box);
+ const selectStart=source.indexOf('function selectBalancedStructureGames(');
+ const selectEnd=source.indexOf('\nfunction balancedWeightedPick(',selectStart);
+ const makeStart=source.indexOf('function makeRandomCandidate(');
+ const makeEnd=source.indexOf('\nfunction randomMaxPrice(',makeStart);
+ if(selectStart<0||selectEnd<0||makeStart<0||makeEnd<0)throw new Error('Candidate generator source boundaries missing for target-price regression');
+ vm.runInContext(
+  'const OUT=["1","X","2"];'+
+  source.slice(selectStart,selectEnd)+'\n'+
+  source.slice(makeStart,makeEnd)+
+  ';this.makeRandomCandidate=makeRandomCandidate;',box
+ );
+ const targets=[
+  {cost:5120,doubles:9,triples:0},
+  {cost:5760,doubles:6,triples:2},
+  {cost:7680,doubles:8,triples:1}
+ ];
+ for(const target of targets){
+  const form=box.makeRandomCandidate(candidateGames13,[target],{'1':1,X:1,'2':1},0,smartConfig);
+  if(!form)throw new Error('Candidate generation rejected requested price '+target.cost+' despite a feasible plan');
+  if(box.price(form)!==target.cost)throw new Error('Candidate price mismatch for '+target.cost+': '+box.price(form));
+  for(let i=0;i<6;i++){
+   const picks=form.picks[i]||[];
+   if(!picks.includes('1')||!picks.includes('X'))throw new Error('Mandatory program/personal picks were lost at game '+(i+1)+' for price '+target.cost);
+  }
+  const sizes=Object.values(form.picks).map(p=>p.length);
+  if(sizes.filter(n=>n===2).length!==target.doubles||sizes.filter(n=>n===3).length!==target.triples)throw new Error('Wrong double/triple structure for '+target.cost);
+ }
+ console.log('PASS: candidate generator constructs all requested prices 5120/5760/7680 with six mandatory program+personal pairs.');
+}
+
 // نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
 const autoStart = source.indexOf('function setAutomaticResult(');
 const autoEnd = source.indexOf('function setActualResult(', autoStart);
