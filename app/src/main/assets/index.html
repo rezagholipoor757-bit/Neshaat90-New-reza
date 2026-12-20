@@ -895,7 +895,7 @@ async function generateRandom(){
  if(smartEnabled&&$('smartPatternMode')?.value==='exact'&&targetCount>0&&!targetPrices){
   let exactResult;try{exactResult=findExactPatternBatch(ag,targetCount,min,max,smartConfig,w,preserved,budget)}catch(e){return alert(e.message||String(e))}
   if(exactResult.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+exactResult.issues.map(esc).join('<br>');return alert(exactResult.issues[0]);}
-  made=exactResult.made;forms=preserved.concat(made);formPage=0;
+  made=exactResult.made;forms=preserved.concat(made);const exactRepair=proposeCoverageRepair({silent:true});formPage=0;
   try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
   renderForms();save();const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم اصلی ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
  }
@@ -928,6 +928,8 @@ async function generateRandom(){
  }
  // انتخاب نهایی برنامه/شخصی از ابتدا در هر فرم اجباری است؛ هیچ مرحله پس‌پردازشی حق تغییر یا تقسیم آن را ندارد.
  forms=preserved.concat(made);
+ // پس از تکمیل بچ اصلی، کمبودهای واقعی همه مسابقات به‌صورت عمومی و با سقف اقتصادی ترمیم می‌شوند.
+ const automaticRepair=proposeCoverageRepair({silent:true});
  formPage=0;
  try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode')?.value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
  renderForms();save();
