@@ -424,16 +424,27 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   const quotas=randomSupplementQuotas(g,targetCount,programPick);
   const tierFloor={};
   for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:(optional.includes(v)?(quotas[v]||Math.max(1,Math.ceil(targetCount*.12))):0);
-  state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,maximumByOutcome:{}};
+  const tripleOnlyOutcomes={};for(const v of optional)tripleOnlyOutcomes[v]=required.length===2;state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,tripleOnlyOutcomes,maximumByOutcome:{}};
  }
  return state;
 }
 // ساختار دابل/تریپل در کل بچ با کمترین سهم فعلی توزیع می‌شود؛ تساوی‌ها تصادفی می‌شکنند.
 function selectBalancedStructureGames(pool,need,batchState,size,riskByIndex=null){
  if(need<=0)return [];
- // در مجموعه نامزدها فقط تعداد دابل/تریپل بین مسابقات متوازن می‌شود؛
- // سهمیه نتیجه‌های مکمل در مرحله انتخاب نتیجه‌ها اعمال می‌شود تا تنوع فرم‌ها از بین نرود.
+ // ابتدا تریپل‌هایی را به مسابقه‌هایی بده که گزینه سومشان فقط با تریپل قابل پوشش است؛
+ // پس از رفع کمبود، توزیع ساختاری دوباره متوازن می‌شود.
+ const tripleDeficit=g=>{
+  if(size!==3)return 0;
+  const entry=batchState?.[g.index];if(!entry)return 0;
+  return Object.entries(entry.tripleOnlyOutcomes||{}).reduce((sum,[v,enabled])=>{
+   if(!enabled)return sum;
+   const target=Number(entry.minimumByOutcome?.[v])||0,current=Number(entry.coverage?.[v])||0;
+   return sum+Math.max(0,target-current)/Math.max(1,target);
+  },0);
+ };
  return [...pool].sort((a,b)=>{
+  const ad=tripleDeficit(a),bd=tripleDeficit(b);
+  if(ad!==bd)return bd-ad;
   const ac=batchState?.[a.index]?.sizeCounts?.[size]||0,bc=batchState?.[b.index]?.sizeCounts?.[size]||0;
   if(ac!==bc)return ac-bc;
   const ar=Number(riskByIndex?.[a.index])||0,br=Number(riskByIndex?.[b.index])||0;
