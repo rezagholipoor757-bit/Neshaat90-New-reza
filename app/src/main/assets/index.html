@@ -620,7 +620,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  const chosenTriple=forcedTriple.concat(selectBalancedStructureGames(triplePool,tripleNeed,structureState,3,riskByIndex));if(chosenTriple.length!==plan.triples)return null;
  const remainingForcedDouble=forcedDouble.filter(g=>!chosenTriple.includes(g));
  const doubleNeed=plan.doubles-remainingForcedDouble.length;if(doubleNeed<0)return null;
- const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&requiredPicksForRandom(g,smartConfig).length<=1&&candidateValues(g).length>=2));
+ const doublePool=shuffle(free.filter(g=>!chosenTriple.includes(g)&&requiredPicksForRandom(g,smartConfig).length<=1&&candidateValues(g,true).length>=2));
  const chosenDouble=remainingForcedDouble.concat(selectBalancedStructureGames(doublePool,doubleNeed,structureState,2,riskByIndex));if(chosenDouble.length!==plan.doubles)return null;
  const picks={},rotationPrimary={};let logProbability=0;
  for(const g of ag){
