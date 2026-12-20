@@ -1185,7 +1185,7 @@ function proposeCoverageRepair(options={}){
    if(deficit>0)riskPairs.push({index:g.index,value,target,deficit,risk,probability,score:(.45*risk+.55*probability)*Math.min(1,deficit/Math.max(1,target))});
   }
  }
- if(!riskPairs.length){const r=result(0,'coverage-sufficient',targets,'',buildRepairCoverageReport(ag,coverage,targets));if(!silent)alert(r.message);return r;}
+ if(!riskPairs.length){const report=buildRepairCoverageReport(ag,coverage,targets);const r=result(0,'coverage-sufficient',targets,'',report);r.coverageReport=report;if(!silent)alert(r.message);return r;}
  // هر فرم پوششی فقط یک تیک جدید می‌گیرد؛ پس قیمت آن حداکثر دو برابر فرم پایه می‌شود.
  const totalDeficit=riskPairs.reduce((n,p)=>n+p.deficit,0);
  const maxRepairForms=Math.min(300,Math.max(30,totalDeficit));
@@ -1207,7 +1207,7 @@ function proposeCoverageRepair(options={}){
    repairReason:'تقویت مسابقه '+(pair.index+1)+' با گزینه '+pair.value+'؛ ریسک '+Math.round(pair.risk*100)+'٪، احتمال بازار '+Math.round(pair.probability*100)+'٪'});
   const cost=price(form),key=formKey(form);
   if(!Number.isFinite(cost)||cost>sourceCost*2||seen.has(key))return null;
-  for(const g of ag){const must=requiredPicksForRandom(g);if(!must.every(v=>(form.picks?.[g.index]||[]).includes(v)))return null;}
+  for(const g of ag){if(g.locked)continue;const must=requiredPicksForRandom(g);if(!must.every(v=>(form.picks?.[g.index]||[]).includes(v)))return null;}
   return form;
  };
  while(added.length<maxRepairForms){
@@ -1227,13 +1227,13 @@ function proposeCoverageRepair(options={}){
   for(const g of ag)for(const v of best.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++;
   bestPair.deficit=Math.max(0,bestPair.target-(coverage[bestPair.index]?.[bestPair.value]||0));
  }
- if(!added.length){const r=result(0,'no-unique-candidate',targets,'',buildRepairCoverageReport(ag,coverage,targets));if(!silent)alert(r.message);return r;}
+ if(!added.length){const report=buildRepairCoverageReport(ag,coverage,targets);const r=result(0,'no-unique-candidate',targets,'',report);r.coverageReport=report;if(!silent)alert(r.message);return r;}
  forms.push(...added);formPage=0;save();renderForms();renderAnalytics();
  const report=buildRepairCoverageReport(ag,coverage,targets);
  const unresolved=riskPairs.filter(p=>(coverage[p.index]?.[p.value]||0)<p.target).length;
  const detail='هدف ترمیم '+fa(maxRepairForms)+' فرم بود؛ '+fa(added.length)+' فرم یکتا ساخته شد'+(unresolved?'؛ '+fa(unresolved)+' کمبود هنوز باقی است':'؛ همه هدف‌های قابل‌دستیابی تأمین شد');
  const reportLines=report.map(x=>(x.index+1)+'. '+x.home+(x.away?' - '+x.away:'')+': '+x.permitted.map(v=>v+' '+fa(x.counts[v])+'/'+fa(x.targets[v]||0)).join(' | ')).join('؛ ');
- const r=result(added.length,'added',targets,detail,report);
+ const r=result(added.length,'added',targets,detail,report);r.coverageReport=report;
  r.message=fa(added.length)+' فرم پوششی هوشمند اضافه شد. '+detail+'. پوشش نهایی به‌صورت تعداد/هدف: '+reportLines;
  if(!silent)alert(r.message);
  return r;
