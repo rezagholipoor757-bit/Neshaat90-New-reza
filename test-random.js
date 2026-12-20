@@ -1149,6 +1149,26 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
   throw new Error('When 1 and 2 are mandatory, X must receive an 81-form triple coverage quota: '+JSON.stringify(state[0].minimumByOutcome));
  }
 }
+// A two-mandatory-pick game must be reported incomplete when its third outcome has not been covered.
+{
+ const start=source.indexOf('function randomSupplementQuotas(');
+ const end=source.indexOf('\nasync function generateBestRandom',start);
+ const enforceStart=source.indexOf('function enforceRandomSupplementCoverage(');
+ if(start<0||end<0||enforceStart<0)throw new Error('Mandatory-double enforcement test boundaries missing');
+ const box={
+  OUT:['1','X','2'],
+  requiredPicksForRandom:g=>g.personalPicks||[],
+  isGameVoided:()=>false,
+  randomSupplementQuotas:(g,total,primary)=>primary==='1'?{'1':0,X:Math.ceil(total*.27),'2':Math.ceil(total*.17):{'1':Math.ceil(total*.17),X:Math.ceil(total*.27),'2':0},
+  formKey:f=>'same-form-key'
+ };
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,source.indexOf('\nfunction baseWeightsForGame(',start))+source.slice(enforceStart,end)+';this.enforceRandomSupplementCoverage=enforceRandomSupplementCoverage;',box);
+ const game={index:0,allowed:['1','2'],personalPicks:['1','2'],locked:false};
+ const forms=Array.from({length:100},()=>({picks:{0:['1','2']},_rotationPrimary:{0:'1'}}));
+ const result=box.enforceRandomSupplementCoverage(forms,[game],100,{mode:'combined'});
+ if(result.complete!==false||result.report[0].counts.X!==0)throw new Error('Coverage report must flag the missing X triple outcome for a mandatory 1+2 game: '+JSON.stringify(result));
+}
 // An explicitly saved program pick must take precedence over a freshly calculated recommendation.
 {
  const start=source.indexOf('function smartBaseFor(');
