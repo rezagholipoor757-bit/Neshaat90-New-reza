@@ -1159,7 +1159,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
   OUT:['1','X','2'],
   requiredPicksForRandom:g=>g.personalPicks||[],
   isGameVoided:()=>false,
-  randomSupplementQuotas:(g,total,primary)=>primary==='1'?{'1':0,X:Math.ceil(total*.27),'2':Math.ceil(total*.17):{'1':Math.ceil(total*.17),X:Math.ceil(total*.27),'2':0},
+  randomSupplementQuotas:(g,total,primary)=>primary==='1'?{'1':0,X:Math.ceil(total*.27),'2':Math.ceil(total*.17)}:{'1':Math.ceil(total*.17),X:Math.ceil(total*.27),'2':0},
   formKey:f=>'same-form-key'
  };
  vm.createContext(box);
