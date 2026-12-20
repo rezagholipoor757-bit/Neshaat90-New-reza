@@ -1112,7 +1112,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
 // Supplemental coverage quotas must be independent of market odds.
 {
  const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\\nfunction baseWeightsForGame(',start);
+ const end=source.indexOf('\nfunction baseWeightsForGame(',start);
  if(start<0||end<0)throw new Error('Independent quota helper missing');
  const box={OUT:['1','X','2'],oddsData:{
   0:{programPick:'2',odds:{'2':1.01}},
