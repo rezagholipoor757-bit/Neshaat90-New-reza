@@ -419,7 +419,7 @@ if(!tripleRepairResult.coverageReport[0].permitted.includes('X')) {
 }
 if(tripleRepairs.length<20 || tripleRepairs.length>50 ||
  tripleRepairs.some(f=>!['1','2','X'].every(v=>f.picks[0].includes(v)))) {
- throw new Error('Coverage repair must add the missing third outcome while preserving both mandatory picks');
+ throw new Error('Triple repair diagnostics: added='+tripleRepairResult.added+', reason='+tripleRepairResult.reason+', count='+tripleRepairs.length+', coverage='+JSON.stringify(tripleRepairResult.coverageReport[0]) + ', sample='+JSON.stringify(tripleRepairs[0]?.picks?.[0]));
 }
 if(tripleRepairs.some(f=>{
  const src=tripleRepairForms.find(x=>x.id===f.repairSourceFormId);
