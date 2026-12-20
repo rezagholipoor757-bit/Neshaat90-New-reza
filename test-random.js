@@ -1578,3 +1578,8 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  if(new Set(box.forms.map(box.formKey)).size!==box.forms.length)throw new Error('Mandatory-double repair generated duplicate forms');
  console.log('PASS: mandatory 1+2 preserved; '+xRepairs.length+' repairs add X within the 2x price cap.');
 }
+
+// Cancelled fixtures must be excluded from candidate structure and batch rotation even if an input is not pre-normalized as locked.
+if(!source.includes("ag.filter(g=>!g.locked&&!g.voided)"))throw new Error('Random candidate structure must exclude voided fixtures');
+if(!source.includes("if(g.locked||g.voided)continue;"))throw new Error('Random rotation must exclude voided fixtures');
+console.log('PASS: voided fixtures remain fixed in pricing and excluded from Random candidate rotation.');
