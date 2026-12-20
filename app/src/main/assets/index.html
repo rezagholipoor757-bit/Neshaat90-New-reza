@@ -1188,7 +1188,8 @@ function proposeCoverageRepair(options={}){
  if(!riskPairs.length){const report=buildRepairCoverageReport(ag,coverage,targets);const r=result(0,'coverage-sufficient',targets,'',report);r.coverageReport=report;if(!silent)alert(r.message);return r;}
  // هر فرم پوششی فقط یک تیک جدید می‌گیرد؛ پس قیمت آن حداکثر دو برابر فرم پایه می‌شود.
  const totalDeficit=riskPairs.reduce((n,p)=>n+p.deficit,0);
- const maxRepairForms=Math.min(300,Math.max(30,totalDeficit));
+ // فرم اصلی و چرخش آن اولویت دارد؛ ترمیم فقط یک مرحله محدود و اقتصادی است.
+ const maxRepairForms=Math.min(30,totalDeficit);
  const added=[],seen=new Set(forms.map(formKey));
  const getCandidate=(pair,source)=>{
   const sourceCost=price(source);if(!Number.isFinite(sourceCost)||sourceCost<=0)return null;
