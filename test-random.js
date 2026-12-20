@@ -343,8 +343,8 @@ if (!repairResult.coverageReport || repairResult.coverageReport.length !== 15) {
 if (repairResult.coverageReport.some(row => !row.counts || !['1','X','2'].every(v => Number.isFinite(row.counts[v])))) {
   throw new Error('Version 11 coverage report must include counts for 1, X and 2');
 }
-if (repairs.length < 1 || repairs.length > 300 || repairSandbox.forms.length !== 200 + repairs.length) {
-  throw new Error('Adaptive coverage repair must append 1-300 unique forms according to actual deficits; got ' + repairs.length);
+if (repairs.length < 1 || repairs.length > 50 || repairSandbox.forms.length !== 200 + repairs.length) {
+  throw new Error('Adaptive coverage repair must append 1-50 unique forms according to actual deficits; got ' + repairs.length);
 }
 if (repairs.some(f => JSON.stringify(f.picks[14]) !== JSON.stringify(['1']))) {
   throw new Error('Coverage repair must preserve locked match fixed pick');
@@ -363,6 +363,17 @@ if (repairs.some(f => {
 }
 if (repairs.some(f => f.price !== repairSandbox.price(f))) {
   throw new Error('Random repair form price field must match the product of its own picks');
+}
+
+
+// تولید معمولی و حالت الگوی دقیق باید هر دو ترمیم تطبیقی را خودکار فراخوانی کنند؛
+ // بدون وابستگی به نتایج یک روز یا تیم‌های مشخص.
+if (!source.includes("const automaticRepair=proposeCoverageRepair({silent:true})") ||
+    !source.includes("const exactRepair=proposeCoverageRepair({silent:true})")) {
+  throw new Error('Automatic coverage repair must run after both standard and exact Random generation');
+}
+if (!source.includes("Math.min(50,totalDeficit)")) {
+  throw new Error('Automatic repair must remain capped at 50 forms');
 }
 
 // مسابقه لغوشده باید در قیمت‌گذاری تیک ثابت بماند، اما وارد چرخش و ارزیابی نشود.
