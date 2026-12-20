@@ -1152,7 +1152,7 @@ function proposeCoverageRepair(options={}){
  for(const g of ag){
   if(g.voided||g.locked)continue;
   const required=requiredPicksForRandom(g);
-  const permitted=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v)||((g.allowed||[]).length===1));
+  const permitted=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v)||((g.allowed||[]).length===1)||required.length===2);
   if(permitted.length<2)continue;
   const data=marketData[g.index]||{},raw=data.prob||{},market={};let marketSum=0;
   for(const v of OUT){const n=Number(raw[v]);market[v]=Number.isFinite(n)&&n>0?n:0;marketSum+=market[v];}
@@ -1241,7 +1241,7 @@ function fallbackWeightsForRepair(g){return {'1':45,X:30,'2':25};}
 function buildRepairCoverageReport(ag,coverage,targets){
  return ag.filter(g=>!g.voided).map(g=>{
   const required=requiredPicksForRandom(g);
-  const permitted=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v)||((g.allowed||[]).length===1));
+  const permitted=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v)||((g.allowed||[]).length===1)||required.length===2);
   return {index:g.index,home:g.home||'',away:g.away||'',locked:!!g.locked,
    counts:{...(coverage[g.index]||{'1':0,X:0,'2':0})},targets:{...(targets[g.index]||{})},permitted};
  });
@@ -1265,7 +1265,7 @@ function randomStructureReport(){
  });
  const patternRows=Object.entries(summary.patterns).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${fa(n)}</td></tr>`).join('');
  const priceRows=Object.entries(summary.prices).sort((a,b)=>Number(a[0])-Number(b[0])).map(([k,n])=>`<tr><td>${k==='نامعتبر'?k:fa(k)+' تومان'}</td><td>${fa(n)}</td></tr>`).join('');
- const gameRows=summary.perGame.map(({game:g,counts:c})=>{const total=summary.total||0,pct=n=>total?Math.round(n/total*100):0,coverage=Object.fromEntries(OUT.map(v=>[v,batch.filter(f=>(f.picks?.[g.index]||[]).includes(v)).length]));const universe=g.locked?[g.fixedPick]:(g.allowed.length===1?OUT:g.allowed);const missing=universe.filter(v=>coverage[v]===0);const status=missing.length?'ناقص: '+missing.join('، ')+' | '+(universe.length===3?'پوشش جزئی':'پوشش ناقص'): 'پوشش کامل';return `<tr><td>${fa(g.index+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</td><td>${fa(c.single)} (${fa(pct(c.single))}٪)</td><td>${fa(c.double)} (${fa(pct(c.double))}٪)</td><td>${fa(c.triple)} (${fa(pct(c.triple))}٪)</td><td>${fa(coverage['1'])} (${fa(pct(coverage['1']))}٪)</td><td>${fa(coverage.X)} (${fa(pct(coverage.X))}٪)</td><td>${fa(coverage['2'])} (${fa(pct(coverage['2']))}٪)</td><td>${status}</td></tr>`}).join('');
+ const gameRows=summary.perGame.map(({game:g,counts:c})=>{const total=summary.total||0,pct=n=>total?Math.round(n/total*100):0,coverage=Object.fromEntries(OUT.map(v=>[v,batch.filter(f=>(f.picks?.[g.index]||[]).includes(v)).length]));const universe=g.locked?[g.fixedPick]:(g.allowed.length===1||requiredPicksForRandom(g).length===2?OUT:g.allowed);const missing=universe.filter(v=>coverage[v]===0);const status=missing.length?'ناقص: '+missing.join('، ')+' | '+(universe.length===3?'پوشش جزئی':'پوشش ناقص'): 'پوشش کامل';return `<tr><td>${fa(g.index+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</td><td>${fa(c.single)} (${fa(pct(c.single))}٪)</td><td>${fa(c.double)} (${fa(pct(c.double))}٪)</td><td>${fa(c.triple)} (${fa(pct(c.triple))}٪)</td><td>${fa(coverage['1'])} (${fa(pct(coverage['1']))}٪)</td><td>${fa(coverage.X)} (${fa(pct(coverage.X))}٪)</td><td>${fa(coverage['2'])} (${fa(pct(coverage['2']))}٪)</td><td>${status}</td></tr>`}).join('');
  const spread=values=>values.length?Math.max(...values)-Math.min(...values):0;const doubleFluctuation=spread(summary.perGame.map(x=>x.counts.double)),tripleFluctuation=spread(summary.perGame.map(x=>x.counts.triple));
  const target=summary.patterns['5 تک / 7 دابل / 1 تریپل']||0;
  return `<div class="condition"><h3>گزارش پوشش و ساختار فرم‌های Random</h3><div class="notice">فرم‌های اصلی Random بررسی شده‌اند؛ فرم‌های ترمیمی جدا هستند. تعداد فرم‌های بررسی‌شده: <b>${fa(summary.total)}</b> | فرم‌های دقیقاً با ساختار ۵ تک، ۷ دابل و ۱ تریپل: <b>${fa(target)}</b><br>نوسان گردش بین مسابقات: دابل ${fa(doubleFluctuation)} | تریپل ${fa(tripleFluctuation)} (اختلاف بیشترین و کمترین تعداد)</div><div class="grid2"><div><b>توزیع ساختار فرم‌ها</b><table><thead><tr><th>ترکیب</th><th>تعداد فرم</th></tr></thead><tbody>${patternRows||'<tr><td colspan="2">فرمی موجود نیست.</td></tr>'}</tbody></table></div><div><b>توزیع قیمت</b><table><thead><tr><th>قیمت هر فرم</th><th>تعداد</th></tr></thead><tbody>${priceRows||'<tr><td colspan="2">فرمی موجود نیست.</td></tr>'}</tbody></table></div></div><b>جایگاه دابل و تریپل در هر مسابقه</b><div style="overflow-x:auto"><table><thead><tr><th>مسابقه</th><th>تک</th><th>دابل</th><th>تریپل</th><th>حضور ۱</th><th>حضور X</th><th>حضور ۲</th><th>وضعیت پوشش</th></tr></thead><tbody>${gameRows}</tbody></table></div><small>این گزارش فقط نحوه پخش تیک‌ها را نشان می‌دهد؛ به‌تنهایی کیفیت پیش‌بینی یا احتمال سالم‌شدن فرم را اثبات نمی‌کند.</small></div>`;
