@@ -580,7 +580,10 @@ function randomPlans(ag,min,max,smartConfig=null){
  let states=[{doubles:0,triples:0,rawCost:1}];
  for(const g of free){
   const required=getRequired(g),base=Math.max(1,required.length);
-  const capacity=Math.min(3,Math.max(g.allowed.length,base,base===2?3:0,g.allowed.length===1?3:0));
+  // ظرفیت برنامه‌ریز باید دقیقاً با candidateValues در سازنده یکی باشد:
+  // انتخاب اجباری خارج از allowed نیز می‌تواند گزینه سومِ دبل/تریپل باشد.
+  const candidateUniverse=g.allowed.length===1?OUT:[...new Set([...required,...g.allowed])];
+  const capacity=Math.min(3,Math.max(base,candidateUniverse.length));
   const next=[];
   for(const st of states){
    for(let size=base;size<=capacity;size++){
