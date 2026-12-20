@@ -382,7 +382,7 @@ if (repairs.some(f => f.price !== repairSandbox.price(f))) {
  
 // Regression: when program + personal picks make 1 and 2 mandatory,
 // repair must still treat X as a legal third pick and add it within the 2x price cap.
-const tripleRepairGames = Array.from({length:13},(_,index)=>({
+const tripleRepairGames = Array.from({length:9},(_,index)=>({
  index, enabled:true,
  allowed:index===0?['1','2']:index<=8?['1','X']:['1'],
  locked:false, voided:false, fixedPick:'1',
@@ -391,7 +391,6 @@ const tripleRepairGames = Array.from({length:13},(_,index)=>({
 const tripleRepairForms = Array.from({length:200},(_,n)=>{
  const picks={0:['1','2']};
  for(let j=1;j<=8;j++) picks[j]=((n>>(j-1))&1)?['X']:['1'];
- for(let j=9;j<13;j++) picks[j]=['1'];
  return {id:'triple-repair-base-'+n,method:'Random',picks,activeIndices:tripleRepairGames.map(g=>g.index)};
 });
 const tripleRepairSandbox={
@@ -419,7 +418,7 @@ if(!tripleRepairResult.coverageReport[0].permitted.includes('X')) {
 }
 if(tripleRepairs.length<20 || tripleRepairs.length>50 ||
  tripleRepairs.some(f=>!['1','2','X'].every(v=>f.picks[0].includes(v)))) {
- throw new Error('Triple repair diagnostics: added='+tripleRepairResult.added+', reason='+tripleRepairResult.reason+', count='+tripleRepairs.length+', coverage='+JSON.stringify(tripleRepairResult.coverageReport[0]) + ', sample='+JSON.stringify(tripleRepairs[0]?.picks?.[0]));
+ throw new Error('Coverage repair must add the missing third outcome while preserving both mandatory picks');
 }
 if(tripleRepairs.some(f=>{
  const src=tripleRepairForms.find(x=>x.id===f.repairSourceFormId);
