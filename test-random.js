@@ -98,7 +98,7 @@ if (start < 0 || end < 0) {
   throw new Error('randomPlans function not found');
 }
 
-const sandbox = { priceUnit: priceSandbox.priceUnit };
+const sandbox = { priceUnit: priceSandbox.priceUnit, configuredGameCount: ag => ag.length };
 vm.createContext(sandbox);
 
 vm.runInContext(
@@ -162,7 +162,7 @@ for(const expected of [5120,5760,7680]){
   const box={games:configured,priceUnit:priceSandbox.priceUnit};vm.createContext(box);
   vm.runInContext(source.slice(source.indexOf('function configuredGameCount('),source.indexOf('function priceUnit('))+';this.count=configuredGameCount;',box);
   if(box.count(activeTwelve)!==13||box.priceUnit(box.count(activeTwelve))!==10)throw new Error('Disabling a fixture must not change the configured 13-match price tier');
-  const planSandbox={games:configured,priceUnit:priceSandbox.priceUnit,oddsData:{}};vm.createContext(planSandbox);
+  const planSandbox={games:configured,priceUnit:priceSandbox.priceUnit,configuredGameCount:()=>configured.length,oddsData:{}};vm.createContext(planSandbox);
   const planStart=source.indexOf('function randomPlans('),planEnd=source.indexOf('\nfunction makeRandomCandidate(',planStart);
   vm.runInContext(source.slice(planStart,planEnd)+';this.plans=randomPlans;',planSandbox);
   const plans=planSandbox.plans(activeTwelve,2000,3000);
