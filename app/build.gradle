@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 45
-        versionName '11.15'
+        versionCode 46
+        versionName '11.16'
     }
 
     signingConfigs {

@@ -118,7 +118,7 @@ if (!thirteenPlans.some(p => p.doubles === 8 && p.triples === 0 && p.cost === 25
   throw new Error('13-game Random must find the 2560-toman plan inside 2000–6000');
 }
 
-// Neutralized fixtures stay visible but must not affect the ticket count or price tier.
+// Neutralized fixtures stay visible and the configured 13-match price tier remains fixed.
 const neutralizedPriceGames=[
  ...Array.from({length:11},(_,index)=>({index,allowed:index<7?['1','X']:['1'],locked:false,voided:false})),
  {index:11,allowed:['1'],locked:true,voided:true,fixedPick:'1'},
@@ -153,6 +153,21 @@ for(const expected of [5120,5760,7680]){
   throw new Error('Planner must allow one triple when mandatory program pick 2 expands allowed [1,X] to [1,X,2]');
  }
 }
+
+
+ // A disabled fixture remains part of the configured 13-match price tier.
+ {
+  const configured=Array.from({length:13},(_,index)=>({index,enabled:true}));
+  const activeTwelve=Array.from({length:12},(_,index)=>({index,allowed:index<8?['1','X']:['1'],locked:false,voided:false}));
+  const box={games:configured,priceUnit:priceSandbox.priceUnit};vm.createContext(box);
+  vm.runInContext(source.slice(source.indexOf('function configuredGameCount('),source.indexOf('function priceUnit('))+';this.count=configuredGameCount;',box);
+  if(box.count(activeTwelve)!==13||box.priceUnit(box.count(activeTwelve))!==10)throw new Error('Disabling a fixture must not change the configured 13-match price tier');
+  const planSandbox={games:configured,priceUnit:priceSandbox.priceUnit,oddsData:{}};vm.createContext(planSandbox);
+  const planStart=source.indexOf('function randomPlans('),planEnd=source.indexOf('\nfunction makeRandomCandidate(',planStart);
+  vm.runInContext(source.slice(planStart,planEnd)+';this.plans=randomPlans;',planSandbox);
+  const plans=planSandbox.plans(activeTwelve,2000,3000);
+  if(!plans.some(p=>p.cost===2560&&p.doubles===8))throw new Error('12 generated picks from a configured 13-match card must still use 10 toman per tick');
+ }
 
 // 15 مسابقه تک: قیمت پایه 2 تومان
 const singles = Array.from({ length: 15 }, (_, index) => ({
