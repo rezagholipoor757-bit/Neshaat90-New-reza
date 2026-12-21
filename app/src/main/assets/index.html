@@ -379,7 +379,7 @@ function randomSupplementQuotas(g,targetCount,programPick=null){
 function baseWeightsForGame(g,fallback,smartConfig=null){
  // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
- const allowed=randomCandidateOutcomesForGame(g,smartConfig);
+ const allowed=(g.allowed||[]).length===1||required.length>=2?OUT:OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const probability=market.prob&&typeof market.prob==='object'?market.prob:null;
  const weights={};let sum=0;
@@ -408,8 +408,9 @@ function weightsForGame(g,fallback,batchState=null,smartConfig=null,priorSnapsho
  const base=baseWeightsForGame(g,fallback,smartConfig),prior=rotationCountsForGame(g.index,priorSnapshot),batch=batchState?.[g.index]||{coverage:{'1':0,X:0,'2':0}};
  const counts={};let total=0;
  for(const v of OUT){counts[v]=(prior.counts[v]||0)+(batch.coverage?.[v]||0);total+=counts[v];}
- if(!total){const first={};let sum=0;const eligible=randomCandidateOutcomesForGame(g,smartConfig);for(const v of OUT){first[v]=eligible.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
- const adjusted={};let sum=0;const eligible=randomCandidateOutcomesForGame(g,smartConfig);
+ const required=requiredPicksForRandom(g,smartConfig),eligible=(g.allowed||[]).length===1||required.length>=2?OUT:OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
+ if(!total){const first={};let sum=0;for(const v of OUT){first[v]=eligible.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
+ const adjusted={};let sum=0;
  for(const v of OUT){
   if(!eligible.includes(v)){adjusted[v]=0;continue;}
   const expected=Math.max(1,base[v]),observed=counts[v]/total*100;
@@ -668,7 +669,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  }
  const form=makeForm('Random',picks,ag);if(price(form)!==plan.cost)return null;form.qualityScore=logProbability;form._rotationPrimary=rotationPrimary;return form;
 }
-function randomMaxPrice(ag){const raw=ag.reduce((n,g)=>{if(g.locked||g.voided)return n;const required=requiredPicksForRandom(g),candidates=randomCandidateOutcomesForGame(g);return n*Math.max(1,Math.min(3,Math.max(required.length,candidates.length)))},1);return Math.floor(raw*priceUnit(typeof configuredGameCount==='function'?configuredGameCount(ag):ag.length))}
+function randomMaxPrice(ag){const raw=ag.reduce((n,g)=>{if(g.locked||g.voided)return n;const required=requiredPicksForRandom(g),candidates=(g.allowed||[]).length===1||required.length>=2?OUT:OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));return n*Math.max(1,Math.min(3,Math.max(required.length,candidates.length)))},1);return Math.floor(raw*priceUnit(typeof configuredGameCount==='function'?configuredGameCount(ag):ag.length))}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 async function yieldToUI(){return new Promise(resolve=>setTimeout(resolve,0))}
 async function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++){out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));if((s+1)%40===0)await yieldToUI()}return out}
