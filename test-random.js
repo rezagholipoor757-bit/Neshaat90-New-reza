@@ -1643,3 +1643,73 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!analytics.includes('refreshedRotationHelp.open=rotationHelpWasOpen'))throw new Error('Analytics refresh must restore the rotation table expanded state after rebuilding stats');
  if(!analytics.includes('randomStructureReport()'))throw new Error('Analytics refresh must rebuild double/triple position report');
 }
+
+
+// Regression: if program=1 and personal=X are both mandatory while the user's
+// allowed list contains only those two, the third outcome 2 must still be a
+// legal supplemental triple. The mirror case (program=1, personal=2) must
+// expose X. All mandatory picks remain in every generated candidate.
+{
+ const start=source.indexOf('function requiredPicksForRandom(');
+ const end=source.indexOf('\nfunction rotationCountsForGame(',start);
+ const plansStart=source.indexOf('function randomPlans(');
+ const plansEnd=source.indexOf('\nfunction makeRandomCandidate(',plansStart);
+ const batchStart=source.indexOf('function createRandomBatchRotation(');
+ const batchEnd=source.indexOf('\nfunction smartRecommendation(',batchStart);
+ const candidateStart=source.indexOf('function makeRandomCandidate(');
+ const candidateEnd=source.indexOf('\nfunction randomMaxPrice(',candidateStart);
+ if([start,end,plansStart,plansEnd,batchStart,batchEnd,candidateStart,candidateEnd].some(x=>x<0))throw new Error('Third-outcome regression source boundaries missing');
+ const games=Array.from({length:13},(_,index)=>({
+  index,allowed:index===0?['1','X']:['1'],locked:false,fixedPick:'1',
+  personalPicks:index===0?['X']:[]
+ }));
+ const market={0:{programPick:'1',prob:{'1':55,X:30,'2':15}}};
+ const box={
+  OUT:['1','X','2'],oddsData:market,forms:[],
+  priceUnit:n=>10,configuredGameCount:()=>13,
+  personalPicksForGame:g=>Array.isArray(g.personalPicks)?g.personalPicks:[],
+  smartBaseFor:()=>'',smartRecommendation:()=>null,
+  weightsForGame:()=>({'1':55,X:30,'2':15}),
+  baseWeightsForGame:()=>({'1':55,X:30,'2':15}),
+  weightedPick:pool=>pool[0],
+  makeForm:(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)}),
+  price:f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,10)
+ };
+ vm.createContext(box);
+ const code='const OUT=["1","X","2"];const oddsData='+JSON.stringify(market)+';const forms=[];'+
+  'const priceUnit=n=>10;const configuredGameCount=()=>13;'+
+  'const personalPicksForGame=g=>Array.isArray(g.personalPicks)?g.personalPicks:[];'+
+  'const smartBaseFor=()=>"";const smartRecommendation=()=>null;'+
+  'const weightedPick=(pool,w)=>pool[0];'+
+  'const weightsForGame=()=>({"1":55,X:30,"2":15});'+
+  'const baseWeightsForGame=()=>({"1":55,X:30,"2":15});'+
+  'const makeForm=(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)});'+
+  'const price=f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,10);'+
+  'const games='+JSON.stringify(games)+';'+
+  source.slice(start,end)+'\n'+
+  source.slice(source.indexOf('function randomSupplementQuotas('),source.indexOf('\nfunction baseWeightsForGame('))+'\n'+
+  source.slice(plansStart,plansEnd)+'\n'+
+  source.slice(batchStart,batchEnd)+'\n'+
+  source.slice(candidateStart,candidateEnd)+
+  ';this.games=games;this.randomPlans=randomPlans;this.createRandomBatchRotation=createRandomBatchRotation;this.makeRandomCandidate=makeRandomCandidate;this.randomCandidateOutcomesForGame=randomCandidateOutcomesForGame;';
+ vm.runInContext(code,box);
+ const config={mode:'combined',enabled:true,baseByIndex:{0:'1'}};
+ const outcomes=box.randomCandidateOutcomesForGame(games[0],config);
+ if(JSON.stringify(outcomes)!==JSON.stringify(['1','X','2']))throw new Error('Program 1 + personal X must expose third outcome 2; got '+JSON.stringify(outcomes));
+ const batch=box.createRandomBatchRotation(games,300,config);
+ if((batch[0].minimumByOutcome['2']||0)<51)throw new Error('Third outcome 2 must receive a minimum 51/300 supplemental quota: '+JSON.stringify(batch[0].minimumByOutcome));
+ const plans=box.randomPlans(games,30,30,config);
+ const triplePlan=plans.find(p=>p.triples===1&&p.doubles===0&&p.cost===30);
+ if(!triplePlan)throw new Error('Planner must allow one supplemental triple for program 1 + personal X');
+ const candidate=box.makeRandomCandidate(games,[triplePlan],{'1':55,X:30,'2':15},0,config,batch,batch);
+ if(!candidate||JSON.stringify(candidate.picks[0])!==JSON.stringify(['1','X','2']))throw new Error('Generated triple must preserve 1+X and add 2: '+JSON.stringify(candidate?.picks?.[0]));
+ if(games.slice(1).some(g=>JSON.stringify(candidate.picks[g.index])!==JSON.stringify(['1'])))throw new Error('Third-outcome expansion must not alter unrelated single picks');
+ const mirror={...games[0],personalPicks:['2']};
+ const mirrorConfig={...config,baseByIndex:{0:'1'}};
+ if(JSON.stringify(box.randomCandidateOutcomesForGame(mirror,mirrorConfig))!==JSON.stringify(['1','X','2']))throw new Error('Program 1 + personal 2 must expose third outcome X');
+ const max=source.slice(source.indexOf('function randomMaxPrice('),source.indexOf('\nfunction formSimilarity('));
+ const maxBox={requiredPicksForRandom:g=>g.index===0?['1','X']:[],randomCandidateOutcomesForGame:(g)=>g.index===0?['1','X','2']:['1'],priceUnit:n=>10,configuredGameCount:()=>13};
+ vm.createContext(maxBox);vm.runInContext(max+';this.max=randomMaxPrice;',maxBox);
+ if(maxBox.max(games)!==30)throw new Error('Maximum price planner must include the newly available triple capacity');
+ console.log('PASS: program+personal pair preserves both mandatory picks and exposes the third outcome as a real triple.');
+}

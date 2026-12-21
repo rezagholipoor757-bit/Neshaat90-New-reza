@@ -358,6 +358,12 @@ function requiredPicksForRandom(g,smartConfig=null){
  if(OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
+function randomCandidateOutcomesForGame(g,smartConfig=null){
+ const required=requiredPicksForRandom(g,smartConfig),allowed=Array.isArray(g?.allowed)?g.allowed:[];
+ // وقتی برنامه و کاربر دو نتیجه متفاوت را اجباری کرده‌اند، نتیجه سوم باید ظرفیت مکمل باشد؛ حتی اگر در allowed اولیه نیامده باشد.
+ if(allowed.length===1||required.length>=2)return [...OUT];
+ return OUT.filter(v=>allowed.includes(v)||required.includes(v));
+}
 function randomSupplementQuotas(g,targetCount,programPick=null){
  // سهمیه پوشش فقط از تعداد فرم و انتخاب‌های پایه تعیین می‌شود؛ ضرایب بازار در چرخش نقشی ندارند.
  const total=Math.max(0,Number(targetCount)||0);
@@ -373,7 +379,7 @@ function randomSupplementQuotas(g,targetCount,programPick=null){
 function baseWeightsForGame(g,fallback,smartConfig=null){
  // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
- const allowed=(g.allowed||[]).length===1?OUT:OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
+ const allowed=randomCandidateOutcomesForGame(g,smartConfig);
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const probability=market.prob&&typeof market.prob==='object'?market.prob:null;
  const weights={};let sum=0;
@@ -402,8 +408,8 @@ function weightsForGame(g,fallback,batchState=null,smartConfig=null,priorSnapsho
  const base=baseWeightsForGame(g,fallback,smartConfig),prior=rotationCountsForGame(g.index,priorSnapshot),batch=batchState?.[g.index]||{coverage:{'1':0,X:0,'2':0}};
  const counts={};let total=0;
  for(const v of OUT){counts[v]=(prior.counts[v]||0)+(batch.coverage?.[v]||0);total+=counts[v];}
- if(!total){const first={};let sum=0;const eligible=g.allowed.length===1?OUT:OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));for(const v of OUT){first[v]=eligible.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
- const adjusted={};let sum=0;const eligible=g.allowed.length===1?OUT:OUT.filter(v=>g.allowed.includes(v)||requiredPicksForRandom(g,smartConfig).includes(v));
+ if(!total){const first={};let sum=0;const eligible=randomCandidateOutcomesForGame(g,smartConfig);for(const v of OUT){first[v]=eligible.includes(v)?Math.max(0,Number(base[v])||0):0;sum+=first[v];}if(sum>0)for(const v of OUT)first[v]=first[v]/sum*100;return first;}
+ const adjusted={};let sum=0;const eligible=randomCandidateOutcomesForGame(g,smartConfig);
  for(const v of OUT){
   if(!eligible.includes(v)){adjusted[v]=0;continue;}
   const expected=Math.max(1,base[v]),observed=counts[v]/total*100;
@@ -418,7 +424,8 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
  for(const g of ag){
   if(g.locked||g.voided)continue;
   const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
-  const programPick=market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const configuredProgram=smartConfig?.baseByIndex?.[g.index];
+  const programPick=OUT.includes(configuredProgram)?configuredProgram:(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
   const required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
   // انتخاب‌های اجباری حتی اگر در فهرست مجاز پایه نباشند، باید در سهمیه چرخش ثبت شوند؛ تست رگرسیون این حالت در test-random.js اجرا می‌شود.
   const baseAllowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
@@ -583,7 +590,7 @@ function randomPlans(ag,min,max,smartConfig=null){
  // یک مدل واحد، منبع حقیقت ظرفیت و انتخاب‌های پایه برای برنامه‌ریز و سازنده فرم است.
  const gameModels=free.map(g=>{
   const required=getRequired(g),base=Math.max(1,required.length);
-  const candidates=g.allowed.length===1?OUT:[...new Set([...required,...g.allowed])];
+  const candidates=(g.allowed.length===1||required.length>=2)?OUT:[...new Set([...required,...g.allowed])];
   return {index:g.index,required,candidates,minSize:base,maxSize:Math.min(3,Math.max(base,candidates.length))};
  });
  let states=[{doubles:0,triples:0,rawCost:1}];
@@ -613,7 +620,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  const free=ag.filter(g=>!g.locked&&!g.voided);
  const models=Array.isArray(plan.gameModels)?plan.gameModels:null;
  const modelByIndex=models?new Map(models.map(m=>[m.index,m])):null;
- const modelFor=g=>modelByIndex?.get(g.index)||{required:requiredPicksForRandom(g,smartConfig),candidates:(g.allowed||[]).length===1?OUT:[...new Set([...requiredPicksForRandom(g,smartConfig),...(g.allowed||[])])],minSize:Math.max(1,requiredPicksForRandom(g,smartConfig).length),maxSize:Math.min(3,Math.max(1,requiredPicksForRandom(g,smartConfig).length,(g.allowed||[]).length===1?3:new Set([...requiredPicksForRandom(g,smartConfig),...(g.allowed||[])]).size))};
+ const modelFor=g=>{const required=requiredPicksForRandom(g,smartConfig),candidates=randomCandidateOutcomesForGame(g,smartConfig);return modelByIndex?.get(g.index)||{required,candidates,minSize:Math.max(1,required.length),maxSize:Math.min(3,Math.max(1,required.length,candidates.length))};};
  const forcedTriple=free.filter(g=>modelFor(g).minSize===3),forcedDouble=free.filter(g=>modelFor(g).minSize===2);
  // ریسک هر مسابقه از توزیع احتمال واقعی/نظر برنامه محاسبه می‌شود؛
  // هرچه احتمال گزینه برتر کمتر و توزیع نزدیک‌تر باشد، مسابقه پرریسک‌تر است.
@@ -650,7 +657,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
    // اگر فقط یک گزینه مجاز ثبت شده باشد، دبل/تریپل تکمیلی طبق ظرفیت قیمت می‌تواند گزینه‌های دیگر را اضافه کند؛ انتخاب‌های اجباری حفظ می‌شوند.
    // امتیاز احتمال مستقل از گردش و سهمیه‌بندی بچ محاسبه می‌شود.
    const probabilityWeights=baseWeightsForGame(g,w,smartConfig);
-   const probabilityUniverse=g.allowed.length===1?OUT:OUT.filter(v=>required.includes(v)||g.allowed.includes(v));
+   const probabilityUniverse=model.candidates;
    const probabilityTotal=probabilityUniverse.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
    const selectedProbability=selected.reduce((sum,v)=>sum+Math.max(0,Number(probabilityWeights[v])||0),0);
    const prob=probabilityTotal>0?selectedProbability/probabilityTotal:0;
@@ -661,7 +668,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  }
  const form=makeForm('Random',picks,ag);if(price(form)!==plan.cost)return null;form.qualityScore=logProbability;form._rotationPrimary=rotationPrimary;return form;
 }
-function randomMaxPrice(ag){const raw=ag.reduce((n,g)=>{if(g.locked||g.voided)return n;const len=(g.allowed||[]).length;return n*Math.max(1,len===1?3:len)},1);return Math.floor(raw*priceUnit(typeof configuredGameCount==='function'?configuredGameCount(ag):ag.length))}
+function randomMaxPrice(ag){const raw=ag.reduce((n,g)=>{if(g.locked||g.voided)return n;const required=requiredPicksForRandom(g),candidates=randomCandidateOutcomesForGame(g);return n*Math.max(1,Math.min(3,Math.max(required.length,candidates.length)))},1);return Math.floor(raw*priceUnit(typeof configuredGameCount==='function'?configuredGameCount(ag):ag.length))}
 function formSimilarity(a,b,ids){let same=0;for(const id of ids){if([...(a.picks[id]||[])].sort().join('')===[...(b.picks[id]||[])].sort().join(''))same++}return ids.length?same/ids.length:0}
 async function yieldToUI(){return new Promise(resolve=>setTimeout(resolve,0))}
 async function simulateScenarios(ag,w,n){const out=[];for(let s=0;s<n;s++){out.push(ag.map(g=>weightedPick(g.locked?[g.fixedPick]:g.allowed,w)));if((s+1)%40===0)await yieldToUI()}return out}
