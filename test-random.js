@@ -960,6 +960,7 @@ const randomDiagnosticSandbox=buildRandomDiagnosticSandbox();
    riskProfileRuns[fixture][level]={expectedCleanForms:+avg('expectedCleanForms').toFixed(4),p10:+avg('p10').toFixed(2),median:+avg('median').toFixed(2),p90:+avg('p90').toFixed(2),zeroCleanRate:+avg('zeroCleanRate').toFixed(4),coverage:+avg('coverage').toFixed(8),elapsedMs:+avg('elapsedMs').toFixed(1)};
   }
  }
+ if(!source.includes('priorRotationSnapshot=Object.fromEntries(ag.map(g=>[g.index,rotationCountsForGame(g.index)]))')||!source.includes('weightsForGame(g,w,null,smartConfig,priorSnapshot)'))throw new Error('Random generation must cache locked-form rotation counts once per game, not rescan all forms for every candidate.');
  const expanded=await buildRandomDiagnosticSandbox(true).runRandomDiagnostic(197,300);
  if(expanded.count!==300||new Set(expanded.keys).size!==300||expanded.stats.candidates<450||expanded.stats.reserve<150)throw new Error('450-candidate comparison mode failed to produce 300 unique forms and 150 reserve candidates');
 
