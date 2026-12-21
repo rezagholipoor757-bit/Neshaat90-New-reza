@@ -1627,5 +1627,6 @@ console.log('PASS: voided fixtures remain fixed in pricing and excluded from Ran
 
 // Random structure and price distribution tables must be collapsed behind a compact ! marker.
 if(!source.includes('<details class="help-tip"><summary aria-label="نمایش یا مخفی‌کردن توزیع ساختار فرم‌ها و قیمت"'))throw new Error('Random structure/price distribution must use a collapsed help marker');
-if(!source.includes('</div></div></div></details><b>جایگاه دابل و تریپل در هر مسابقه</b>'))throw new Error('Random structure/price details wrapper is not properly closed');
-console.log('PASS: Random structure and price distribution are hidden behind a toggleable ! marker.');
+if(!source.includes('</div><b>جایگاه دابل و تریپل در هر مسابقه</b>')||!source.includes('</small></div></details></div>`;'))throw new Error('Random structure/price details wrapper is not properly closed');
+if(!source.includes('.compact-rotation-table th,.compact-rotation-table td{padding:4px 5px!important'))throw new Error('Per-game rotation table must use compact spacing');
+console.log('PASS: Random structure, price and per-game distribution are grouped behind a toggleable ! marker; per-game table is compact.');
