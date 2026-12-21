@@ -1258,7 +1258,7 @@ if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new E
 // Market probabilities must drive supplemental Random weights, with all mandatory picks preserved.
 {
  const start=source.indexOf('function requiredPicksForRandom(');
- const end=source.indexOf('\nfunction randomSupplementQuotas(',start);
+ const end=source.indexOf('\nfunction rotationCountsForGame(',start);
  if(start<0||end<0)throw new Error('Random weighting helpers not found');
  const box={OUT:['1','X','2'],oddsData:{0:{prob:{'1':80,X:15,'2':5}}},forms:[],isGameVoided:()=>false,personalPicksForGame:g=>Array.isArray(g.personalPicks)?g.personalPicks:[],smartBaseFor:()=>''};
  vm.createContext(box);
