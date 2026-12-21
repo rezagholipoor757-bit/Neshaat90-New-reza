@@ -1632,3 +1632,14 @@ if(!source.includes('compact-rotation-table'))throw new Error('Per-game rotation
 console.log('PASS: Random structure, price and per-game distribution are grouped behind a toggleable ! marker; per-game table is compact.');
 
 if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل در هر مسابقه</b><div class="compact-rotation-table"'))throw new Error('Per-game rotation table must be outside the two-column summary grid');
+
+// Analytics refresh must preserve the expanded/collapsed state of the compact rotation table.
+{
+ const start=source.indexOf('function renderAnalytics(){');
+ const end=source.indexOf('\nfunction saveOddsSettings()',start);
+ if(start<0||end<0)throw new Error('renderAnalytics function boundaries missing');
+ const analytics=source.slice(start,end);
+ if(!analytics.includes("rotationHelpWasOpen=!!rotationContainer?.querySelector('details.help-tip')?.open"))throw new Error('Analytics refresh must remember whether the rotation table was expanded');
+ if(!analytics.includes('refreshedRotationHelp.open=rotationHelpWasOpen'))throw new Error('Analytics refresh must restore the rotation table expanded state after rebuilding stats');
+ if(!analytics.includes('randomStructureReport()'))throw new Error('Analytics refresh must rebuild double/triple position report');
+}
