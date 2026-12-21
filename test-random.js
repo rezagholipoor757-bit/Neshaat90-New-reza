@@ -1630,3 +1630,5 @@ if(!source.includes('<details class="help-tip"><summary aria-label="نمایش �
 if(!source.includes('</div><b>جایگاه دابل و تریپل در هر مسابقه</b>')||!source.includes('</small></div></details></div>`;'))throw new Error('Random structure/price details wrapper is not properly closed');
 if(!source.includes('compact-rotation-table'))throw new Error('Per-game rotation table must use compact layout');
 console.log('PASS: Random structure, price and per-game distribution are grouped behind a toggleable ! marker; per-game table is compact.');
+
+if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل در هر مسابقه</b><div class="compact-rotation-table"'))throw new Error('Per-game rotation table must be outside the two-column summary grid');
