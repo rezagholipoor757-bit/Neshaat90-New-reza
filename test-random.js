@@ -1613,3 +1613,13 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
 if(!source.includes("ag.filter(g=>!g.locked&&!g.voided)"))throw new Error('Random candidate structure must exclude voided fixtures');
 if(!source.includes("if(g.locked||g.voided)continue;"))throw new Error('Random rotation must exclude voided fixtures');
 console.log('PASS: voided fixtures remain fixed in pricing and excluded from Random candidate rotation.');
+
+// Performance guard: the max search attempt budget must stay bounded relative to the candidate pool.
+{
+ const start=source.indexOf('async function generateBestRandom('),end=source.indexOf('\nfunction ',start+20);
+ const fn=source.slice(start,end);
+ if(!fn.includes('Math.min(poolSize*6,Math.max(poolSize*4,count*12))'))throw new Error('Random candidate attempts are not bounded');
+ const repairStart=source.indexOf('function enforceRandomSupplementCoverage('),repairEnd=source.indexOf('\nasync function generateBestRandom',repairStart);
+ const repair=source.slice(repairStart,repairEnd);
+ if(!repair.includes('const maxTransfers=Math.min(60'))throw new Error('Supplement coverage post-processing is not bounded');
+}
