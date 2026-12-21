@@ -1710,6 +1710,6 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const max=source.slice(source.indexOf('function randomMaxPrice('),source.indexOf('\nfunction formSimilarity('));
  const maxBox={requiredPicksForRandom:g=>g.index===0?['1','X']:[],randomCandidateOutcomesForGame:(g)=>g.index===0?['1','X','2']:['1'],priceUnit:n=>10,configuredGameCount:()=>13};
  vm.createContext(maxBox);vm.runInContext(max+';this.max=randomMaxPrice;',maxBox);
- if(maxBox.max(games)!==30)throw new Error('Maximum price planner must include the newly available triple capacity');
+ if(maxBox.max(games)!==10*Math.pow(3,13))throw new Error('Maximum price planner must include the newly available triple capacity');
  console.log('PASS: program+personal pair preserves both mandatory picks and exposes the third outcome as a real triple.');
 }

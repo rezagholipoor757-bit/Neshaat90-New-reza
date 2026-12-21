@@ -620,7 +620,7 @@ function makeRandomCandidate(ag,plans,w,planIndex=0,smartConfig=null,batchState=
  const free=ag.filter(g=>!g.locked&&!g.voided);
  const models=Array.isArray(plan.gameModels)?plan.gameModels:null;
  const modelByIndex=models?new Map(models.map(m=>[m.index,m])):null;
- const modelFor=g=>{const required=requiredPicksForRandom(g,smartConfig),candidates=randomCandidateOutcomesForGame(g,smartConfig);return modelByIndex?.get(g.index)||{required,candidates,minSize:Math.max(1,required.length),maxSize:Math.min(3,Math.max(1,required.length,candidates.length))};};
+ const modelFor=g=>{const required=requiredPicksForRandom(g,smartConfig),allowed=g.allowed||[],candidates=(allowed.length===1||required.length>=2)?OUT:[...new Set([...required,...allowed])];return modelByIndex?.get(g.index)||{required,candidates,minSize:Math.max(1,required.length),maxSize:Math.min(3,Math.max(1,required.length,candidates.length))};};
  const forcedTriple=free.filter(g=>modelFor(g).minSize===3),forcedDouble=free.filter(g=>modelFor(g).minSize===2);
  // ریسک هر مسابقه از توزیع احتمال واقعی/نظر برنامه محاسبه می‌شود؛
  // هرچه احتمال گزینه برتر کمتر و توزیع نزدیک‌تر باشد، مسابقه پرریسک‌تر است.
