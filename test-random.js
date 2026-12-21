@@ -1707,7 +1707,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const mirrorConfig={...config,baseByIndex:{0:'1'}};
  if(JSON.stringify(box.randomCandidateOutcomesForGame(mirror,mirrorConfig))!==JSON.stringify(['1','X','2']))throw new Error('Program 1 + personal 2 must expose third outcome X');
  const max=source.slice(source.indexOf('function randomMaxPrice('),source.indexOf('\nfunction formSimilarity('));
- const maxBox={requiredPicksForRandom:g=>g.index===0?['1','X']:[],randomCandidateOutcomesForGame:(g)=>g.index===0?['1','X','2']:['1'],priceUnit:n=>10,configuredGameCount:()=>13};
+ const maxBox={OUT:['1','X','2'],requiredPicksForRandom:g=>g.index===0?['1','X']:[],randomCandidateOutcomesForGame:(g)=>g.index===0?['1','X','2']:['1'],priceUnit:n=>10,configuredGameCount:()=>13};
  vm.createContext(maxBox);vm.runInContext(max+';this.max=randomMaxPrice;',maxBox);
  if(maxBox.max(games)!==10*Math.pow(3,13))throw new Error('Maximum price planner must include the newly available triple capacity');
  console.log('PASS: program+personal pair preserves both mandatory picks and exposes the third outcome as a real triple.');
