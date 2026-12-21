@@ -1413,7 +1413,10 @@ function generateComplementaryBatch(){
   let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,complementaryDestinationGames:destinations});}catch(e){return;}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
-  if(!Number.isFinite(cost)||cost<min||cost>max||seen.has(key)||!complementaryFormValid(f,ag))return;
+  // سقف قیمت مکمل: حداکثر دو برابر قیمت همان فرم اصلیِ مبدأ.
+  let sourceCost=NaN;try{sourceCost=price(source);}catch(e){}
+  const sourcePriceCap=Number.isFinite(sourceCost)&&sourceCost>0?sourceCost*2:0;
+  if(!Number.isFinite(cost)||cost<min||cost>max||!sourcePriceCap||cost>sourcePriceCap||seen.has(key)||!complementaryFormValid(f,ag))return;
   prepareComplementaryCandidate(f,ag);
   seen.add(key);pool.push(f);
  };
