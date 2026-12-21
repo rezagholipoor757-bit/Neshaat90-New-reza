@@ -1651,7 +1651,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // expose X. All mandatory picks remain in every generated candidate.
 {
  const start=source.indexOf('function requiredPicksForRandom(');
- const end=source.indexOf('\nfunction rotationCountsForGame(',start);
+ const end=source.indexOf('\nfunction randomSupplementQuotas(',start);
  const plansStart=source.indexOf('function randomPlans(');
  const plansEnd=source.indexOf('\nfunction makeRandomCandidate(',plansStart);
  const batchStart=source.indexOf('function createRandomBatchRotation(');
@@ -1686,7 +1686,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   'const price=f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,10);'+
   'const games='+JSON.stringify(games)+';'+
   source.slice(start,end)+'\n'+
-  source.slice(source.indexOf('function randomSupplementQuotas('),source.indexOf('\nfunction baseWeightsForGame('))+'\n'+
+  source.slice(source.indexOf('function randomSupplementQuotas('),source.indexOf('\nfunction rotationCountsForGame('))+'\n'+
   source.slice(plansStart,plansEnd)+'\n'+
   source.slice(batchStart,batchEnd)+'\n'+
   source.slice(candidateStart,candidateEnd)+
