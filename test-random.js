@@ -1682,7 +1682,6 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   'const smartBaseFor=()=>"";const smartRecommendation=()=>null;'+
   'const weightedPick=(pool,w)=>pool[0];'+
   'const weightsForGame=()=>({"1":55,X:30,"2":15});'+
-  'const baseWeightsForGame=()=>({"1":55,X:30,"2":15});'+
   'const makeForm=(method,picks,ag)=>({method,picks,activeIndices:ag.map(g=>g.index)});'+
   'const price=f=>f.activeIndices.reduce((n,i)=>n*(f.picks[i]||[]).length,10);'+
   'const games='+JSON.stringify(games)+';'+
