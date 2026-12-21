@@ -644,7 +644,7 @@ if (!voidSandbox.games[0].enabled || voidSandbox.games[0].voided) {
   throw new Error('Voiding one match must not alter other matches');
 }
 
-const voidRotationStart = source.indexOf('function rotationCountsForGame(index)');
+const voidRotationStart = source.indexOf('function rotationCountsForGame(index,priorSnapshot=null)');
 const voidRotationEnd = source.indexOf('\nfunction weightsForGame(', voidRotationStart);
 if (voidRotationStart < 0 || voidRotationEnd < 0) throw new Error('Rotation counters not found');
 const voidRotationSandbox = {
