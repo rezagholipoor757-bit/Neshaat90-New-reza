@@ -1624,3 +1624,8 @@ console.log('PASS: voided fixtures remain fixed in pricing and excluded from Ran
  const repair=source.slice(repairStart,repairEnd);
  if(!repair.includes('const maxTransfers=Math.min(60'))throw new Error('Supplement coverage post-processing is not bounded');
 }
+
+// Random structure and price distribution tables must be collapsed behind a compact ! marker.
+if(!source.includes('<details class="help-tip"><summary aria-label="نمایش یا مخفی‌کردن توزیع ساختار فرم‌ها و قیمت"'))throw new Error('Random structure/price distribution must use a collapsed help marker');
+if(!source.includes('</div></div></div></details><b>جایگاه دابل و تریپل در هر مسابقه</b>'))throw new Error('Random structure/price details wrapper is not properly closed');
+console.log('PASS: Random structure and price distribution are hidden behind a toggleable ! marker.');
