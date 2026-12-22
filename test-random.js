@@ -1835,6 +1835,44 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 
+ 
+// Regression: all-single main batches must still produce genuine complementary coverage.
+{
+ const start=source.indexOf('function complementaryAllowed(');
+ const end=source.indexOf('\\nfunction renderComplementaryBatch()',start);
+ const code=source.slice(start,end);
+ const OUT=['1','X','2'];
+ const games=Array.from({length:13},(_,index)=>({
+  index,home:'H'+index,away:'A'+index,enabled:true,voided:false,locked:false,
+  fixedPick:'1',allowed:['1','X','2'],required:['1']
+ }));
+ const forms=Array.from({length:60},(_,n)=>{
+  const picks={};for(let i=0;i<13;i++)picks[i]=['1'];
+  return {id:'single-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
+ });
+ const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},complementaryCount:{value:'30'},complementaryMin:{value:''},complementaryMax:{value:''},minForm:{value:''}};
+ const box={
+  OUT,forms,games,complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,complementaryMeta:{},
+  $:(id)=>elements[id]||{value:''},randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
+  valid:v=>OUT.includes(v),readNum:()=>NaN,randomMaxPrice:()=>100000000,
+  formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+  price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),10),
+  makeForm:(method,picks,ag,extra)=>({id:'comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+  prepareComplementaryCandidate:(f)=>{f._complementaryPairKeys=[];return f;},
+  complementaryScore:()=>1,complementarySimilarity:()=>0,complementaryCoverageKey:()=>0,
+  save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
+ };
+ vm.createContext(box);
+ vm.runInContext(code+';this.run=generateComplementaryBatch;',box);
+ const before=JSON.stringify(forms.map(f=>f.picks));
+ box.run();
+ const generated=box.complementaryForms||[];
+ if(!generated.length)throw new Error('All-single main forms produced zero complementary forms: '+elements.complementaryStatus.textContent);
+ if(!generated.some(f=>f.complementaryPattern==='single-outcome-coverage'&&Object.values(f.picks).some(p=>p.length===1&&p[0]!=='1')))throw new Error('All-single main forms did not gain an undercovered single outcome');
+ if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('All-single complementary generation mutated main forms');
+ console.log('PASS: all-single main batches produce true single-outcome complementary forms without changing main forms.');
+}
+
 
 // End-to-end behavioral regression: execute the real complementary batch generator
 // with 13 matches and mandatory program=1 + personal=2 on match 13.
