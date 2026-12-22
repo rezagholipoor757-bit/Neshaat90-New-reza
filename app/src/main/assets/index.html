@@ -1384,18 +1384,24 @@ function complementaryStats(batch,ag){
  return perGame;
 }
 function complementaryScore(f,ag,coverage,pairSeen){
- // اولویت اصلی با نتیجه‌هایی است که در فرم‌های اصلی و مکمل کمتر پوشش گرفته‌اند.
- // ریشه دوم باعث می‌شود گزینه‌های کم‌پوشش وزن محسوس‌تری بگیرند.
- let score=0,newPairs=0;
+ // اولویت با شکاف پوشش هر نتیجه در همان مسابقه است؛ نظرهای دوتاییِ موجود امتیاز ویژه ندارند.
+ let score=0;
  for(const g of ag){
   if(g.voided||g.locked)continue;
   const row=coverage[g.index]||{'1':0,X:0,'2':0};
-  for(const v of f.picks?.[g.index]||[])score+=1/Math.sqrt(1+Math.max(0,Number(row[v])||0));
+  const allowed=complementaryAllowed(g);
+  const peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
+  for(const v of f.picks?.[g.index]||[]){
+   const count=Math.max(0,Number(row[v])||0);
+   const gap=(peak-count)/(peak+1);
+   // گزینه بدون پوشش و کم‌پوشش وزن بیشتری می‌گیرد؛ گزینه پرتکرار تقریباً امتیاز ندارد.
+   score+=gap*8+1/(1+count);
+  }
  }
+ // زوج‌های تازه فقط معیار فرعی هستند؛ پوشش نتیجه‌های کم‌پوشش تعیین‌کننده است.
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
- for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
- // تنوع زوجی فقط امتیاز کمکی است و نباید بر جبران گزینه‌های کم‌پوشش غلبه کند.
- return score+newPairs*.01;
+ let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
+ return score+newPairs*.001;
 }
 function complementarySimilarity(a,b,ag){
  const am=a._complementaryMasks||ag.map(g=>complementaryMask(a.picks?.[g.index]));
@@ -1593,9 +1599,8 @@ function generateComplementaryBatch(){
    for(const picked of chosen){const sim=complementarySimilarity(f,picked,ag);if(sim>.92){tooSimilar=true;break;}if(sim>similarity)similarity=sim;}
    if(tooSimilar)continue;
    const pattern=f.complementaryPattern||'single-plus-destination';
-   const stageNeed=Math.min(stageTarget,stageAvailable[pattern]||0);
-   const stageBonus=(stageCounts[pattern]||0)<stageNeed?10000:0;
-   const s=stageBonus+complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18;
+   // سهمیه ثابت برای الگوها حذف شد؛ هر فرم فقط بر اساس کمبود واقعی پوشش امتیاز می‌گیرد.
+   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
   }
   if(best<0)break;
@@ -1630,7 +1635,25 @@ function renderComplementaryBatch(){
  if(discard)discard.style.display=isPreview?'inline-block':'none';
  const total=batch.reduce((n,f)=>n+price(f),0);
  const shownMeta=isPreview?(pendingComplementaryMeta||{}):(complementaryMeta||{});
- stats.innerHTML=`<div class="grid3"><div class="stat">فرم مکمل<b>${fa(batch.length)}</b></div><div class="stat">هزینه کل<b>${fa(total)} تومان</b></div><div class="stat">نامزد بررسی‌شده<b>${fa(shownMeta.candidateCount||0)}</b></div></div>`+
+ const resultSummary=(()=>{
+  let completed=0,waiting=0,zero=0,one=0,multi=0,best=null;
+  const errorRows=[];
+  for(const f of batch){
+   let errors=0,known=0;
+   for(const g of snapGames(f)){
+    if(!hasCountableActualResult(g.index)){waiting++;continue;}
+    known++;if(!(f.picks?.[g.index]||[]).includes(actualResults[g.index]))errors++;
+   }
+   if(known===snapGames(f).length&&known>0){
+    completed++;if(errors===0)zero++;else if(errors===1)one++;else multi++;
+    if(best===null||errors<best)best=errors;
+   }
+   errorRows.push({errors,known,total:snapGames(f).length});
+  }
+  const fullyKnown=completed===batch.length&&batch.length>0;
+  return `<div class="condition"><b>ارزیابی نتیجه فرم‌های مکمل</b><div class="grid3"><div class="stat">بدون خطا<b>${fa(zero)}</b></div><div class="stat">یک خطا<b>${fa(one)}</b></div><div class="stat">دو خطا و بیشتر<b>${fa(multi)}</b></div></div><p class="muted">${completed? `فرم ارزیابی‌شده: ${fa(completed)} از ${fa(batch.length)}؛ کمترین خطا: ${best===0?'بدون خطا':fa(best)+' خطا'}.`:'هنوز نتیجه کافی برای ارزیابی کامل ثبت نشده است.'} ${fullyKnown?'نتیجه همه مسابقات برای همه فرم‌ها ثبت شده است.':'تا ثبت نتیجه همه مسابقات، آمار نهایی قطعی نیست.'}</p></div>`;
+ })();
+ stats.innerHTML=`<div class="grid3"><div class="stat">فرم مکمل<b>${fa(batch.length)}</b></div><div class="stat">هزینه کل<b>${fa(total)} تومان</b></div><div class="stat">نامزد بررسی‌شده<b>${fa(shownMeta.candidateCount||0)}</b></div></div>`+resultSummary+
  `<div class="condition"><b>مقایسه پوشش: اصلی / مکمل / مجموع</b><div class="compact-rotation-table"><table><thead><tr><th>مسابقه</th><th>نتیجه</th><th>اصلی</th><th>مکمل</th><th>مجموع</th></tr></thead><tbody>${rows.map((r,i)=>['1','X','2'].map(v=>`<tr><td>${v==='1'?`${r.index+1}. ${esc(r.home||'')} - ${esc(r.away||'')}`:''}</td><td>${v==='1'?'۱':v==='2'?'۲':'X'}</td><td>${fa(mainRows[i].counts[v])}</td><td>${fa(r.counts[v])}</td><td>${fa(combinedRows[i].counts[v])}</td></tr>`).join('')).join('')}</tbody></table></div></div>`;
  list.innerHTML=batch.map((f,i)=>{
   const source=f.complementarySourceSnapshot||main.find(x=>x.id===f.complementarySourceId)||null;
