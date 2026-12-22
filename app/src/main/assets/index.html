@@ -1407,7 +1407,7 @@ function generateComplementaryBatch(){
   // مکمل می‌تواند در بازی کم‌پوشش، حتی انتخاب‌های برنامه و شخصی را کنار بگذارد.
   const singleChoices=complementaryAllowed(sourceGame);
   for(const single of singleChoices){
-   if(!sourcePicks.includes(single))continue;
+   // تکِ مکمل می‌تواند نتیجه کم‌پوششی باشد که در فرم مبدأ انتخاب نشده است؛ این همان جبران خطاست.
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
    picks[sourceIndex]=[single];
    const upgradeSets=[];
@@ -1475,6 +1475,19 @@ function generateComplementaryBatch(){
     const singleB=complementaryAllowed(gb);
     if(!singleB.length)continue;
     const destinations=destIds.filter(id=>id!==ga.index&&id!==gb.index);
+    // سه الگوی صریح مکمل:
+    // ۱) بازی اول تکِ کم‌پوشش و بازی دوم تریپل.
+    // ۲) بازی اول تریپل و بازی دوم تکِ برد مهمان.
+    // ۳) هر دو بازی تک و تیک‌های آزادشده در مقصدهای دیگر خرج شوند.
+    const makeBase=()=>{const z={};for(const g of ag)z[g.index]=[...(source.picks?.[g.index]||[])];return z;};
+    for(const sa of singleA){
+     const baseA=makeBase();baseA[ga.index]=[sa];
+     if(complementaryAllowed(gb).length===3)push({...baseA,[gb.index]:[...OUT]},source,ga.index,[gb.index],[ga.index,gb.index]);
+    }
+    for(const sb of singleB){
+     const baseB=makeBase();baseB[gb.index]=[sb];
+     if(complementaryAllowed(ga).length===3)push({...baseB,[ga.index]:[...OUT]},source,gb.index,[ga.index],[ga.index,gb.index]);
+    }
     for(const sa of singleA)for(const sb of singleB){
      if(candidateAttempts>=50000||pool.length>=poolLimit)break;
      const base={};for(const g of ag)base[g.index]=[...(source.picks?.[g.index]||[])];
