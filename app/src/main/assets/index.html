@@ -1362,7 +1362,9 @@ function generateComplementaryBatch(){
  for(const f of (complementaryForms||[])){
   let key,cost;
   try{key=formKey(f);cost=price(f);}catch(e){continue;}
-  if(!key||mainKeys.has(key)||seen.has(key)||!Number.isFinite(cost)||cost<min||cost>max||!complementaryFormValid(f,ag))continue;
+  const sourceSnapshot=f.complementarySourceSnapshot;
+  const sourceCost=sourceSnapshot?price({picks:sourceSnapshot.picks||{},activeIndices:sourceSnapshot.activeIndices||f.activeIndices||[],gameSnapshot:sourceSnapshot.gameSnapshot||[],priceGameCount:f.priceGameCount}):NaN;
+  if(!key||mainKeys.has(key)||seen.has(key)||!Number.isFinite(cost)||!Number.isFinite(sourceCost)||cost>sourceCost*2||cost<min||cost>max||!complementaryFormValid(f,ag))continue;
   prepareComplementaryCandidate(f,ag);
   seen.add(key);pool.push(f);
  }
@@ -1413,7 +1415,8 @@ function generateComplementaryBatch(){
   let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,complementaryDestinationGames:destinations});}catch(e){return;}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
-  if(!Number.isFinite(cost)||cost<min||cost>max||seen.has(key)||!complementaryFormValid(f,ag))return;
+  const sourceCost=price(source);
+  if(!Number.isFinite(cost)||!Number.isFinite(sourceCost)||cost>sourceCost*2||cost<min||cost>max||seen.has(key)||!complementaryFormValid(f,ag))return;
   prepareComplementaryCandidate(f,ag);
   seen.add(key);pool.push(f);
  };
