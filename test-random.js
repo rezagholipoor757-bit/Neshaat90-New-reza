@@ -1833,3 +1833,58 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }
  console.log('PASS: complementary repair can override program+personal on any undercovered match, including match 13, without relaxing main forms.');
 }
+
+
+
+// End-to-end behavioral regression: execute the real complementary batch generator
+// with 13 matches and mandatory program=1 + personal=2 on match 13.
+{
+ const start=source.indexOf('function complementaryAllowed(');
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
+ if(start<0||end<0)throw new Error('Complementary generator source range missing for end-to-end test');
+ const code=source.slice(start,end);
+ const OUT=['1','X','2'];
+ const games=Array.from({length:13},(_,index)=>({
+  index,home:'H'+index,away:'A'+index,enabled:true,voided:false,locked:false,
+  fixedPick:'1',allowed:['1','X','2'],
+  required:index===12?['1','2']:['1']
+ }));
+ const forms=Array.from({length:60},(_,n)=>{
+  const picks={};
+  for(let i=0;i<12;i++)picks[i]=['1'];
+  // Rotate a second double across matches 1–12 so candidate forms remain diverse.
+  picks[n%12]=['1','X'];
+  picks[12]=['1','2'];
+  return {id:'main-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
+ });
+ const elements={
+  complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},
+  complementaryCount:{value:'50'},complementaryMin:{value:''},complementaryMax:{value:''},
+  minForm:{value:''}
+ };
+ const box={
+  OUT,forms,games,complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,
+  complementaryMeta:{},$:(id)=>elements[id]||{value:''},
+  randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
+  valid:v=>OUT.includes(v),readNum:()=>NaN,randomMaxPrice:()=>100000000,
+  formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+  price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),10),
+  makeForm:(method,picks,ag,extra)=>({id:'comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+  prepareComplementaryCandidate:(f,ag)=>{f._complementaryPairKeys=[];return f;},
+  complementaryScore:()=>1,complementarySimilarity:()=>0,complementaryCoverageKey:()=>0,
+  save:()=>{},renderComplementaryBatch:()=>{},fa:String,
+  console
+ };
+ vm.createContext(box);
+ vm.runInContext(code+';this.run=generateComplementaryBatch;this.allowed=complementaryAllowed;this.check=complementaryFormValid;',box);
+ const before=JSON.stringify(forms.map(f=>f.picks));
+ box.run();
+ const generated=box.complementaryForms||[];
+ const match13X=generated.filter(f=>JSON.stringify(f.picks[12])==='["X"]');
+ if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
+ if(!match13X.length)throw new Error('Actual complementary generator did not create match 13 as single X against mandatory program=1 + personal=2');
+ if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
+ if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
+ if(generated.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 override is not marked as a true complementary form');
+ console.log('PASS: real complementary generator created '+generated.length+' forms; '+match13X.length+' make match 13 a single X; main forms unchanged; source price cap respected.');
+}
