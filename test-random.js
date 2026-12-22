@@ -1943,3 +1943,59 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('cost>sourceCost*2')||!fn.includes('cost>max'))throw new Error('Independent single exemption must retain source 2x and configured maximum price caps');
  if(!fn.includes('const singleTarget=0;')||!fn.includes('dynamic-coverage-gap-optimization'))throw new Error('Complementary patterns must be selected by dynamic coverage gaps, without fixed single quotas');
 }
+
+
+// Cross-size complementary regression: the same generator and live coverage
+// scoring must work for 13, 17 and 20 matches (not just the match-13 fixture).
+{
+ const start=source.indexOf('function generateComplementaryBatch(){');
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
+ const scoreStart=source.indexOf('function complementaryScore(');
+ const scoreEnd=source.indexOf('\nfunction complementaryFormValid(',scoreStart);
+ if([start,end,scoreStart,scoreEnd].some(x=>x<0))throw new Error('Cross-size complementary source boundaries missing');
+ const generator=source.slice(start,end);
+ const scoring=source.slice(scoreStart,scoreEnd);
+ for(const count of [13,17,20]){
+  const games=Array.from({length:count},(_,index)=>({
+   index,home:'H'+index,away:'A'+index,enabled:true,voided:false,locked:false,
+   fixedPick:'1',allowed:['1','X','2'],required:['1']
+  }));
+  const forms=Array.from({length:60},(_,n)=>{
+   const picks={};for(let i=0;i<count;i++)picks[i]=['1'];
+   picks[n%count]=['1',n%2?'X':'2'];
+   return {id:'size-'+count+'-main-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
+  });
+  const elements={
+   complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},
+   complementaryCount:{value:'30'},complementaryMin:{value:''},complementaryMax:{value:''},
+   minForm:{value:''}
+  };
+  const box={
+   OUT:['1','X','2'],forms,games,complementaryForms:[],pendingComplementaryForms:[],
+   pendingComplementaryMeta:null,complementaryMeta:{},
+   $:(id)=>elements[id]||{value:''},randomGenerationGames:()=>games,
+   requiredPicksForRandom:g=>g.required,valid:v=>['1','X','2'].includes(v),
+   readNum:()=>NaN,randomMaxPrice:()=>100000000,
+   formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+   price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),10),
+   makeForm:(method,picks,ag,extra)=>({id:'comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+   prepareComplementaryCandidate:f=>{f._complementaryPairKeys=[];return f;},
+   complementarySimilarity:()=>0,complementaryCoverageKey:()=>0,
+   save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
+  };
+  vm.createContext(box);
+  const helpers='const OUT=["1","X","2"];'+
+   'function complementaryAllowed(g){return g.allowed;}'+
+   'function complementaryFormValid(f,ag){return ag.every(g=>(f.picks[g.index]||[]).length>0&&(g.required||[]).every(v=>f.picks[g.index].includes(v))||f.complementarySourceGames?.includes(g.index));}'+
+   scoring+';'+generator+';this.run=generateComplementaryBatch;';
+  vm.runInContext(helpers,box);
+  const before=JSON.stringify(forms.map(f=>f.picks));
+  box.run();
+  const generated=box.complementaryForms||[];
+  if(generated.length!==30)throw new Error(count+'-match generator returned '+generated.length+'/30: '+elements.complementaryStatus.textContent);
+  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error(count+'-match complement exceeded its parent 2x price cap');
+  if(!generated.some(f=>Object.entries(f.picks).some(([i,p])=>p.length===1&&p[0]!=='1'&&!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[i]||[]).includes(p[0]))))throw new Error(count+'-match complements did not add a genuinely missing single outcome');
+  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error(count+'-match complementary generation mutated main forms');
+  console.log('PASS: '+count+'-match genuine complementary batch uses live coverage, creates 30 forms, preserves main forms and stays within each parent 2x price cap.');
+ }
+}
