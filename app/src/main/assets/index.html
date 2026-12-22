@@ -184,6 +184,27 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  .form-ticket.ticket-13 .form-match-picks .pick{width:21px!important;min-width:21px!important;height:21px!important;min-height:21px!important;font-size:9px!important;border-radius:5px!important}
  .form-ticket.ticket-13 button{padding:3px 6px!important;margin:0 1px!important;font-size:8px!important;line-height:1.2!important;min-height:0!important}
 }
+
+/* Mobile compact layout: fit controls and analysis content to phone width. */
+@media(max-width:520px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden}
+ main{width:100%;max-width:100%;min-width:0;padding:5px!important;margin:0 auto}
+ section,.card,.condition{min-width:0;max-width:100%}
+ nav{width:100%;max-width:100%;gap:4px;padding:6px 7px;overflow-x:auto;overscroll-behavior-x:contain}
+ nav button{flex:0 0 auto;font-size:10px!important;padding:7px 9px!important;min-height:34px!important;margin:1px!important;border-radius:8px!important;white-space:nowrap}
+ #odds .game{padding:6px!important;margin:4px 0!important}
+ #odds .stat{padding:6px 3px!important;border-radius:9px!important;font-size:10px!important;line-height:1.35!important}
+ #odds .stat b{font-size:14px!important;margin-top:2px!important}
+ #odds .grid3{gap:4px!important}
+ #odds #opinionAuditCard{padding:7px!important;margin:6px 0!important}
+ #odds #opinionAuditCard h2{font-size:13px!important;line-height:1.5!important}
+ #opinionAuditCard .condition{padding:6px!important;margin:5px 0!important}
+ #opinionAuditCard table{min-width:560px!important;width:560px!important;table-layout:fixed;font-size:9px!important}
+ #opinionAuditCard th,#opinionAuditCard td{padding:3px 4px!important;line-height:1.4!important;overflow-wrap:anywhere}
+ #opinionAuditCard .tag{font-size:9px!important;padding:3px 5px!important;margin:1px!important;line-height:1.35!important;white-space:normal!important}
+ #opinionAuditCard .muted{font-size:9px!important}
+}
+
 </style></head>
 <body>
 <header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۳۲ | فهرست جمع‌وجور مسابقات</p></header>
