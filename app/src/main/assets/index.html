@@ -207,7 +207,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 </section>
 <hr><h2>فرم‌های بایگانی‌شده <span class="tag" id="archivedTotal">۰</span></h2><p class="muted">فرم‌های این بخش از فهرست فعال خارج شده‌اند و با بازگردانی دوباره به فرم‌های من برمی‌گردند.</p><button class="secondary" id="restoreAllArchivedBtn" onclick="restoreAllArchivedForms()">بازگرداندن همه فرم‌های بایگانی‌شده</button><div id="archivedFormsList"></div></div></section>
 <section id="prices"><div class="card"><h2>قیمت‌گذاری</h2><div class="notice">نرخ هر واحد حاصل‌ضرب تیک‌ها بر اساس تعداد مسابقات: <b>۱۳ بازی: ۱۰ تومان</b>، ۱۴ بازی: ۵ تومان، ۱۵ بازی: ۲ تومان، ۱۷ بازی: ۱ تومان و ۲۰ بازی: ۰٫۰۵ تومان. در تعدادهای دیگر، نرخ پیش‌فرض ۱ تومان است.</div><h3>نمونه قیمت برای ۱۳ مسابقه</h3><div class="grid2"><div class="stat">همه تک‌تیک<b>۱۰ تومان</b></div><div class="stat">یک دوتیک<b>۲۰ تومان</b></div><div class="stat">یک سه‌تیک<b>۳۰ تومان</b></div><div class="stat">سه‌تیک + دوتیک<b>۶۰ تومان</b></div><div class="stat">دو سه‌تیک<b>۹۰ تومان</b></div><div class="stat">دو سه‌تیک + دوتیک<b>۱۸۰ تومان</b></div></div><p class="muted">قیمت هر فرم = حاصل‌ضرب تعداد تیک‌های همه مسابقات × نرخ مخصوص همان تعداد مسابقه. مثال‌ها با تک‌تیک بودن بقیه مسابقات محاسبه شده‌اند.</p></div></section>
-<section id="analytics"><div class="card"><h2>تحلیل نتایج و آمار چرخش بازی‌ها</h2><div class="notice">پس از ثبت نتیجه نهایی همه مسابقات، فرم‌های سالم و تک‌خطا مشخص می‌شوند. آمار چرخش پوشش ۱، X و ۲ را با احتمال ضرایب و نظر شخصی مقایسه می‌کند؛ اگر گزینه‌ای کم‌پوشش باشد، وزن آن در تولید بعدی خودکار افزایش می‌یابد.</div><div class="condition"><b>ثبت خودکار نتایج نهایی روز قبل</b><div class="grid2"><div><label>تاریخ مسابقات</label><input id="resultsDate" type="date"></div><div class="row" style="align-items:end"><button type="button" onclick="syncFinishedResults(true)">دریافت و ثبت نتایج نهایی</button></div></div><p id="resultsSyncStatus" class="muted">برای ثبت خودکار، کلید API-Football باید در بخش ضرایب آنلاین وارد شده باشد. برنامه هنگام بازشدن نیز در صورت ذخیره امنِ انتخابی کلید، روز قبل را بررسی می‌کند.</p></div><div class="row"><button onclick="renderAnalytics()">به‌روزرسانی آمار</button><button class="secondary" type="button" onclick="toggleErrorStats()">📊 آمار خطاها</button><button type="button" onclick="proposeCoverageRepair()">ترمیم هوشمند پوشش · پیشنهاد ۳۰ فرم</button></div><div id="rotationStats"></div></div></section>
+<section id="analytics"><div class="card"><h2>تحلیل نتایج و آمار چرخش بازی‌ها</h2><div class="notice">پس از ثبت نتیجه نهایی همه مسابقات، فرم‌های سالم و تک‌خطا مشخص می‌شوند. آمار چرخش پوشش ۱، X و ۲ را با احتمال ضرایب و نظر شخصی مقایسه می‌کند؛ اگر گزینه‌ای کم‌پوشش باشد، وزن آن در تولید بعدی خودکار افزایش می‌یابد.</div><div class="condition"><b>ثبت خودکار نتایج نهایی روز قبل</b><div class="grid2"><div><label>تاریخ مسابقات</label><input id="resultsDate" type="date"></div><div class="row" style="align-items:end"><button type="button" onclick="syncFinishedResults(true)">دریافت و ثبت نتایج نهایی</button></div></div><p id="resultsSyncStatus" class="muted">برای ثبت خودکار، کلید API-Football باید در بخش ضرایب آنلاین وارد شده باشد. برنامه هنگام بازشدن نیز در صورت ذخیره امنِ انتخابی کلید، روز قبل را بررسی می‌کند.</p></div><div class="row"><button onclick="renderAnalytics()">به‌روزرسانی آمار</button><button class="secondary" type="button" onclick="toggleErrorStats()">📊 آمار خطاها</button></div><div id="rotationStats"></div></div></section>
 <section id="odds"><div class="card"><h2>تحلیل بازار و ضرایب واقعی ۱، X، ۲</h2><div class="grid2"><div><label>کلید API-Football</label><input id="footballApiKey" type="password" autocomplete="off" placeholder="کلید API خودت"><label><input id="rememberFootballApiKey" type="checkbox"> ذخیره کلید روی همین گوشی برای دریافت خودکار نتایج روز بعد</label><small>کلید فقط در حافظه محلی همین گوشی ذخیره می‌شود؛ روی دستگاه مشترک این گزینه را فعال نکن.</small></div><div><label>تاریخ مسابقات</label><input id="oddsDate" type="date"></div></div><div class="row"><button onclick="fetchAllOdds()">دریافت ضرایب واقعی</button><button class="secondary" onclick="refreshSelectedStatuses()">بررسی وضعیت مسابقات انتخابی</button><button class="secondary" onclick="saveOddsSettings()">ذخیره تنظیمات</button></div><div id="oddsStatus" class="muted">هنوز داده آنلاینی دریافت نشده است.</div><div id="fixtureMatchPanel"></div><div id="oddsList"></div>
 <div class="card" id="opinionAuditCard">
  <h2>پیش‌نمایش دو نظر و چرخش فرم‌ها</h2>
@@ -963,7 +963,7 @@ async function generateRandom(){
  if(smartEnabled&&$('smartPatternMode')?.value==='exact'&&targetCount>0&&!targetPrices){
   let exactResult;try{exactResult=findExactPatternBatch(ag,targetCount,min,max,smartConfig,w,preserved,budget)}catch(e){return alert(e.message||String(e))}
   if(exactResult.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+exactResult.issues.map(esc).join('<br>');return alert(exactResult.issues[0]);}
-  made=exactResult.made;forms=preserved.concat(made);const exactRepair=proposeCoverageRepair({silent:true});formPage=0;
+  made=exactResult.made;forms=preserved.concat(made);formPage=0;
   try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
   renderForms();save();const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم اصلی ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
  }
@@ -996,8 +996,7 @@ async function generateRandom(){
  }
  // انتخاب نهایی برنامه/شخصی از ابتدا در هر فرم اجباری است؛ هیچ مرحله پس‌پردازشی حق تغییر یا تقسیم آن را ندارد.
  forms=preserved.concat(made);
- // پس از تکمیل بچ اصلی، کمبودهای واقعی همه مسابقات به‌صورت عمومی و با سقف اقتصادی ترمیم می‌شوند.
- const automaticRepair=proposeCoverageRepair({silent:true});
+ // فرم‌های ترمیم هوشمند حذف شده‌اند؛ پوشش تکمیلی فقط از مسیر فرم مکمل مستقل انجام می‌شود.
  formPage=0;
  try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode')?.value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
  renderForms();save();
@@ -1165,7 +1164,7 @@ async function generateRadikal(){
  finally{if(btn){btn.disabled=false;btn.textContent='تولید Radikal'}}
 }
 function save(){try{localStorage.setItem('neshaat90_state',JSON.stringify({version:10.9,games,forms,archivedForms,formSnapshots,radikalBatches,oddsData,actualResults,manualActualResults,smartGroups,complementaryForms,complementaryMeta}))}catch(e){alert('ذخیره‌سازی مرورگر ناموفق بود؛ پشتیبان بگیر')}}
-function load(){try{let x=JSON.parse(localStorage.getItem('neshaat90_state')||'null');if(!x)return false;if(!Array.isArray(x.games)||x.games.length<13||x.games.length>20)return false;games=x.games.map((g,index)=>normalizeGame(g,index));formSnapshots=x.formSnapshots||{};radikalBatches=x.radikalBatches||{};oddsData=x.oddsData||{};actualResults=x.actualResults||{};manualActualResults=x.manualActualResults||{};smartGroups=Array.isArray(x.smartGroups)?x.smartGroups:smartGroups;complementaryForms=Array.isArray(x.complementaryForms)?x.complementaryForms.map(normalize):[];complementaryMeta=x.complementaryMeta&&typeof x.complementaryMeta==='object'?x.complementaryMeta:complementaryMeta;forms=Array.isArray(x.forms)?x.forms.map(normalize):[];archivedForms=Array.isArray(x.archivedForms)?x.archivedForms.map(normalize):[];return true}catch(e){return false}}
+function load(){try{let x=JSON.parse(localStorage.getItem('neshaat90_state')||'null');if(!x)return false;if(!Array.isArray(x.games)||x.games.length<13||x.games.length>20)return false;games=x.games.map((g,index)=>normalizeGame(g,index));formSnapshots=x.formSnapshots||{};radikalBatches=x.radikalBatches||{};oddsData=x.oddsData||{};actualResults=x.actualResults||{};manualActualResults=x.manualActualResults||{};smartGroups=Array.isArray(x.smartGroups)?x.smartGroups:smartGroups;complementaryForms=Array.isArray(x.complementaryForms)?x.complementaryForms.map(normalize):[];complementaryMeta=x.complementaryMeta&&typeof x.complementaryMeta==='object'?x.complementaryMeta:complementaryMeta;const savedForms=Array.isArray(x.forms)?x.forms.map(normalize):[],savedArchived=Array.isArray(x.archivedForms)?x.archivedForms.map(normalize):[];const isRepairForm=f=>!!f?.repair||String(f?.method||'').includes('ترمیم هوشمند');forms=savedForms.filter(f=>!isRepairForm(f));archivedForms=savedArchived.filter(f=>!isRepairForm(f));if(forms.length!==savedForms.length||archivedForms.length!==savedArchived.length)save();return true}catch(e){return false}}
 
 function setAutomaticResult(i,v){const result=canonicalResult(v);if(!valid(result)||valid(manualActualResults[i])||actualResults[i]===result)return false;actualResults[i]=result;return true}
 function currentResultCount(){return games.reduce((n,g,i)=>n+(!g.voided&&hasCountableActualResult(i)?1:0),0)}
@@ -1215,110 +1214,6 @@ function formErrorReport(){
  return report;
 }
 function toggleErrorStats(){const el=$('errorStatsDetails');if(!el)return;el.open=!el.open;}
-function proposeCoverageRepair(options={}){
- const silent=!!options.silent;
- const base=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
- const allRandom=forms.filter(f=>String(f.method||'').startsWith('Random'));
- const result=(added,reason,target,detail='',report=null)=>({added,reason,target,detail,report,
-  message:reason==='coverage-sufficient'?'پوشش مکمل‌ها با توجه به ضرایب و ریسک مسابقه به حد هدف رسیده است؛ فرم پوششی لازم نیست.':
-   reason==='no-unique-candidate'?'کمبود پوشش وجود داشت، اما با حفظ انتخاب‌های اجباری، سقف قیمت و یکتایی فرم‌ها، گزینه مجاز دیگری پیدا نشد.':
-   reason==='no-base-forms'?'فرم پایه Random برای بررسی پوشش پیدا نشد.':
-   added?fa(added)+' فرم پوششی بر اساس کمبود واقعی گزینه‌ها اضافه شد.':'فرم پوششی اضافه نشد.'});
- if(!base.length){const r=result(0,'no-base-forms',{});if(!silent)alert(r.message);return r;}
- const ag=randomGenerationGames(),coverage={},targets={},riskPairs=[];
- for(const g of ag)coverage[g.index]={'1':0,X:0,'2':0};
- allRandom.forEach(f=>{for(const g of ag){const row=coverage[g.index];if(!row)continue;for(const v of f.picks?.[g.index]||[])if(OUT.includes(v))row[v]++;}});
- const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
- const marketData=typeof oddsData==='object'&&oddsData?oddsData:{};
- for(const g of ag){
-  if(g.voided||g.locked)continue;
-  const required=requiredPicksForRandom(g);
-  const permitted=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v)||((g.allowed||[]).length===1)||required.length===2);
-  if(permitted.length<2)continue;
-  const data=marketData[g.index]||{},raw=data.prob||{},market={};let marketSum=0;
-  for(const v of OUT){const n=Number(raw[v]);market[v]=Number.isFinite(n)&&n>0?n:0;marketSum+=market[v];}
-  let weights=fallbackWeightsForRepair(g);
-  if(typeof baseWeightsForGame==='function'){try{weights=baseWeightsForGame(g,weights)||weights;}catch(e){}}
-  const weightSum=permitted.reduce((n,v)=>n+Math.max(0,Number(weights[v])||0),0)||permitted.length;
-  const normalized=Object.fromEntries(OUT.map(v=>[v,permitted.includes(v)?(Math.max(0,Number(weights[v])||0)||1)/weightSum:0]));
-  const program=data.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
-  const mainPick=OUT.includes(program)?program:required.find(v=>OUT.includes(v))||OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,permitted[0]);
-  const probs=marketSum>0?Object.fromEntries(OUT.map(v=>[v,market[v]/marketSum])):normalized;
-  const entropy=-permitted.reduce((n,v)=>{const p=probs[v]||0;return n+(p>0?p*Math.log(p):0)},0)/Math.log(Math.max(2,permitted.length));
-  const risk=clamp(.65*(1-(probs[mainPick]||0))+.35*entropy,.08,.95);
-  let quota={};
-  if(typeof randomSupplementQuotas==='function'){try{quota=randomSupplementQuotas(g,base.length,mainPick)||{};}catch(e){}}
-  targets[g.index]={};
-  for(const value of permitted){
-   // فقط انتخاب‌های اجباری از سهمیه مکمل معاف‌اند؛ انتخاب اصلیِ غیر اجباری هم باید پوشش حداقلی داشته باشد.
-   if(required.includes(value))continue;
-   const quotaTarget=Number(quota[value])||0,probability=probs[value]||normalized[value]||0;
-   const riskFactor=.88+.24*risk,probabilityFactor=.9+.2*clamp(probability*permitted.length,0,1.5);
-   const target=Math.min(base.length,Math.max(1,Math.ceil(quotaTarget*riskFactor*probabilityFactor)));
-   targets[g.index][value]=target;
-   const deficit=Math.max(0,target-(coverage[g.index][value]||0));
-   if(deficit>0)riskPairs.push({index:g.index,value,target,deficit,risk,probability,
-    // اولویت اصلی با کمبود نسبی است؛ احتمال بازار فقط در تساوی نقش جزئی دارد.
-    score:.8*(deficit/Math.max(1,target))+.2*(1-clamp(probability,0,1))});
-  }
- }
- if(!riskPairs.length){const report=buildRepairCoverageReport(ag,coverage,targets);const r=result(0,'coverage-sufficient',targets,'',report);r.coverageReport=report;if(!silent)alert(r.message);return r;}
- // هر فرم پوششی فقط یک تیک جدید می‌گیرد؛ پس قیمت آن حداکثر دو برابر فرم پایه می‌شود.
- const totalDeficit=riskPairs.reduce((n,p)=>n+p.deficit,0);
- // فرم اصلی و چرخش آن اولویت دارد؛ ترمیم فقط یک مرحله محدود و اقتصادی است.
- const maxRepairForms=Math.min(50,totalDeficit);
- const added=[],seen=new Set(forms.map(formKey));
- const getCandidate=(pair,source)=>{
-  const sourceCost=price(source);if(!Number.isFinite(sourceCost)||sourceCost<=0)return null;
-  const picks={};
-  for(const game of ag){
-   if(game.locked){picks[game.index]=[game.fixedPick];continue;}
-   const must=requiredPicksForRandom(game),sourcePicks=source.picks?.[game.index]||[];
-   picks[game.index]=OUT.filter(v=>sourcePicks.includes(v)||must.includes(v));
-  }
-  const game=ag.find(x=>x.index===pair.index);if(!game||game.locked)return null;
-  const old=picks[pair.index]||[];
-  if(old.includes(pair.value)||old.length>=3)return null;
-  picks[pair.index]=OUT.filter(v=>old.includes(v)||v===pair.value);
-  const form=makeForm('Random ترمیم هوشمند',picks,ag,{
-   repair:true,repairSourceFormId:source.id||null,repairSourcePrice:sourceCost,repairPriceLimit:sourceCost*2,
-   repairReason:'تقویت مسابقه '+(pair.index+1)+' با گزینه '+pair.value+'؛ ریسک '+Math.round(pair.risk*100)+'٪، احتمال بازار '+Math.round(pair.probability*100)+'٪'});
-  const cost=price(form),key=formKey(form);
-  if(!Number.isFinite(cost)||cost>sourceCost*2||seen.has(key))return null;
-  for(const g of ag){if(g.locked)continue;const must=requiredPicksForRandom(g);if(!must.every(v=>(form.picks?.[g.index]||[]).includes(v)))return null;}
-  return form;
- };
- while(added.length<maxRepairForms){
-  let best=null,bestScore=-Infinity,bestPair=null;
-  for(const pair of riskPairs){
-   const deficit=pair.target-(coverage[pair.index]?.[pair.value]||0);if(deficit<=0)continue;
-   const urgency=deficit/Math.max(1,pair.target);
-   const current=coverage[pair.index]?.[pair.value]||0;
-   const relativeCoverage=current/Math.max(1,allRandom.length+added.length);
-   for(const source of base){
-    const candidate=getCandidate(pair,source);if(!candidate)continue;
-    const sourceUse=added.filter(f=>f.repairSourceFormId===source.id).length;
-    const score=(pair.score+.35*urgency-.15*relativeCoverage)*1000-sourceUse*.05;
-    if(score>bestScore){best=candidate;bestScore=score;bestPair=pair;}
-   }
-  }
-  if(!best)break;
-  seen.add(formKey(best));added.push(best);
-  for(const g of ag)for(const v of best.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++;
-  bestPair.deficit=Math.max(0,bestPair.target-(coverage[bestPair.index]?.[bestPair.value]||0));
- }
- if(!added.length){const report=buildRepairCoverageReport(ag,coverage,targets);const r=result(0,'no-unique-candidate',targets,'',report);r.coverageReport=report;if(!silent)alert(r.message);return r;}
- forms.push(...added);formPage=0;save();renderForms();renderAnalytics();
- const report=buildRepairCoverageReport(ag,coverage,targets);
- const unresolved=riskPairs.filter(p=>(coverage[p.index]?.[p.value]||0)<p.target).length;
- const detail='هدف ترمیم '+fa(maxRepairForms)+' فرم بود؛ '+fa(added.length)+' فرم یکتا ساخته شد'+(unresolved?'؛ '+fa(unresolved)+' کمبود هنوز باقی است':'؛ همه هدف‌های قابل‌دستیابی تأمین شد');
- const reportLines=report.map(x=>(x.index+1)+'. '+x.home+(x.away?' - '+x.away:'')+': '+x.permitted.map(v=>v+' '+fa(x.counts[v])+'/'+fa(x.targets[v]||0)).join(' | ')).join('؛ ');
- const r=result(added.length,'added',targets,detail,report);r.coverageReport=report;
- r.message=fa(added.length)+' فرم پوششی هوشمند اضافه شد. '+detail+'. پوشش نهایی به‌صورت تعداد/هدف: '+reportLines;
- if(!silent)alert(r.message);
- return r;
-}
-
 function complementaryAllowed(g){
  const must=requiredPicksForRandom(g),allowed=Array.isArray(g.allowed)?g.allowed:OUT;
  // هماهنگ با randomCandidateOutcomesForGame: وقتی فقط یک نتیجه مجاز است،
