@@ -1378,6 +1378,20 @@ function complementarySimilarity(a,b,ag){
 function generateComplementaryBatch(){
  const status=$('complementaryStatus'),list=$('complementaryList');
  const main=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
+ // پوشش هر نتیجه در تمام بازی‌ها از روی کل ۳۰۰ فرم اصلی محاسبه می‌شود؛
+ // انتخاب سه‌مرحله‌ای به شماره بازی وابسته نیست و فقط روی نتیجه‌های کم‌پوشش فعال می‌شود.
+ const mainOutcomeCoverage={};
+ for(const g of randomGenerationGames())mainOutcomeCoverage[g.index]={'1':0,X:0,'2':0};
+ for(const f of main)for(const [idx,picks] of Object.entries(f.picks||{})){
+  const row=mainOutcomeCoverage[Number(idx)];if(row)for(const v of picks||[])if(valid(v))row[v]++;
+ }
+ const leastCoveredChoices=g=>{
+  const allowed=complementaryAllowed(g),row=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
+  if(allowed.length<=1)return allowed;
+  const ranked=allowed.map(v=>({v,n:Number(row[v])||0})).sort((a,b)=>a.n-b.n);
+  const cutoff=ranked[Math.min(1,ranked.length-1)].n;
+  return ranked.filter(x=>x.n<=cutoff).map(x=>x.v);
+ };
  if(!main.length){status.textContent='ابتدا فرم‌های اصلی Random را بساز.';return;}
  const ag=randomGenerationGames(),requested=Number($('complementaryCount').value)||30;
  let min=readNum('complementaryMin'),max=readNum('complementaryMax');
@@ -1405,7 +1419,7 @@ function generateComplementaryBatch(){
   if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length<2)return;
   const must=requiredPicksForRandom(sourceGame);
   // مکمل می‌تواند در بازی کم‌پوشش، حتی انتخاب‌های برنامه و شخصی را کنار بگذارد.
-  const singleChoices=complementaryAllowed(sourceGame);
+  const singleChoices=leastCoveredChoices(sourceGame);
   for(const single of singleChoices){
    // تکِ مکمل می‌تواند نتیجه کم‌پوششی باشد که در فرم مبدأ انتخاب نشده است؛ این همان جبران خطاست.
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
@@ -1467,12 +1481,12 @@ function generateComplementaryBatch(){
   for(let a=0;a<ag.length&&candidateAttempts<50000&&pool.length<poolLimit;a++){
    const ga=ag[a],pa=source.picks?.[ga.index]||[];
    if(ga.locked||ga.voided||pa.length<2)continue;
-   const singleA=complementaryAllowed(ga);
+   const singleA=leastCoveredChoices(ga);
    if(!singleA.length)continue;
    for(let b=a+1;b<ag.length&&candidateAttempts<50000&&pool.length<poolLimit;b++){
     const gb=ag[b],pb=source.picks?.[gb.index]||[];
     if(gb.locked||gb.voided||pb.length<2)continue;
-    const singleB=complementaryAllowed(gb);
+    const singleB=leastCoveredChoices(gb);
     if(!singleB.length)continue;
     const destinations=destIds.filter(id=>id!==ga.index&&id!==gb.index);
     // سه الگوی صریح مکمل:
