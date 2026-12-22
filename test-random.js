@@ -1797,9 +1797,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   if(!fn.includes(pattern))throw new Error('Complementary pattern is not tagged: '+pattern);
  }
  if(!fn.includes("singleB.filter(v=>v==='2')"))throw new Error('Triple-to-away-single pattern must explicitly select away win 2');
- if(!fn.includes('const stageTarget=Math.max(1,Math.floor(requested/3))')||
-    !fn.includes('const stageBonus=(stageCounts[pattern]||0)<stageNeed?10000:0')) {
-  throw new Error('Complementary final selection must prioritize balanced representation of all available stages');
+ if(fn.includes('const stageBonus=')||!fn.includes('complementaryScore(f,ag,coverage,pairSeen)')) {
+  throw new Error('Complementary final selection must rank candidates by undercovered outcomes, not fixed pattern quotas');
  }
  if(!fn.includes('complementarySourceGames:sourceIndices')||
     !fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
