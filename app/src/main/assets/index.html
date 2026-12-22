@@ -1398,8 +1398,8 @@ function complementaryStats(batch,ag){
  return perGame;
 }
 function complementaryScore(f,ag,coverage,pairSeen){
- // فقط نتیجه‌هایی امتیاز می‌گیرند که مکمل نسبت به فرم مادر اضافه کرده است؛
- // انتخاب‌های قدیمی فرم مادر نباید دوباره به نام پوشش مکمل حساب شوند.
+ // فقط نتیجه تازه‌ای امتیاز می‌گیرد که هنوز نسبت به پرپوشش‌ترین نتیجه همان مسابقه عقب باشد.
+ // آستانه ۹۰٪ شناور است؛ بنابراین تعداد X یا مهمان از قبل تعیین نمی‌شود.
  let score=0,addedCount=0;
  const base=f.complementarySourceSnapshot?.picks||{};
  for(const g of ag){
@@ -1410,14 +1410,14 @@ function complementaryScore(f,ag,coverage,pairSeen){
   const old=new Set(base[g.index]||[]);
   for(const v of f.picks?.[g.index]||[]){
    if(old.has(v))continue;
-   addedCount++;
    const count=Math.max(0,Number(row[v])||0);
+   if(count>=peak*.9)continue;
+   addedCount++;
    const gap=(peak-count)/(peak+1);
-   // نتیجه تازه و کم‌پوشش، امتیاز اصلی مکمل است.
    score+=gap*12+1/(1+count);
   }
  }
- // فرمی که هیچ نتیجه تازه‌ای نسبت به مادر اضافه نکرده، مکمل پوششی محسوب نمی‌شود.
+ // اگر هیچ شکاف واقعی را کم نکند، این فرم دیگر مکمل پوششی نیست.
  if(!addedCount)return -1000;
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
