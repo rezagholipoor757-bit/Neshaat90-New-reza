@@ -170,6 +170,20 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  #odds .game button{font-size:10px;padding:5px 7px}
  #odds .game .row{gap:3px}
 }
+
+/* ۱۳ مسابقه‌ای: جمع‌کردن کارت تا حد امکان در یک صفحه گوشی؛ بدون اسکرول افقی */
+@media(max-width:520px){
+ .form-ticket.ticket-13{padding:5px!important;margin:3px 0!important;border-radius:8px!important}
+ .form-ticket.ticket-13>.row{gap:3px!important;margin:1px 0!important}
+ .form-ticket.ticket-13>.row:first-child{font-size:10px!important;line-height:1.2!important}
+ .form-ticket.ticket-13>.row:first-child .tag{font-size:8px!important;padding:1px 4px!important}
+ .form-ticket.ticket-13 .form-result{margin:1px 0!important;padding:2px 5px!important;font-size:8px!important;line-height:1.2!important}
+ .form-ticket.ticket-13 .form-match-row{min-height:25px!important;height:25px!important;padding:1px 0!important;column-gap:3px!important}
+ .form-ticket.ticket-13 .form-match-name{font-size:8px!important;line-height:1.1!important}
+ .form-ticket.ticket-13 .form-match-picks{gap:1px!important}
+ .form-ticket.ticket-13 .form-match-picks .pick{width:21px!important;min-width:21px!important;height:21px!important;min-height:21px!important;font-size:9px!important;border-radius:5px!important}
+ .form-ticket.ticket-13 button{padding:3px 6px!important;margin:0 1px!important;font-size:8px!important;line-height:1.2!important;min-height:0!important}
+}
 </style></head>
 <body>
 <header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۳۲ | فهرست جمع‌وجور مسابقات</p></header>
@@ -1767,9 +1781,10 @@ function renderAnalytics(){
  const completed=report.completed,healthy=report.healthy.length,one=report.one.length;
  const countAt=n=>report.counts[n]||0,three=countAt(3),four=countAt(4),fivePlus=Object.entries(report.counts).reduce((n,[k,v])=>n+(Number(k)>=5?v:0),0);
  const listForms=(items)=>items.length?items.map(i=>`<span class="tag">فرم ${fa(i+1)}</span>`).join(' '):'<small>موردی وجود ندارد.</small>';
- const scored=games.map((g,i)=>({g,i,p:oddsData[i]?.programPick,r:actualResults[i]})).filter(x=>!x.g.voided&&valid(x.p)&&valid(x.r));
- const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appPct=scored.length?Math.round(appCorrect/scored.length*100):0;
- rotationContainer.innerHTML=randomStructureReport()+`<div class="notice"><b>ارزیابی نتایج</b><br>نتایج ثبت‌شده: ${fa(currentResultCount())} مسابقه از ${fa(games.length)} | فرم‌های کامل ارزیابی‌شده: ${fa(completed)} از ${fa(forms.length)} | منتظر نتیجه: ${fa(report.pending.length)} فرم</div><div class="grid3"><div class="stat">نظر نشاط ۹۰ درست<b>${fa(appCorrect)}</b></div><div class="stat">نظر نشاط ۹۰ غلط<b>${fa(appWrong)}</b></div><div class="stat">دقت نظر برنامه<b>${fa(appPct)}٪</b></div></div><small>این آمار فقط مسابقاتی را می‌شمارد که پیش‌بینی برنامه پیش از ثبت نتیجه ذخیره شده باشد.</small><div class="grid2"><div class="stat">فرم سالم<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div></div><h3>فرم‌های سالم</h3>${listForms(report.healthy)}<h3>فرم‌های تک‌خطا</h3>${listForms(report.one)}<details class="condition" id="errorStatsDetails"><summary><b>📊 آمار تجمیعی خطاها</b></summary><div class="grid3"><div class="stat">۳ خطا<b>${fa(three)}</b></div><div class="stat">۴ خطا<b>${fa(four)}</b></div><div class="stat">۵ خطا به بالا<b>${fa(fivePlus)}</b></div></div><p class="notice">بیشترین خطا در یک فرم: <b>${fa(report.max)}</b> | فرم‌های کامل دارای ۲ خطا: ${fa(countAt(2))}</p><small>فرم‌های دارای دو خطا یا بیشتر در فهرست نمایش داده نمی‌شوند.</small></details><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
+ const resultGames=games.map((g,i)=>({g,i,p:oddsData[i]?.programPick,r:actualResults[i]})).filter(x=>!x.g.voided&&valid(x.r));
+ const scored=resultGames.filter(x=>valid(x.p));
+ const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appMissing=resultGames.length-scored.length,appPct=scored.length?Math.round(appCorrect/scored.length*100):0;
+ rotationContainer.innerHTML=randomStructureReport()+`<div class="notice"><b>ارزیابی نتایج</b><br>نتایج ثبت‌شده: ${fa(currentResultCount())} مسابقه از ${fa(games.length)} | فرم‌های کامل ارزیابی‌شده: ${fa(completed)} از ${fa(forms.length)} | منتظر نتیجه: ${fa(report.pending.length)} فرم</div><div class="grid3"><div class="stat">نظر نشاط ۹۰ درست<b>${fa(appCorrect)}</b></div><div class="stat">نظر نشاط ۹۰ غلط<b>${fa(appWrong)}</b></div><div class="stat">بدون پیش‌بینی<b>${fa(appMissing)}</b></div></div><small>از ${fa(resultGames.length)} مسابقه نتیجه‌دار؛ دقت نظر برنامه در ${fa(scored.length)} مسابقه دارای پیش‌بینی: ${fa(appPct)}٪</small><div class="grid2"><div class="stat">فرم سالم<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div></div><h3>فرم‌های سالم</h3>${listForms(report.healthy)}<h3>فرم‌های تک‌خطا</h3>${listForms(report.one)}<details class="condition" id="errorStatsDetails"><summary><b>📊 آمار تجمیعی خطاها</b></summary><div class="grid3"><div class="stat">۳ خطا<b>${fa(three)}</b></div><div class="stat">۴ خطا<b>${fa(four)}</b></div><div class="stat">۵ خطا به بالا<b>${fa(fivePlus)}</b></div></div><p class="notice">بیشترین خطا در یک فرم: <b>${fa(report.max)}</b> | فرم‌های کامل دارای ۲ خطا: ${fa(countAt(2))}</p><small>فرم‌های دارای دو خطا یا بیشتر در فهرست نمایش داده نمی‌شوند.</small></details><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
  const refreshedRotationHelp=rotationContainer.querySelector('details.help-tip');
  if(refreshedRotationHelp)refreshedRotationHelp.open=rotationHelpWasOpen;
 }
