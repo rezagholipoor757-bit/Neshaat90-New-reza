@@ -1353,15 +1353,18 @@ function complementaryStats(batch,ag){
  return perGame;
 }
 function complementaryScore(f,ag,coverage,pairSeen){
+ // اولویت اصلی با نتیجه‌هایی است که در فرم‌های اصلی و مکمل کمتر پوشش گرفته‌اند.
+ // ریشه دوم باعث می‌شود گزینه‌های کم‌پوشش وزن محسوس‌تری بگیرند.
  let score=0,newPairs=0;
  for(const g of ag){
   if(g.voided||g.locked)continue;
   const row=coverage[g.index]||{'1':0,X:0,'2':0};
-  for(const v of f.picks?.[g.index]||[])score+=1/(1+row[v]);
+  for(const v of f.picks?.[g.index]||[])score+=1/Math.sqrt(1+Math.max(0,Number(row[v])||0));
  }
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
- return score+newPairs*.18;
+ // تنوع زوجی فقط امتیاز کمکی است و نباید بر جبران گزینه‌های کم‌پوشش غلبه کند.
+ return score+newPairs*.01;
 }
 function complementarySimilarity(a,b,ag){
  const am=a._complementaryMasks||ag.map(g=>complementaryMask(a.picks?.[g.index]));
