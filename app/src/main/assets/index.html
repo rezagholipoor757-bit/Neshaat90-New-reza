@@ -1420,7 +1420,7 @@ function generateComplementaryBatch(){
  const addCandidate=(source,sourceIndex,destinations)=>{
   const sourcePicks=source.picks?.[sourceIndex]||[];
   const sourceGame=ag.find(g=>g.index===sourceIndex);
-  if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length<2)return;
+  if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length<1)return;
   const must=requiredPicksForRandom(sourceGame);
   // مکمل می‌تواند در بازی کم‌پوشش، حتی انتخاب‌های برنامه و شخصی را کنار بگذارد.
   const singleChoices=leastCoveredChoices(sourceGame);
@@ -1428,6 +1428,8 @@ function generateComplementaryBatch(){
    // تکِ مکمل می‌تواند نتیجه کم‌پوششی باشد که در فرم مبدأ انتخاب نشده است؛ این همان جبران خطاست.
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
    picks[sourceIndex]=[single];
+   // حتی اگر فرم مبدأ در همه بازی‌ها تک‌انتخابی باشد، تغییر یک نتیجه کم‌پوشش یک مکمل واقعی و هم‌قیمت می‌سازد.
+   push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage');
    const upgradeSets=[];
    for(const d of destinations){
     const g=ag.find(x=>x.index===d);if(!g||g.locked||g.voided||d===sourceIndex)continue;
@@ -1554,7 +1556,7 @@ function generateComplementaryBatch(){
   for(let a=0;a<ag.length;a++)for(let b=a+1;b<ag.length;b++)if(!ag[a].voided&&!ag[b].voided)pairSeen.add(complementaryCoverageKey(f,ag[a].index,ag[b].index));
  }
  const chosen=[],remaining=pool.slice();
- const stageCounts={'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
+ const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
  const stageTarget=Math.max(1,Math.floor(requested/3));
  while(chosen.length<requested&&remaining.length){
