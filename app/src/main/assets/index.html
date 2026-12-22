@@ -1440,10 +1440,10 @@ function generateComplementaryBatch(){
    }
   }
  };
- const push=(picks,source,sourceIndex,destinations,sourceIndices=[sourceIndex])=>{
+ const push=(picks,source,sourceIndex,destinations,sourceIndices=[sourceIndex],pattern='single-plus-destination')=>{
   if(pool.length>=poolLimit||candidateAttempts>=50000)return;
   candidateAttempts++;
-  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return;}
+  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return;}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
   const sourceCost=price(source);
@@ -1484,9 +1484,9 @@ function generateComplementaryBatch(){
      const baseA=makeBase();baseA[ga.index]=[sa];
      if(complementaryAllowed(gb).length===3)push({...baseA,[gb.index]:[...OUT]},source,ga.index,[gb.index],[ga.index,gb.index]);
     }
-    for(const sb of singleB){
+    for(const sb of singleB.filter(v=>v==='2')){
      const baseB=makeBase();baseB[gb.index]=[sb];
-     if(complementaryAllowed(ga).length===3)push({...baseB,[ga.index]:[...OUT]},source,gb.index,[ga.index],[ga.index,gb.index]);
+     if(complementaryAllowed(ga).length===3)push({...baseB,[ga.index]:[...OUT]},source,gb.index,[ga.index],[ga.index,gb.index],'triple-to-away-single');
     }
     for(const sa of singleA)for(const sb of singleB){
      if(candidateAttempts>=50000||pool.length>=poolLimit)break;
@@ -1503,7 +1503,7 @@ function generateComplementaryBatch(){
       for(const extra of sets){
        const trial=Object.fromEntries(Object.entries(base).map(([k,v])=>[k,[...v]]));
        trial[u.index]=OUT.filter(v=>trial[u.index].includes(v)||extra.includes(v));
-       push(trial,source,ga.index,[u.index],[ga.index,gb.index]);
+       push(trial,source,ga.index,[u.index],[ga.index,gb.index],'two-singles-reinvest');
       }
      }
      // یا دو مقصد جداگانه هرکدام یک نتیجه اضافه بگیرند.
@@ -1514,7 +1514,7 @@ function generateComplementaryBatch(){
        const trial=Object.fromEntries(Object.entries(base).map(([k,z])=>[k,[...z]]));
        trial[u.index]=OUT.filter(z=>trial[u.index].includes(z)||z===ox);
        trial[v.index]=OUT.filter(z=>trial[v.index].includes(z)||z===oy);
-       push(trial,source,ga.index,[u.index,v.index],[ga.index,gb.index]);
+       push(trial,source,ga.index,[u.index,v.index],[ga.index,gb.index],'two-singles-reinvest');
       }
      }
     }
@@ -1536,6 +1536,9 @@ function generateComplementaryBatch(){
   for(let a=0;a<ag.length;a++)for(let b=a+1;b<ag.length;b++)if(!ag[a].voided&&!ag[b].voided)pairSeen.add(complementaryCoverageKey(f,ag[a].index,ag[b].index));
  }
  const chosen=[],remaining=pool.slice();
+ const stageCounts={'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
+ const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
+ const stageTarget=Math.max(1,Math.floor(requested/3));
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -1544,11 +1547,14 @@ function generateComplementaryBatch(){
    let similarity=0,tooSimilar=false;
    for(const picked of chosen){const sim=complementarySimilarity(f,picked,ag);if(sim>.92){tooSimilar=true;break;}if(sim>similarity)similarity=sim;}
    if(tooSimilar)continue;
-   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18;
+   const pattern=f.complementaryPattern||'single-plus-destination';
+   const stageNeed=Math.min(stageTarget,stageAvailable[pattern]||0);
+   const stageBonus=(stageCounts[pattern]||0)<stageNeed?10000:0;
+   const s=stageBonus+complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
   }
   if(best<0)break;
-  const f=remaining.splice(best,1)[0];chosen.push(f);
+  const f=remaining.splice(best,1)[0];chosen.push(f);const selectedPattern=f.complementaryPattern||'single-plus-destination';stageCounts[selectedPattern]=(stageCounts[selectedPattern]||0)+1;
   for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++;
   const selectedPairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
   for(const key of selectedPairKeys)pairSeen.add(key);
