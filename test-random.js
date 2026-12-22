@@ -576,14 +576,16 @@ if(tripleRepairs.some(f=>{
 })) throw new Error('Triple-pick repair must remain within twice the source form price');
 
 
-// تولید معمولی و حالت الگوی دقیق باید هر دو ترمیم تطبیقی را خودکار فراخوانی کنند؛
- // بدون وابستگی به نتایج یک روز یا تیم‌های مشخص.
-if (!source.includes("const automaticRepair=proposeCoverageRepair({silent:true})") ||
-    !source.includes("const exactRepair=proposeCoverageRepair({silent:true})")) {
-  throw new Error('Automatic coverage repair must run after both standard and exact Random generation');
+// ترمیم هوشمند دیگر نباید در مسیر تولید یا رابط کاربری فعال باشد؛
+ // فرم مکمل مستقل تنها مسیر ساخت فرم‌های پوششی اضافه است.
+if (source.includes("const automaticRepair=proposeCoverageRepair({silent:true})") ||
+    source.includes("const exactRepair=proposeCoverageRepair({silent:true})") ||
+    source.includes('onclick="proposeCoverageRepair()')) {
+  throw new Error('Smart repair forms must not be generated automatically or exposed in the UI');
 }
-if (!source.includes("Math.min(50,totalDeficit)")) {
-  throw new Error('Automatic repair must remain capped at 50 forms');
+if (!source.includes("savedForms.filter(f=>!isRepairForm(f))") ||
+    !source.includes("savedArchived.filter(f=>!isRepairForm(f))")) {
+  throw new Error('Previously saved smart-repair forms must be removed from active and archived lists');
 }
 
 // مسابقه لغوشده باید در قیمت‌گذاری تیک ثابت بماند، اما وارد چرخش و ارزیابی نشود.
