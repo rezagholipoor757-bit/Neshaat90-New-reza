@@ -1599,7 +1599,7 @@ function generateComplementaryBatch(){
  const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)));
  const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
- const stageTarget=Math.max(1,Math.floor(requested/3));
+ const stageTarget=Math.max(1,Math.ceil(requested*0.2)); // حداقل ۲۰٪ مکمل‌ها باید تکِ مستقلِ کم‌پوشش باشند.
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -1613,7 +1613,8 @@ function generateComplementaryBatch(){
    const pattern=f.complementaryPattern||'single-plus-destination';
    // سهمیه ثابت برای الگوها حذف شد؛ هر فرم فقط بر اساس کمبود واقعی پوشش امتیاز می‌گیرد.
    const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
-   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
+   const singlePriority=stageCounts['single-outcome-coverage']<stageTarget;
+   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty+(singlePriority&&pattern==='single-outcome-coverage'?1000:0);
    if(s>bestScore){bestScore=s;best=candidateIndex;}
   }
   if(best<0)break;
