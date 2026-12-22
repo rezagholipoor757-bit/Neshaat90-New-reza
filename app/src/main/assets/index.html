@@ -1200,7 +1200,10 @@ async function syncFinishedResults(showAlert=false){
 function saveFootballApiKeyPreference(){const keep=$('rememberFootballApiKey')?.checked,key=$('footballApiKey')?.value.trim()||'';try{if(keep&&key)localStorage.setItem('neshaat90_saved_api_key',key);else localStorage.removeItem('neshaat90_saved_api_key');}catch(e){} }
 function formErrorReport(){
  const report={healthy:[],one:[],pending:[],counts:{},max:0,completed:0};
- forms.forEach((f,index)=>{
+ // فرم‌های اصلی هرگز با مکمل جایگزین نمی‌شوند؛ ارزیابی باید هر دو مجموعه را کنار هم بسنجد.
+ // بنابراین اضافه‌کردن فرم مکمل نمی‌تواند بهترین نتیجه اصلی را بدتر نشان دهد.
+ const evaluatedForms=[...forms,...(Array.isArray(complementaryForms)?complementaryForms:[])];
+ evaluatedForms.forEach((f,index)=>{
   const ids=indices(f).length?indices(f):snapGames(f).map(g=>g.index);
   let errors=0,missing=false;
   ids.filter(i=>!isGameVoided(i)).forEach(i=>{const result=actualResults[i];if(!valid(result)){missing=true;return}if(!(f.picks?.[i]||[]).includes(result))errors++});
