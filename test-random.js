@@ -675,7 +675,8 @@ const voidReportSandbox = {
   valid: value => ['1', 'X', '2'].includes(value),
   indices: form => form.activeIndices,
   snapGames: form => [],
-  isGameVoided: index => !!voidReportSandbox.games[index]?.voided
+  isGameVoided: index => !!voidReportSandbox.games[index]?.voided,
+  hasCountableActualResult: index => ['1', 'X', '2'].includes(voidReportSandbox.actualResults[index])
 };
 vm.createContext(voidReportSandbox);
 vm.runInContext(
@@ -696,7 +697,8 @@ const combinedReportSandbox = {
   valid: value => ['1', 'X', '2'].includes(value),
   indices: form => form.activeIndices,
   snapGames: form => [],
-  isGameVoided: index => !!combinedReportSandbox.games[index]?.voided
+  isGameVoided: index => !!combinedReportSandbox.games[index]?.voided,
+  hasCountableActualResult: index => ['1', 'X', '2'].includes(combinedReportSandbox.actualResults[index])
 };
 vm.createContext(combinedReportSandbox);
 vm.runInContext(
