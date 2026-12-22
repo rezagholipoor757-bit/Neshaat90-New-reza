@@ -1607,7 +1607,13 @@ let candidateAttempts=0;
  const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)));
  const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
- const stageTarget=Math.max(1,Math.ceil(requested*0.2)); // حداقل ۲۰٪ مکمل‌ها باید تکِ مستقلِ کم‌پوشش باشند.
+ const stageTarget=Math.max(1,Math.ceil(requested*0.2));
+ // سهمیه پوشش واقعی: تا ۲۵ فرم مساوی؛ اگر برد مهمان در فرم‌های اصلی کم‌پوشش‌تر باشد، تا ۲۵ فرم برد مهمان.
+ const outcomeAdds=(f,v)=>ag.some(g=>!g.voided&&(f.picks?.[g.index]||[]).includes(v)&&!(f.complementarySourceSnapshot?.picks?.[g.index]||[]).includes(v));
+ const quota=Math.min(25,Math.ceil(requested/2));
+ const needDraw=()=>chosen.filter(f=>outcomeAdds(f,'X')).length<quota;
+ const awayIsUndercovered=ag.some(g=>!g.voided&&(mainOutcomeCoverage[g.index]?.['2']||0)<(mainOutcomeCoverage[g.index]?.['1']||0));
+ const needAway=()=>awayIsUndercovered&&chosen.filter(f=>outcomeAdds(f,'2')).length<quota;
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -1619,9 +1625,11 @@ let candidateAttempts=0;
    for(const picked of chosen){const sim=complementarySimilarity(f,picked,ag);if(sim>.92){tooSimilar=true;break;}if(sim>similarity)similarity=sim;}
    if(tooSimilar)continue;
    const pattern=f.complementaryPattern||'single-plus-destination';
-   // تا تکمیل سهمیه، انتخاب فقط از نامزدهای تکِ مستقلِ کم‌پوشش انجام می‌شود؛ اولویت امتیازی به‌تنهایی سهمیه را تضمین نمی‌کند.
    const singlePriority=stageCounts['single-outcome-coverage']<Math.min(stageTarget,stageAvailable['single-outcome-coverage']||0);
    if(singlePriority&&pattern!=='single-outcome-coverage')continue;
+   // سهمیه‌ها به نوع انتخاب وابسته نیستند؛ تک، دابل یا تریپل همگی پوشش محسوب می‌شوند.
+   if(needDraw()&&!outcomeAdds(f,'X'))continue;
+   if(!needDraw()&&needAway()&&!outcomeAdds(f,'2'))continue;
    const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
    const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
