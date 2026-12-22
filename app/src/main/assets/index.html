@@ -145,6 +145,31 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  #games>.game .choices{gap:5px;margin:1px 0}
  #games>.game .choices label{font-size:9px}
 }
+
+/* Compact odds screen: tighter fixture cards and controls, matching the matches screen density. */
+#odds>.card{padding:10px}
+#odds h2{font-size:16px;margin:2px 0 8px}
+#odds .game{padding:7px 9px;margin:5px 0;border-radius:10px;box-shadow:none}
+#odds .game>b{font-size:12px;display:block;margin-bottom:2px}
+#odds .game label{margin:2px 0;font-size:11px}
+#odds .game input{min-height:34px;padding:5px 7px;font-size:12px;border-radius:7px}
+#odds .game .grid3{gap:5px}
+#odds .game button{padding:6px 9px;font-size:11px;margin:2px}
+#odds .notice,#odds .condition{padding:7px 9px;margin:5px 0;font-size:11px}
+#odds .row{gap:4px}
+#odds>.card>.grid2{gap:6px}
+#odds>.card>button,#odds .row>button{padding:7px 10px;font-size:11px}
+#odds #opinionAuditCard{padding:9px;margin-top:8px}
+#odds #opinionAuditCard h2{font-size:14px;margin-bottom:5px}
+#odds #opinionAuditCard .muted{margin:3px 0}
+@media(max-width:520px){
+ #odds>.card{padding:8px}
+ #odds .game{padding:6px 7px;margin:4px 0}
+ #odds .game .grid3{gap:4px}
+ #odds .game input{font-size:11px;min-height:32px;padding:4px}
+ #odds .game button{font-size:10px;padding:5px 7px}
+ #odds .game .row{gap:3px}
+}
 </style></head>
 <body>
 <header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۳۲ | فهرست جمع‌وجور مسابقات</p></header>
