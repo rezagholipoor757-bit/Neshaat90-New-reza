@@ -1936,7 +1936,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // removing a pick makes them cheaper than the requested minimum price.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
- const end=source.indexOf('\\nfunction renderComplementaryBatch()',start);
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Complementary generator boundaries missing for independent-single price regression');
  const fn=source.slice(start,end);
  if(!fn.includes("const independentSingle=pattern==='single-outcome-coverage'"))throw new Error('Independent single coverage must be exempt from the minimum price floor');
