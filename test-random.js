@@ -1974,19 +1974,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
    formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
    price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),10),
    makeForm:(method,picks,ag,extra)=>({id:'comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
-   prepareComplementaryCandidate:f=>{f._complementaryPairKeys=[];return f;},
-   complementarySimilarity:()=>0,complementaryCoverageKey:()=>0,
-   complementaryScore:(f,ag,coverage)=>{
-    const base=f.complementarySourceSnapshot?.picks||{};let score=0,added=0;
-    for(const g of ag){if(g.voided||g.locked)continue;const row=coverage[g.index]||{'1':0,X:0,'2':0};
-     const peak=Math.max(1,...g.allowed.map(v=>Number(row[v])||0));
-     const old=new Set(base[g.index]||[]);
-     for(const v of f.picks?.[g.index]||[])if(!old.has(v)){
-      const n=Number(row[v])||0;if(n<peak*.9){score+=(peak-n)/(peak+1)*12+1/(1+n);added++;}
-     }
-    }
-    return added?score/Math.sqrt(added):-1000;
-   },
+   // Use the production prepareComplementaryCandidate, complementaryScore and
+   // complementarySimilarity implementations from the extracted source above.
    save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
   };
   vm.createContext(box);
