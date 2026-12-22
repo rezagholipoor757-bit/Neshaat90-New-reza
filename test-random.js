@@ -1194,7 +1194,7 @@ if (!source.includes("function pickVisualClass(f,g,v){if(!hasCountableActualResu
 const pickColorStart = source.indexOf('function pickVisualClass(f,g,v){');
 const pickColorEnd = source.indexOf('\nfunction renderForms()', pickColorStart);
 if (pickColorStart < 0 || pickColorEnd < 0) throw new Error('Individual outcome color helper boundaries are missing');
-const pickColorSandbox = { actualResults: {0:'2',1:'X'}, valid: value => ['1','X','2'].includes(value) };
+const pickColorSandbox = { actualResults: {0:'2',1:'X'}, games:[{fixtureStatus:'FT'},{fixtureStatus:'FT'}], manualActualResults:{}, hasCountableActualResult:index=>['1','X','2'].includes(pickColorSandbox.actualResults[index]), valid: value => ['1','X','2'].includes(value) };
 vm.createContext(pickColorSandbox);
 vm.runInContext(source.slice(pickColorStart,pickColorEnd)+';this.pickVisualClass=pickVisualClass;',pickColorSandbox);
 if (pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'1') !== '' ||
