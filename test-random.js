@@ -669,6 +669,7 @@ const voidReportEnd = source.indexOf('\nfunction toggleErrorStats()', voidReport
 if (voidReportStart < 0 || voidReportEnd < 0) throw new Error('Form result evaluator not found');
 const voidReportSandbox = {
   forms: [{ method: 'Random', activeIndices: [0, 1], picks: { 0: ['1'], 1: ['1'] } }],
+  complementaryForms: [],
   games: [{ voided: false }, { voided: true }],
   actualResults: { 0: '1', 1: '2' },
   valid: value => ['1', 'X', '2'].includes(value),
