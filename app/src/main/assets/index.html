@@ -1457,7 +1457,8 @@ function generateComplementaryBatch(){
  const mainKeys=new Set(main.map(formKey)),seen=new Set(mainKeys);
  // فرم‌های مکمل قبلی وارد نامزدهای جدید نمی‌شوند؛ پوشش باید هر بار از نو و فقط از ۳۰۰ فرم اصلی محاسبه شود.
  const pool=[];
-let candidateAttempts=0;
+ const poolLimit=Math.min(10000,Math.max(3000,requested*100));
+ let candidateAttempts=0;
  const addCandidate=(source,sourceIndex,destinations)=>{
   const sourcePicks=source.picks?.[sourceIndex]||[];
   const sourceGame=ag.find(g=>g.index===sourceIndex);
