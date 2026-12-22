@@ -1522,14 +1522,26 @@ function generateComplementaryBatch(){
   seen.add(key);pool.push(f);
  };
  const destIds=ag.filter(g=>!g.locked&&!g.voided).map(g=>g.index);
- // نمونه‌برداری یکنواخت از سراسر فرم‌های اصلی؛ از سوگیری به فرم‌های ابتدای فهرست جلوگیری می‌کند.
+ // برای هر مسابقه، فرم‌های مادر بر اساس نتیجه کم‌پوشش انتخاب می‌شوند؛
+ // نمونه‌گیری عمومی ممکن بود فرم‌هایی را بردارد که همان نتیجه کم‌پوشش را از قبل داشتند
+ // و در نتیجه برای بعضی مسابقه‌ها حتی یک مکمل واقعی نسازد.
  const sourceStride=Math.max(1,Math.ceil(main.length/60));
  const sampledSources=[];
  for(let sourcePos=0;sourcePos<main.length;sourcePos+=sourceStride)sampledSources.push(main[sourcePos]);
- // فاز اول: یک بازی مبدأ؛ بخشی از بودجه نامزدها برای حالت دو مبدأ محفوظ می‌ماند.
- for(const source of sampledSources){
+ // فاز اول: به‌ازای هر مسابقه و هر نتیجه کم‌پوشش، مادرهایی پیدا کن که آن نتیجه را ندارند.
+ for(const g of ag){
   if(pool.length>=Math.min(poolLimit,3000)||candidateAttempts>=30000)break;
-  for(const g of ag){if(pool.length>=Math.min(poolLimit,3000)||candidateAttempts>=30000)break;addCandidate(source,g.index,destIds);}
+  const gaps=leastCoveredChoices(g).filter(v=>!g.locked&&!g.voided);
+  const parents=new Map();
+  for(const outcome of gaps){
+   const missing=main.filter(f=>!(f.picks?.[g.index]||[]).includes(outcome));
+   const stride=Math.max(1,Math.ceil(missing.length/8));
+   for(let i=0;i<missing.length&&parents.size<8;i+=stride)parents.set(missing[i],true);
+  }
+  for(const source of parents.keys()){
+   if(pool.length>=Math.min(poolLimit,3000)||candidateAttempts>=30000)break;
+   addCandidate(source,g.index,destIds);
+  }
  }
  // فاز دوم: دو بازی هم‌زمان تک می‌شوند و تیک‌های آزادشده در یک یا دو مقصد خرج می‌شوند.
  for(const source of sampledSources){
