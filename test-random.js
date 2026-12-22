@@ -687,6 +687,27 @@ if (voidReport.completed !== 1 || voidReport.healthy.length !== 1 ||
   throw new Error('Voided match must not create an error or affect form evaluation');
 }
 
+const combinedReportSandbox = {
+  forms: [{ method: 'Random', activeIndices: [0, 1, 2, 3], picks: { 0: ['1'], 1: ['1'], 2: ['2'], 3: ['2'] } }],
+  complementaryForms: [{ method: 'Random مکمل', activeIndices: [0, 1, 2, 3], picks: { 0: ['2'], 1: ['2'], 2: ['2'], 3: ['2'] } }],
+  games: [{ voided: false }, { voided: false }, { voided: false }, { voided: false }],
+  actualResults: { 0: '1', 1: '1', 2: '1', 3: '1' },
+  valid: value => ['1', 'X', '2'].includes(value),
+  indices: form => form.activeIndices,
+  snapGames: form => [],
+  isGameVoided: index => !!combinedReportSandbox.games[index]?.voided
+};
+vm.createContext(combinedReportSandbox);
+vm.runInContext(
+  source.slice(voidReportStart, voidReportEnd) + ';this.formErrorReport=formErrorReport;',
+  combinedReportSandbox
+);
+const combinedReport = combinedReportSandbox.formErrorReport();
+if (combinedReport.completed !== 2 || combinedReport.counts[2] !== 1 ||
+    combinedReport.counts[4] !== 1 || combinedReport.max !== 4) {
+  throw new Error('Complementary evaluation must include both batches while preserving the original two-error form');
+}
+
 // ثبت نتایج واقعی نباید هیچ مسیر اصلاح نتیجه‌محور یا فرم «Random ترمیم نتیجه» ایجاد کند.
 const resultRepairStart = source.indexOf('function proposeCoverageRepair(options={})');
 const resultRepairEnd = source.indexOf('function randomStructureReport()', resultRepairStart);
