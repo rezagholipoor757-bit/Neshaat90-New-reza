@@ -1384,21 +1384,27 @@ function complementaryStats(batch,ag){
  return perGame;
 }
 function complementaryScore(f,ag,coverage,pairSeen){
- // اولویت با شکاف پوشش هر نتیجه در همان مسابقه است؛ نظرهای دوتاییِ موجود امتیاز ویژه ندارند.
- let score=0;
+ // فقط نتیجه‌هایی امتیاز می‌گیرند که مکمل نسبت به فرم مادر اضافه کرده است؛
+ // انتخاب‌های قدیمی فرم مادر نباید دوباره به نام پوشش مکمل حساب شوند.
+ let score=0,addedCount=0;
+ const base=f.complementarySourceSnapshot?.picks||{};
  for(const g of ag){
   if(g.voided||g.locked)continue;
   const row=coverage[g.index]||{'1':0,X:0,'2':0};
   const allowed=complementaryAllowed(g);
   const peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
+  const old=new Set(base[g.index]||[]);
   for(const v of f.picks?.[g.index]||[]){
+   if(old.has(v))continue;
+   addedCount++;
    const count=Math.max(0,Number(row[v])||0);
    const gap=(peak-count)/(peak+1);
-   // گزینه بدون پوشش و کم‌پوشش وزن بیشتری می‌گیرد؛ گزینه پرتکرار تقریباً امتیاز ندارد.
-   score+=gap*8+1/(1+count);
+   // نتیجه تازه و کم‌پوشش، امتیاز اصلی مکمل است.
+   score+=gap*12+1/(1+count);
   }
  }
- // زوج‌های تازه فقط معیار فرعی هستند؛ پوشش نتیجه‌های کم‌پوشش تعیین‌کننده است.
+ // فرمی که هیچ نتیجه تازه‌ای نسبت به مادر اضافه نکرده، مکمل پوششی محسوب نمی‌شود.
+ if(!addedCount)return -1000;
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
  return score+newPairs*.001;
@@ -1586,7 +1592,8 @@ function generateComplementaryBatch(){
   for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++;
   for(let a=0;a<ag.length;a++)for(let b=a+1;b<ag.length;b++)if(!ag[a].voided&&!ag[b].voided)pairSeen.add(complementaryCoverageKey(f,ag[a].index,ag[b].index));
  }
- const chosen=[],remaining=pool.slice();
+ const chosen=[],remaining=pool.slice(),sourceUse=new Map();
+ const maxPerSource=3;
  const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
  const stageTarget=Math.max(1,Math.floor(requested/3));
@@ -1595,16 +1602,21 @@ function generateComplementaryBatch(){
   const stride=Math.max(1,Math.ceil(remaining.length/600));
   for(let candidateIndex=0;candidateIndex<remaining.length;candidateIndex+=stride){
    const f=remaining[candidateIndex];
+   const sourceId=f.complementarySourceId||'no-source';
+   if((sourceUse.get(sourceId)||0)>=maxPerSource)continue;
    let similarity=0,tooSimilar=false;
    for(const picked of chosen){const sim=complementarySimilarity(f,picked,ag);if(sim>.92){tooSimilar=true;break;}if(sim>similarity)similarity=sim;}
    if(tooSimilar)continue;
    const pattern=f.complementaryPattern||'single-plus-destination';
    // سهمیه ثابت برای الگوها حذف شد؛ هر فرم فقط بر اساس کمبود واقعی پوشش امتیاز می‌گیرد.
-   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18;
+   const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
+   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
   }
   if(best<0)break;
-  const f=remaining.splice(best,1)[0];chosen.push(f);const selectedPattern=f.complementaryPattern||'single-plus-destination';stageCounts[selectedPattern]=(stageCounts[selectedPattern]||0)+1;
+  const f=remaining.splice(best,1)[0];chosen.push(f);
+  const selectedSourceId=f.complementarySourceId||'no-source';sourceUse.set(selectedSourceId,(sourceUse.get(selectedSourceId)||0)+1);
+  const selectedPattern=f.complementaryPattern||'single-plus-destination';stageCounts[selectedPattern]=(stageCounts[selectedPattern]||0)+1;
   for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++;
   const selectedPairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
   for(const key of selectedPairKeys)pairSeen.add(key);
