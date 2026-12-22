@@ -1324,9 +1324,11 @@ function complementaryAllowed(g){
  return OUT.filter(v=>allowed.includes(v)||must.includes(v));
 }
 function complementaryFormValid(f,ag){
+ // در فرم مکمل فقط بازی‌های مبدأِ مشخص‌شده اجازه کنارگذاشتن انتخاب اجباری برنامه/شخصی را دارند.
+ const relaxed=new Set(Array.isArray(f.complementarySourceGames)?f.complementarySourceGames:[Number(f.complementarySourceGame)]);
  for(const g of ag){
   const p=f.picks?.[g.index]||[],must=requiredPicksForRandom(g);
-  if(!p.length||p.some(v=>!valid(v))||!must.every(v=>p.includes(v)))return false;
+  if(!p.length||p.some(v=>!valid(v))||(!relaxed.has(g.index)&&!must.every(v=>p.includes(v))))return false;
   if(g.locked&&!(p.length===1&&p[0]===g.fixedPick))return false;
   if(!g.locked&&p.some(v=>!complementaryAllowed(g).includes(v)))return false;
  }
@@ -1402,7 +1404,8 @@ function generateComplementaryBatch(){
   const sourceGame=ag.find(g=>g.index===sourceIndex);
   if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length<2)return;
   const must=requiredPicksForRandom(sourceGame);
-  const singleChoices=must.length? (must.length===1?[must[0]]:[]) : sourcePicks;
+  // مکمل می‌تواند در بازی کم‌پوشش، حتی انتخاب‌های برنامه و شخصی را کنار بگذارد.
+  const singleChoices=complementaryAllowed(sourceGame);
   for(const single of singleChoices){
    if(!sourcePicks.includes(single))continue;
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
@@ -1440,7 +1443,7 @@ function generateComplementaryBatch(){
  const push=(picks,source,sourceIndex,destinations,sourceIndices=[sourceIndex])=>{
   if(pool.length>=poolLimit||candidateAttempts>=50000)return;
   candidateAttempts++;
-  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,complementaryDestinationGames:destinations});}catch(e){return;}
+  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return;}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
   const sourceCost=price(source);
@@ -1464,12 +1467,12 @@ function generateComplementaryBatch(){
   for(let a=0;a<ag.length&&candidateAttempts<50000&&pool.length<poolLimit;a++){
    const ga=ag[a],pa=source.picks?.[ga.index]||[];
    if(ga.locked||ga.voided||pa.length<2)continue;
-   const mustA=requiredPicksForRandom(ga),singleA=mustA.length===1?[mustA[0]]:mustA.length>=2?[]:pa;
+   const singleA=complementaryAllowed(ga);
    if(!singleA.length)continue;
    for(let b=a+1;b<ag.length&&candidateAttempts<50000&&pool.length<poolLimit;b++){
     const gb=ag[b],pb=source.picks?.[gb.index]||[];
     if(gb.locked||gb.voided||pb.length<2)continue;
-    const mustB=requiredPicksForRandom(gb),singleB=mustB.length===1?[mustB[0]]:mustB.length>=2?[]:pb;
+    const singleB=complementaryAllowed(gb);
     if(!singleB.length)continue;
     const destinations=destIds.filter(id=>id!==ga.index&&id!==gb.index);
     for(const sa of singleA)for(const sb of singleB){
@@ -1545,7 +1548,7 @@ function generateComplementaryBatch(){
   return;
  }
  complementaryForms=chosen;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,appVersion:'11.30'};
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,method:'three-stage-targeted-relaxation',appVersion:'11.33'};
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
