@@ -1998,3 +1998,17 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   console.log('PASS: '+count+'-match complementary batch creates 30 forms, uses live gap scoring, preserves main forms and stays within parent 2x price cap.');
  }
 }
+
+
+// Match-count visibility: the UI must never silently hide disabled fixtures
+// from the generated form count or complementary coverage audit.
+{
+ if(!source.includes('id="gameCountSummary"') ||
+    !source.includes('مسابقات فعال برای ساخت فرم') ||
+    !source.includes('مسابقات غیرفعال') ||
+    !source.includes('configuredCount=games.length') ||
+    !source.includes('مسابقات فعال: ${fa(ag.length)} از ${fa(configuredCount)}')) {
+  throw new Error('Configured/active match-count audit is missing from the app UI.');
+ }
+ console.log('PASS: configured and active match counts are shown; disabled fixtures are explicitly identified before interpreting 12/13 or 19/20 match batches.');
+}
