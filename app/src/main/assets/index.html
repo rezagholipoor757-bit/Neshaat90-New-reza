@@ -1626,6 +1626,43 @@ function generateComplementaryBatch(){
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
  // هیچ سهمیه عددی یا درصدی برای الگوی تک/دابل/تریپل تعیین نمی‌شود.
  // نیاز هر نتیجه از شکاف پوشش واقعی همان مسابقه محاسبه می‌شود و بعد از هر انتخاب به‌روز می‌گردد.
+ // مرحله تضمین پوشش: پیش از بهینه‌سازی عمومی، برای هر مسابقه‌ای که هنوز نتیجه کم‌پوششِ قابل‌جبران دارد
+ // یک مکمل واقعی انتخاب کن؛ این مانع می‌شود امتیاز کل دسته، بعضی مسابقه‌ها را کاملاً کنار بگذارد.
+ const coveredGames=new Set();
+ for(const g of ag){
+  if(chosen.length>=requested)break;
+  if(g.voided||g.locked)continue;
+  let bestForGame=-1,bestGameScore=-Infinity;
+  for(let ci=0;ci<remaining.length;ci++){
+   const f=remaining[ci],sourceId=f.complementarySourceId||'no-source';
+   if((sourceUse.get(sourceId)||0)>=maxPerSource)continue;
+   const base=f.complementarySourceSnapshot?.picks||{};
+   const before=new Set(base[g.index]||[]);
+   const row=coverage[g.index]||{'1':0,X:0,'2':0};
+   const allowed=complementaryAllowed(g);
+   const peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
+   let gameGain=0;
+   for(const v of f.picks?.[g.index]||[]){
+    if(before.has(v))continue;
+    const count=Number(row[v])||0;
+    if(count<peak*.9)gameGain+=(peak-count)/(peak+1)+1/(1+count);
+   }
+   if(gameGain<=0)continue;
+   const score=complementaryScore(f,ag,coverage,pairSeen)+gameGain*8;
+   if(score>bestGameScore){bestGameScore=score;bestForGame=ci;}
+  }
+  if(bestForGame<0)continue;
+  const f=remaining.splice(bestForGame,1)[0];
+  chosen.push(f);
+  const sourceId=f.complementarySourceId||'no-source';
+  sourceUse.set(sourceId,(sourceUse.get(sourceId)||0)+1);
+  const pattern=f.complementaryPattern||'single-plus-destination';
+  stageCounts[pattern]=(stageCounts[pattern]||0)+1;
+  for(const game of ag)for(const v of f.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][v]++;
+  const keys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
+  for(const key of keys)pairSeen.add(key);
+  coveredGames.add(g.index);
+ }
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
