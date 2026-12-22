@@ -1421,6 +1421,8 @@ function complementaryScore(f,ag,coverage,pairSeen){
  if(!addedCount)return -1000;
  // امتیاز بر اساس کیفیت متوسطِ شکاف‌های تازه است؛ افزودن چند تیک مقصد نباید صرفاً به‌خاطر تعداد تیک‌ها، تکِ کم‌پوشش را کنار بزند.
  score=score/Math.sqrt(addedCount);
+ // در تساوی کیفیت پوشش، مکمل تکِ نتیجه جاافتاده را بر فرم‌های دارای تیک مقصد ترجیح بده؛ مقصد نباید تکمیل شکاف اصلی را بپوشاند.
+ if(f.complementaryPattern==='single-outcome-coverage')score+=4;
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
  return score+newPairs*.001;
