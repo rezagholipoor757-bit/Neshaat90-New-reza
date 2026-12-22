@@ -1634,11 +1634,16 @@ function generateComplementaryBatch(){
   return;
  }
  complementaryForms=chosen;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,method:'three-stage-targeted-relaxation',appVersion:'11.33'};
+ const singleTarget=Math.max(1,Math.ceil(requested*0.2));
+ const singleActual=stageCounts['single-outcome-coverage']||0;
+ const singleAvailable=stageAvailable['single-outcome-coverage']||0;
+ const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},method:'three-stage-targeted-relaxation',appVersion:'11.34'};
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
- status.textContent=`ذخیره شد: ${fa(chosen.length)} فرم مکمل مستقل از ${fa(pool.length)} نامزد انتخاب شد. قیمت هر فرم ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. ۳۰۰ فرم اصلی بدون تغییر باقی ماندند.`;
+ const singleReport=singleActual>=singleTarget?'سهمیه تک مستقل کامل شد':`هشدار: فقط ${fa(singleActual)} از ${fa(singleTarget)} تک مستقل ساخته شد (نامزد معتبر: ${fa(singleAvailable)})`;
+ status.textContent=`نتیجه واقعی: ${fa(chosen.length)} از ${fa(requested)} مکمل؛ ${singleReport}؛ از ${fa(sourceActual)} فرم مادر. الگوها: تک مستقل ${fa(singleActual)}، تک+مقصد ${fa(stageCounts['single-plus-destination']||0)}، دو تک و بازتوزیع ${fa(stageCounts['two-singles-reinvest']||0)}، تریپل+برد مهمان ${fa(stageCounts['triple-to-away-single']||0)}. قیمت ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. فرم‌های اصلی تغییر نکردند.`;
 }
 function renderComplementaryBatch(){
  const list=$('complementaryList'),stats=$('complementaryStats'),status=$('complementaryStatus');
