@@ -1839,7 +1839,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // Regression: all-single main batches must still produce genuine complementary coverage.
 {
  const start=source.indexOf('function complementaryAllowed(');
- const end=source.indexOf('\\nfunction renderComplementaryBatch()',start);
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const code=source.slice(start,end);
  const OUT=['1','X','2'];
  const games=Array.from({length:13},(_,index)=>({
