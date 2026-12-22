@@ -1632,6 +1632,20 @@ console.log('PASS: explicit saved program picks retain priority over recalculate
  console.log('PASS: mandatory 1+2 preserved; '+xRepairs.length+' repairs add X within the 2x price cap.');
 }
 
+// Postponed fixtures remain active in forms, but an unconfirmed stale result must not count as a match result.
+{
+ const start=source.indexOf('function isGameVoided('),end=source.indexOf('\nfunction setGameVoided',start);
+ const box={games:[{fixtureStatus:'PST',voided:false},{fixtureStatus:'FT',voided:false}],actualResults:{0:'X',1:'1'},manualActualResults:{},valid:v=>['1','X','2'].includes(v)};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.countable=hasCountableActualResult;',box);
+ if(box.countable(0)!==false)throw new Error('Unconfirmed PST result must remain pending, not count as an error');
+ box.manualActualResults[0]='X';
+ if(box.countable(0)!==true)throw new Error('A manually confirmed PST result must remain countable');
+ if(box.countable(1)!==true)throw new Error('A finished fixture result must remain countable');
+ if(box.games[0].voided!==false)throw new Error('PST must not disable or void the fixture');
+}
+console.log('PASS: postponed match stays active; stale automatic result is pending; manually confirmed result is countable.');
+
 // Cancelled fixtures must be excluded from candidate structure and batch rotation even if an input is not pre-normalized as locked.
 if(!source.includes("ag.filter(g=>!g.locked&&!g.voided)"))throw new Error('Random candidate structure must exclude voided fixtures');
 if(!source.includes("if(g.locked||g.voided)continue;"))throw new Error('Random rotation must exclude voided fixtures');
