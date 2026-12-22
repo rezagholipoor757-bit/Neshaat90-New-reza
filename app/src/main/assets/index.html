@@ -1608,12 +1608,8 @@ let candidateAttempts=0;
  const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
  const stageTarget=Math.max(1,Math.ceil(requested*0.2));
- // سهمیه پوشش واقعی: تا ۲۵ فرم مساوی؛ اگر برد مهمان در فرم‌های اصلی کم‌پوشش‌تر باشد، تا ۲۵ فرم برد مهمان.
- const outcomeAdds=(f,v)=>ag.some(g=>!g.voided&&(f.picks?.[g.index]||[]).includes(v)&&!(f.complementarySourceSnapshot?.picks?.[g.index]||[]).includes(v));
- const quota=Math.min(25,Math.ceil(requested/2));
- const needDraw=()=>chosen.filter(f=>outcomeAdds(f,'X')).length<quota;
- const awayIsUndercovered=ag.some(g=>!g.voided&&(mainOutcomeCoverage[g.index]?.['2']||0)<(mainOutcomeCoverage[g.index]?.['1']||0));
- const needAway=()=>awayIsUndercovered&&chosen.filter(f=>outcomeAdds(f,'2')).length<quota;
+ // سهمیه ثابت برای مساوی/مهمان نداریم؛ نیاز هر نتیجه از شکاف پوشش واقعی همان مسابقه محاسبه می‌شود.
+ // با اضافه شدن هر مکمل، پوشش به‌روز می‌شود و نیاز نتیجه‌های عقب‌مانده دوباره سنجیده می‌شود.
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -1627,9 +1623,7 @@ let candidateAttempts=0;
    const pattern=f.complementaryPattern||'single-plus-destination';
    const singlePriority=stageCounts['single-outcome-coverage']<Math.min(stageTarget,stageAvailable['single-outcome-coverage']||0);
    if(singlePriority&&pattern!=='single-outcome-coverage')continue;
-   // سهمیه‌ها به نوع انتخاب وابسته نیستند؛ تک، دابل یا تریپل همگی پوشش محسوب می‌شوند.
-   if(needDraw()&&!outcomeAdds(f,'X'))continue;
-   if(!needDraw()&&needAway()&&!outcomeAdds(f,'2'))continue;
+   // هیچ سهمیه از پیش تعیین‌شده‌ای برای X یا ۲ وجود ندارد؛ complementaryScore بر اساس کمبود زنده امتیاز می‌دهد.
    const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
    const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
