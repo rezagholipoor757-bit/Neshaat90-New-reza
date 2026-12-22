@@ -1873,9 +1873,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  box.run();
  const generated=box.complementaryForms||[];
  if(!generated.length)throw new Error('All-single main forms produced zero complementary forms: '+elements.complementaryStatus.textContent);
- if(!generated.some(f=>f.complementaryPattern==='single-outcome-coverage'&&Object.values(f.picks).some(p=>p.length===1&&p[0]!=='1')))throw new Error('All-single main forms did not gain an undercovered single outcome; count='+generated.length+' patterns='+JSON.stringify(generated.map(f=>f.complementaryPattern))+' picks='+JSON.stringify(generated.slice(0,3).map(f=>f.picks))+' status='+elements.complementaryStatus.textContent);
+ if(!generated.some(f=>Object.values(f.picks).some(p=>p.length===1&&p[0]!=='1')&&Object.values(f.picks).some(p=>p.length>1)))throw new Error('All-single main forms did not gain an undercovered single outcome paired with reinvested destination coverage; count='+generated.length+' patterns='+JSON.stringify(generated.map(f=>f.complementaryPattern))+' picks='+JSON.stringify(generated.slice(0,3).map(f=>f.picks))+' status='+elements.complementaryStatus.textContent);
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('All-single complementary generation mutated main forms');
- console.log('PASS: all-single main batches produce true single-outcome complementary forms without changing main forms.');
+ console.log('PASS: all-single main batches gain undercovered single outcomes with destination reinvestment, without changing main forms.');
 }
 
 
