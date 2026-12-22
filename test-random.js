@@ -1979,10 +1979,14 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
    save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
   };
   vm.createContext(box);
+  const helperStart=source.indexOf('function complementaryMask(p){');
+  const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
+  if(helperStart<0||helperEnd<0)throw new Error('Production complementary scoring helpers missing');
+  const productionHelpers=source.slice(helperStart,helperEnd);
   const helpers='const OUT=["1","X","2"];'+
    'function complementaryAllowed(g){return g.allowed;}'+
    'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks[g.index]||[];return p.length>0&&p.every(v=>g.allowed.includes(v))&&(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v)));});}'+
-   generator+';this.run=generateComplementaryBatch;';
+   productionHelpers+generator+';this.run=generateComplementaryBatch;';
   vm.runInContext(helpers,box);
   const before=JSON.stringify(forms.map(f=>f.picks));
   box.run();
