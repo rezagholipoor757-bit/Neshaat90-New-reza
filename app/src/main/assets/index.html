@@ -1504,7 +1504,11 @@ function generateComplementaryBatch(){
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
   const sourceCost=price(source);
-  if(!Number.isFinite(cost)||!Number.isFinite(sourceCost)||cost>sourceCost*2||cost<min||cost>max||seen.has(key)||!complementaryFormValid(f,ag))return;
+  const independentSingle=pattern==='single-outcome-coverage';
+  // تکِ مستقل ممکن است با حذف دابل/تریپل از فرم مادر ارزان‌تر از کف قیمت شود؛
+  // برای اینکه پوشش نتیجه جاافتاده قربانی کف قیمت نشود، کف فقط برای این الگو برداشته می‌شود.
+  // سقف انتخاب‌شده و محدودیت حداکثر دوبرابر قیمت فرم مادر همچنان قطعی است.
+  if(!Number.isFinite(cost)||!Number.isFinite(sourceCost)||cost>sourceCost*2||(!independentSingle&&cost<min)||cost>max||seen.has(key)||!complementaryFormValid(f,ag))return;
   prepareComplementaryCandidate(f,ag);
   seen.add(key);pool.push(f);
  };
