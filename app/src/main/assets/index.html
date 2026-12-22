@@ -1608,9 +1608,8 @@ function generateComplementaryBatch(){
  const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)));
  const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
- const stageTarget=Math.max(1,Math.ceil(requested*0.2));
- // سهمیه ثابت برای مساوی/مهمان نداریم؛ نیاز هر نتیجه از شکاف پوشش واقعی همان مسابقه محاسبه می‌شود.
- // با اضافه شدن هر مکمل، پوشش به‌روز می‌شود و نیاز نتیجه‌های عقب‌مانده دوباره سنجیده می‌شود.
+ // هیچ سهمیه عددی یا درصدی برای الگوی تک/دابل/تریپل تعیین نمی‌شود.
+ // نیاز هر نتیجه از شکاف پوشش واقعی همان مسابقه محاسبه می‌شود و بعد از هر انتخاب به‌روز می‌گردد.
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -1622,9 +1621,7 @@ function generateComplementaryBatch(){
    for(const picked of chosen){const sim=complementarySimilarity(f,picked,ag);if(sim>.92){tooSimilar=true;break;}if(sim>similarity)similarity=sim;}
    if(tooSimilar)continue;
    const pattern=f.complementaryPattern||'single-plus-destination';
-   const singlePriority=stageCounts['single-outcome-coverage']<Math.min(stageTarget,stageAvailable['single-outcome-coverage']||0);
-   if(singlePriority&&pattern!=='single-outcome-coverage')continue;
-   // هیچ سهمیه از پیش تعیین‌شده‌ای برای X یا ۲ وجود ندارد؛ complementaryScore بر اساس کمبود زنده امتیاز می‌دهد.
+   // هیچ الگوی ثابتی در صف نیست؛ همه نامزدها با شکاف پوشش زنده امتیاز می‌گیرند.
    const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
    const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
@@ -1645,15 +1642,15 @@ function generateComplementaryBatch(){
   return;
  }
  complementaryForms=chosen;
- const singleTarget=Math.max(1,Math.ceil(requested*0.2));
+ const singleTarget=0; // سازگاری با گزارش قدیمی؛ دیگر سهمیه تک مستقل وجود ندارد.
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},method:'three-stage-targeted-relaxation',appVersion:'11.34'};
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},method:'dynamic-coverage-gap-optimization',appVersion:'11.34'};
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
- const singleReport=singleActual>=singleTarget?'سهمیه تک مستقل کامل شد':`هشدار: فقط ${fa(singleActual)} از ${fa(singleTarget)} تک مستقل ساخته شد (نامزد معتبر: ${fa(singleAvailable)})`;
+ const singleReport=`تک مستقل بر اساس نیاز: ${fa(singleActual)} (نامزد معتبر: ${fa(singleAvailable)})`;
  status.textContent=`نتیجه واقعی: ${fa(chosen.length)} از ${fa(requested)} مکمل؛ ${singleReport}؛ از ${fa(sourceActual)} فرم مادر. الگوها: تک مستقل ${fa(singleActual)}، تک+مقصد ${fa(stageCounts['single-plus-destination']||0)}، دو تک و بازتوزیع ${fa(stageCounts['two-singles-reinvest']||0)}، تریپل+برد مهمان ${fa(stageCounts['triple-to-away-single']||0)}. قیمت ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. فرم‌های اصلی تغییر نکردند.`;
 }
 function renderComplementaryBatch(){
