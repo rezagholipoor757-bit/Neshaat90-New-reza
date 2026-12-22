@@ -1611,10 +1611,11 @@ function generateComplementaryBatch(){
    for(const picked of chosen){const sim=complementarySimilarity(f,picked,ag);if(sim>.92){tooSimilar=true;break;}if(sim>similarity)similarity=sim;}
    if(tooSimilar)continue;
    const pattern=f.complementaryPattern||'single-plus-destination';
-   // سهمیه ثابت برای الگوها حذف شد؛ هر فرم فقط بر اساس کمبود واقعی پوشش امتیاز می‌گیرد.
+   // تا تکمیل سهمیه، انتخاب فقط از نامزدهای تکِ مستقلِ کم‌پوشش انجام می‌شود؛ اولویت امتیازی به‌تنهایی سهمیه را تضمین نمی‌کند.
+   const singlePriority=stageCounts['single-outcome-coverage']<Math.min(stageTarget,stageAvailable['single-outcome-coverage']||0);
+   if(singlePriority&&pattern!=='single-outcome-coverage')continue;
    const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
-   const singlePriority=stageCounts['single-outcome-coverage']<stageTarget;
-   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty+(singlePriority&&pattern==='single-outcome-coverage'?1000:0);
+   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
   }
   if(best<0)break;
