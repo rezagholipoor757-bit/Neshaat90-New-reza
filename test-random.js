@@ -1755,3 +1755,29 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }
  console.log('PASS: complementary selection prioritizes all three patterns, including triple + away single and two-single reinvestment.');
 }
+
+
+// Regression: any undercovered match, including match 13, may override both
+// mandatory program/personal picks in complementary forms only.
+{
+ const start=source.indexOf('function generateComplementaryBatch(){');
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
+ const fn=source.slice(start,end);
+ if(!fn.includes('for(const g of ag){') ||
+    !fn.includes('addCandidate(source,g.index,destIds)')) {
+  throw new Error('Complementary single-outcome repair must iterate every match, not only early match numbers');
+ }
+ if(!fn.includes('const singleChoices=leastCoveredChoices(sourceGame)') ||
+    !fn.includes('picks[sourceIndex]=[single]')) {
+  throw new Error('Complementary repair must be able to make a least-covered outcome a single, even against program/personal picks');
+ }
+ if(!fn.includes('baseA[ga.index]=[sa]') ||
+    !fn.includes('baseB[gb.index]=[sb]') ||
+    !fn.includes('base[ga.index]=[sa];base[gb.index]=[sb]')) {
+  throw new Error('All three complementary patterns must allow undercovered source matches to become singles');
+ }
+ if(!fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
+  throw new Error('Only source matches in a complementary form may relax mandatory program/personal picks');
+ }
+ console.log('PASS: complementary repair can override program+personal on any undercovered match, including match 13, without relaxing main forms.');
+}
