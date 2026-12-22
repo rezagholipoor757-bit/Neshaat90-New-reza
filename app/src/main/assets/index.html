@@ -1593,7 +1593,10 @@ function generateComplementaryBatch(){
   for(let a=0;a<ag.length;a++)for(let b=a+1;b<ag.length;b++)if(!ag[a].voided&&!ag[b].voided)pairSeen.add(complementaryCoverageKey(f,ag[a].index,ag[b].index));
  }
  const chosen=[],remaining=pool.slice(),sourceUse=new Map();
- const maxPerSource=3;
+ // سقف هر فرم مادر با تعداد مادرهای واقعاً حاضر در نامزدها تنظیم می‌شود؛
+ // در آزمون/دسته‌های کاملاً یکسان، سقف ثابت ۳ نباید تولید مکمل را بی‌دلیل متوقف کند.
+ const availableSourceCount=new Set(pool.map(f=>f.complementarySourceId||'no-source')).size;
+ const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)));
  const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
  const stageTarget=Math.max(1,Math.floor(requested/3));
