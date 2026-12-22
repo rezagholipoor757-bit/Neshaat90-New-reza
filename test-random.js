@@ -1803,7 +1803,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!source.includes('const base=f.complementarySourceSnapshot?.picks||{}')||!source.includes('if(old.has(v))continue')||!source.includes('if(!addedCount)return -1000')) {
   throw new Error('Complementary scoring must count only outcomes newly added beyond the source form');
  }
- if(!fn.includes('const maxPerSource=3')||!fn.includes('sourceUse.set(selectedSourceId')) {
+ if(!fn.includes('const availableSourceCount=new Set(pool.map(f=>f.complementarySourceId||\'no-source\')).size')||!fn.includes('const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)))')||!fn.includes('sourceUse.set(selectedSourceId')) {
   throw new Error('Complementary batch must diversify source forms instead of reusing only one or two parents');
  }
  if(!fn.includes('complementarySourceGames:sourceIndices')||
