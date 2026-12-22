@@ -1193,7 +1193,7 @@ function load(){try{let x=JSON.parse(localStorage.getItem('neshaat90_state')||'n
 
 function setAutomaticResult(i,v){const result=canonicalResult(v);if(!valid(result)||valid(manualActualResults[i])||actualResults[i]===result)return false;actualResults[i]=result;return true}
 function currentResultCount(){return games.reduce((n,g,i)=>n+(!g.voided&&hasCountableActualResult(i)?1:0),0)}
-function setActualResult(i,v){const result=canonicalResult(v);if(v!==''&&!result)return;if(result){actualResults[i]=result;manualActualResults[i]=result;}else{delete actualResults[i];delete manualActualResults[i];}save();renderAnalytics();renderForms()}
+function setActualResult(i,v){const result=canonicalResult(v);if(v!==''&&!result)return;if(result){actualResults[i]=result;manualActualResults[i]=result;}else{delete actualResults[i];delete manualActualResults[i];}save();renderAnalytics();renderForms();renderComplementaryBatch()}
 async function syncFinishedResults(showAlert=false){
  const key=$('footballApiKey')?.value.trim()||'';
  const date=$('resultsDate')?.value||tehranDateOffset(-1);
