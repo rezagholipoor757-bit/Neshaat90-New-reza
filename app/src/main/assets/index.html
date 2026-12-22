@@ -166,7 +166,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  <h2>فرم‌های مکمل مستقل</h2>
  <p class="muted">این بخش جدا از ۳۰۰ فرم اصلی است. انتخاب‌های اجباری برنامه و شخصی حفظ می‌شوند؛ تیک‌ها فقط بین مسابقه‌ها جابه‌جا می‌شوند تا پوشش تازه ایجاد شود.</p>
  <div class="grid2">
-  <div><label>تعداد فرم مکمل</label><select id="complementaryCount"><option value="30">۳۰ فرم</option><option value="50">۵۰ فرم</option></select></div>
+  <div><label>تعداد فرم مکمل</label><select id="complementaryCount"><option value="30">۳۰ فرم</option><option value="50" selected>۵۰ فرم</option></select></div>
   <div><label>حداقل قیمت هر فرم مکمل (تومان)</label><input id="complementaryMin" type="text" inputmode="numeric" placeholder="پیش‌فرض: حداقل قیمت رندوم"></div>
   <div><label>حداکثر قیمت هر فرم مکمل (تومان)</label><input id="complementaryMax" type="text" inputmode="numeric" placeholder="پیش‌فرض: حداکثر قیمت رندوم"></div>
  </div>
@@ -1513,11 +1513,12 @@ function generateComplementaryBatch(){
   status.textContent='فرم مکمل قابل استفاده‌ای ساخته نشد؛ پیش‌نمایش قبلی کنار گذاشته شد و دسته ذخیره‌شده قبلی حفظ شد.';
   return;
  }
- pendingComplementaryForms=chosen;
- pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,appVersion:'11.30'};
- renderComplementaryBatch();
+ complementaryForms=chosen;
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,appVersion:'11.30'};
+ pendingComplementaryForms=[];pendingComplementaryMeta=null;
+ save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
- status.textContent=`پیش‌نمایش آماده است: ${fa(chosen.length)} فرم از ${fa(pool.length)} نامزد انتخاب شد. قیمت هر فرم ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. هنوز ذخیره نشده؛ با تأیید، جایگزین دسته مکمل قبلی می‌شود. فرم‌های اصلی تغییر نکردند.`;
+ status.textContent=`ذخیره شد: ${fa(chosen.length)} فرم مکمل مستقل از ${fa(pool.length)} نامزد انتخاب شد. قیمت هر فرم ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. ۳۰۰ فرم اصلی بدون تغییر باقی ماندند.`;
 }
 function renderComplementaryBatch(){
  const list=$('complementaryList'),stats=$('complementaryStats'),status=$('complementaryStatus');
