@@ -1422,7 +1422,7 @@ function complementaryScore(f,ag,coverage,pairSeen){
  // امتیاز بر اساس کیفیت متوسطِ شکاف‌های تازه است؛ افزودن چند تیک مقصد نباید صرفاً به‌خاطر تعداد تیک‌ها، تکِ کم‌پوشش را کنار بزند.
  score=score/Math.sqrt(addedCount);
  // در تساوی کیفیت پوشش، مکمل تکِ نتیجه جاافتاده را بر فرم‌های دارای تیک مقصد ترجیح بده؛ مقصد نباید تکمیل شکاف اصلی را بپوشاند.
- if(f.complementaryPattern==='single-outcome-coverage')score+=4;
+ if(f.complementaryPattern==='single-outcome-coverage')score+=12;
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
  return score+newPairs*.001;
@@ -1712,12 +1712,26 @@ function generateComplementaryBatch(){
   const vals=complementaryAllowed(g).map(v=>Number(row[v])||0);
   return vals.length>1&&Math.min(...vals)<Math.max(...vals)*.9;
  });
+ // گزارش قابل‌ممیزی: پوشش اصلی، افزایش حاصل از مکمل و پوشش نهایی برای تک‌تک مسابقات.
+ const coverageAudit=ag.filter(g=>!g.voided).map(g=>{
+  const before=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
+  const after=finalCoverage[g.index]||{'1':0,X:0,'2':0};
+  const added={'1':Math.max(0,after['1']-before['1']),X:Math.max(0,after.X-before.X),'2':Math.max(0,after['2']-before['2'])};
+  const allowed=complementaryAllowed(g);
+  const low=allowed.filter(v=>(after[v]||0)<Math.max(1,...allowed.map(x=>after[x]||0))*.9);
+  return {g,before,added,after,low};
+ });
+ const auditText=coverageAudit.map(({g,before,added,after,low})=>
+  `بازی ${fa(g.index+1)}: قبل ۱/${fa(before['1'])}، X/${fa(before.X)}، ۲/${fa(before['2'])}؛ افزوده ۱/${fa(added['1'])}، X/${fa(added.X)}، ۲/${fa(added['2'])}؛ نهایی ۱/${fa(after['1'])}، X/${fa(after.X)}، ۲/${fa(after['2'])}${low.length?'؛ کم‌پوشش: '+low.join('، '):'؛ متعادل'}`
+ ).join(' | ');
+ const changedToSingle=chosen.filter(f=>(f.complementarySourceGames||[]).some(i=>(f.picks?.[i]||[]).length===1));
+ const singleOutcomes=chosen.filter(f=>f.complementaryPattern==='single-outcome-coverage').length;
  const zeroComplement=ag.filter(g=>!g.voided&&!g.locked&&!chosen.some(f=>{
   const base=f.complementarySourceSnapshot?.picks||{};
   return (f.picks?.[g.index]||[]).some(v=>!(base[g.index]||[]).includes(v));
  }));
- const singleReport=`تک مستقل بر اساس نیاز: ${fa(singleActual)} (نامزد معتبر: ${fa(singleAvailable)})`;
- status.textContent=`مسابقات فعال: ${fa(ag.length)} از ${fa(configuredCount)}؛ ${configuredCount!==ag.length?`مسابقات غیرفعال: ${games.map((g,i)=>g.enabled?-1:i+1).filter(i=>i>=0).map(i=>fa(i)).join('، ')}. `:''}نتیجه واقعی: ${fa(chosen.length)} از ${fa(requested)} مکمل؛ پوشش افزوده برای ${fa(ag.length-zeroComplement.length)} از ${fa(ag.length)} مسابقه؛ بدون تیک افزوده: ${zeroComplement.map(g=>fa(g.index+1)).join('، ')||'هیچ‌کدام'}؛ شکاف باقی‌مانده پس از مکمل: ${fa(stillGaps.length)} مسابقه؛ ${singleReport}؛ از ${fa(sourceActual)} فرم مادر. الگوها: تک مستقل ${fa(singleActual)}، تک+مقصد ${fa(stageCounts['single-plus-destination']||0)}، دو تک و بازتوزیع ${fa(stageCounts['two-singles-reinvest']||0)}، تریپل+برد مهمان ${fa(stageCounts['triple-to-away-single']||0)}. قیمت ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. فرم‌های اصلی تغییر نکردند.`;
+ const singleReport=`تک مستقل انتخاب‌شده: ${fa(singleOutcomes)}؛ فرم دارای تغییر مبدأ به تک: ${fa(changedToSingle.length)} (نامزد تک مستقل: ${fa(singleAvailable)})`;
+ status.textContent=`مسابقات فعال: ${fa(ag.length)} از ${fa(configuredCount)}؛ ${configuredCount!==ag.length?`مسابقات غیرفعال: ${games.map((g,i)=>g.enabled?-1:i+1).filter(i=>i>=0).map(i=>fa(i)).join('، ')}. `:''}نتیجه واقعی: ${fa(chosen.length)} از ${fa(requested)} مکمل؛ پوشش افزوده برای ${fa(ag.length-zeroComplement.length)} از ${fa(ag.length)} مسابقه؛ بدون تیک افزوده: ${zeroComplement.map(g=>fa(g.index+1)).join('، ')||'هیچ‌کدام'}؛ شکاف باقی‌مانده پس از مکمل: ${fa(stillGaps.length)} مسابقه؛ ${singleReport}؛ از ${fa(sourceActual)} فرم مادر. الگوها: تک مستقل ${fa(singleActual)}، تک+مقصد ${fa(stageCounts['single-plus-destination']||0)}، دو تک و بازتوزیع ${fa(stageCounts['two-singles-reinvest']||0)}، تریپل+برد مهمان ${fa(stageCounts['triple-to-away-single']||0)}. قیمت ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. فرم‌های اصلی تغییر نکردند. جزئیات پوشش هر مسابقه (قبل/افزوده/نهایی): ${auditText}`;
 }
 function renderComplementaryBatch(){
  const list=$('complementaryList'),stats=$('complementaryStats'),status=$('complementaryStatus');
