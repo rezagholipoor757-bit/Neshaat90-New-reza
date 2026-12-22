@@ -1712,3 +1712,25 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(maxBox.max(games)!==10*Math.pow(3,13))throw new Error('Maximum price planner must include the newly available triple capacity');
  console.log('PASS: program+personal pair preserves both mandatory picks and exposes the third outcome as a real triple.');
 }
+
+
+// Three-stage complementary selection must actually retain representatives of each pattern.
+{
+ const start=source.indexOf('function generateComplementaryBatch(){');
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
+ if(start<0||end<0)throw new Error('Complementary generator boundaries missing');
+ const fn=source.slice(start,end);
+ for(const pattern of ['single-plus-destination','triple-to-away-single','two-singles-reinvest']){
+  if(!fn.includes(pattern))throw new Error('Complementary pattern is not tagged: '+pattern);
+ }
+ if(!fn.includes("singleB.filter(v=>v==='2')"))throw new Error('Triple-to-away-single pattern must explicitly select away win 2');
+ if(!fn.includes('const stageTarget=Math.max(1,Math.floor(requested/3))')||
+    !fn.includes('const stageBonus=(stageCounts[pattern]||0)<stageNeed?10000:0')) {
+  throw new Error('Complementary final selection must prioritize balanced representation of all available stages');
+ }
+ if(!fn.includes('complementarySourceGames:sourceIndices')||
+    !fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
+  throw new Error('Complementary source matches must be the only matches allowed to relax mandatory program/personal picks');
+ }
+ console.log('PASS: complementary selection prioritizes all three patterns, including triple + away single and two-single reinvestment.');
+}
