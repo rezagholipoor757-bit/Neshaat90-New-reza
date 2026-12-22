@@ -1800,6 +1800,12 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(fn.includes('const stageBonus=')||!fn.includes('complementaryScore(f,ag,coverage,pairSeen)')) {
   throw new Error('Complementary final selection must rank candidates by undercovered outcomes, not fixed pattern quotas');
  }
+ if(!fn.includes('const base=f.complementarySourceSnapshot?.picks||{}')||!fn.includes('if(!old.has(v))continue')||!fn.includes('if(!addedCount)return -1000')) {
+  throw new Error('Complementary scoring must count only outcomes newly added beyond the source form');
+ }
+ if(!fn.includes('const maxPerSource=3')||!fn.includes('sourceUse.set(selectedSourceId')) {
+  throw new Error('Complementary batch must diversify source forms instead of reusing only one or two parents');
+ }
  if(!fn.includes('complementarySourceGames:sourceIndices')||
     !fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
   throw new Error('Complementary source matches must be the only matches allowed to relax mandatory program/personal picks');
