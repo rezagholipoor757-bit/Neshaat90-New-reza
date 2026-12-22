@@ -1931,3 +1931,15 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(match13X.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 X override is not marked as a true complementary form');
  console.log('PASS: real complementary generator created '+generated.length+' forms; '+match13X.length+' make match 13 a single X; main forms unchanged; source price cap respected.');
 }
+
+// Independent low-coverage singles must not be discarded solely because
+// removing a pick makes them cheaper than the requested minimum price.
+{
+ const start=source.indexOf('function generateComplementaryBatch(){');
+ const end=source.indexOf('\\nfunction renderComplementaryBatch()',start);
+ if(start<0||end<0)throw new Error('Complementary generator boundaries missing for independent-single price regression');
+ const fn=source.slice(start,end);
+ if(!fn.includes("const independentSingle=pattern==='single-outcome-coverage'"))throw new Error('Independent single coverage must be exempt from the minimum price floor');
+ if(!fn.includes('cost>sourceCost*2')||!fn.includes('cost>max'))throw new Error('Independent single exemption must retain source 2x and configured maximum price caps');
+ if(!fn.includes('singleActual>=singleTarget'))throw new Error('Complementary result must report whether the independent-single quota was met');
+}
