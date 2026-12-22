@@ -1635,7 +1635,8 @@ function generateComplementaryBatch(){
   let bestForGame=-1,bestGameScore=-Infinity;
   for(let ci=0;ci<remaining.length;ci++){
    const f=remaining[ci],sourceId=f.complementarySourceId||'no-source';
-   if((sourceUse.get(sourceId)||0)>=maxPerSource)continue;
+   // در مرحله تضمین پوشش، سقف مادر نباید باعث شود یک مسابقه بدون حتی یک تیک مکمل بماند.
+   // به‌جای حذف مادر، استفاده قبلی از آن فقط جریمه امتیازی می‌گیرد؛ تنوع در مرحله عمومی هم حفظ می‌شود.
    const base=f.complementarySourceSnapshot?.picks||{};
    const before=new Set(base[g.index]||[]);
    const row=coverage[g.index]||{'1':0,X:0,'2':0};
@@ -1648,7 +1649,7 @@ function generateComplementaryBatch(){
     if(count<peak*.9)gameGain+=(peak-count)/(peak+1)+1/(1+count);
    }
    if(gameGain<=0)continue;
-   const score=complementaryScore(f,ag,coverage,pairSeen)+gameGain*8;
+   const score=complementaryScore(f,ag,coverage,pairSeen)+gameGain*8-(sourceUse.get(sourceId)||0)*3;
    if(score>bestGameScore){bestGameScore=score;bestForGame=ci;}
   }
   if(bestForGame<0)continue;
@@ -1703,8 +1704,20 @@ function generateComplementaryBatch(){
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
+ const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
+ for(const f of [...main,...chosen])for(const g of ag)for(const v of f.picks?.[g.index]||[])if(finalCoverage[g.index])finalCoverage[g.index][v]++;
+ const stillGaps=ag.filter(g=>{
+  if(g.voided||g.locked)return false;
+  const row=finalCoverage[g.index]||{'1':0,X:0,'2':0};
+  const vals=complementaryAllowed(g).map(v=>Number(row[v])||0);
+  return vals.length>1&&Math.min(...vals)<Math.max(...vals)*.9;
+ });
+ const zeroComplement=ag.filter(g=>!g.voided&&!g.locked&&!chosen.some(f=>{
+  const base=f.complementarySourceSnapshot?.picks||{};
+  return (f.picks?.[g.index]||[]).some(v=>!(base[g.index]||[]).includes(v));
+ }));
  const singleReport=`تک مستقل بر اساس نیاز: ${fa(singleActual)} (نامزد معتبر: ${fa(singleAvailable)})`;
- status.textContent=`نتیجه واقعی: ${fa(chosen.length)} از ${fa(requested)} مکمل؛ ${singleReport}؛ از ${fa(sourceActual)} فرم مادر. الگوها: تک مستقل ${fa(singleActual)}، تک+مقصد ${fa(stageCounts['single-plus-destination']||0)}، دو تک و بازتوزیع ${fa(stageCounts['two-singles-reinvest']||0)}، تریپل+برد مهمان ${fa(stageCounts['triple-to-away-single']||0)}. قیمت ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. فرم‌های اصلی تغییر نکردند.`;
+ status.textContent=`نتیجه واقعی: ${fa(chosen.length)} از ${fa(requested)} مکمل؛ پوشش افزوده برای ${fa(ag.length-zeroComplement.length)} از ${fa(ag.length)} مسابقه؛ بدون تیک افزوده: ${zeroComplement.map(g=>fa(g.index+1)).join('، ')||'هیچ‌کدام'}؛ شکاف باقی‌مانده پس از مکمل: ${fa(stillGaps.length)} مسابقه؛ ${singleReport}؛ از ${fa(sourceActual)} فرم مادر. الگوها: تک مستقل ${fa(singleActual)}، تک+مقصد ${fa(stageCounts['single-plus-destination']||0)}، دو تک و بازتوزیع ${fa(stageCounts['two-singles-reinvest']||0)}، تریپل+برد مهمان ${fa(stageCounts['triple-to-away-single']||0)}. قیمت ${fa(Math.min(...chosen.map(price)))} تا ${fa(Math.max(...chosen.map(price)))} تومان؛ مجموع ${fa(total)} تومان. فرم‌های اصلی تغییر نکردند.`;
 }
 function renderComplementaryBatch(){
  const list=$('complementaryList'),stats=$('complementaryStats'),status=$('complementaryStatus');
