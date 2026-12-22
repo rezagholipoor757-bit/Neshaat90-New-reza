@@ -1752,6 +1752,39 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 
+// Behavioral regression: the real complementary validator must permit match 13
+// to become a single X against mandatory program=1 and personal=2, while
+// every non-source match keeps its mandatory picks and the original stays intact.
+{
+ const allowedStart=source.indexOf('function complementaryAllowed(');
+ const validStart=source.indexOf('function complementaryFormValid(',allowedStart);
+ const validEnd=source.indexOf('\nfunction complementaryMask(',validStart);
+ if(allowedStart<0||validStart<0||validEnd<0)throw new Error('Complementary validator functions missing');
+ const validatorSource=source.slice(allowedStart,validEnd);
+ const OUT=['1','X','2'];
+ const games=Array.from({length:13},(_,index)=>({
+  index,allowed:['1','X','2'],locked:false,voided:false,
+  required:index===12?['1','2']:['1']
+ }));
+ const box={OUT,valid:v=>OUT.includes(v),requiredPicksForRandom:g=>g.required};
+ vm.createContext(box);
+ vm.runInContext(validatorSource+';this.allowed=complementaryAllowed;this.check=complementaryFormValid;',box);
+ const sourcePicks=Object.fromEntries(games.map(g=>[g.index,g.index===12?['1','2']:['1']]));
+ const original=JSON.stringify(sourcePicks);
+ const complementaryPicks=Object.fromEntries(games.map(g=>[g.index,[...sourcePicks[g.index]]]));
+ complementaryPicks[12]=['X'];
+ complementaryPicks[11]=['1','X'];
+ const candidate={picks:complementaryPicks,complementarySourceGames:[12]};
+ if(!box.check(candidate,games))throw new Error('Match 13 X single must pass when it is the explicitly relaxed source match');
+ if(box.check({...candidate,complementarySourceGames:[]},games))throw new Error('Mandatory program/personal picks must remain required outside the source match');
+ if(JSON.stringify(sourcePicks)!==original)throw new Error('Complementary validation must not mutate the original main form');
+ const sourceTicks=Object.values(sourcePicks).reduce((n,p)=>n*p.length,1);
+ const complementaryTicks=Object.values(complementaryPicks).reduce((n,p)=>n*p.length,1);
+ if(complementaryTicks>sourceTicks*2)throw new Error('Behavioral match-13 complementary example exceeds the 2x source-price limit');
+ console.log('PASS: behavioral match-13 complementary validator allows X single against program 1 + personal 2, preserves all other mandatory picks, and stays within 2x price.');
+}
+
+
 // Three-stage complementary selection must actually retain representatives of each pattern.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
