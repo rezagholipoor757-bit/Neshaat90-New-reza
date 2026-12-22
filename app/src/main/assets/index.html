@@ -1419,6 +1419,8 @@ function complementaryScore(f,ag,coverage,pairSeen){
  }
  // اگر هیچ شکاف واقعی را کم نکند، این فرم دیگر مکمل پوششی نیست.
  if(!addedCount)return -1000;
+ // امتیاز بر اساس کیفیت متوسطِ شکاف‌های تازه است؛ افزودن چند تیک مقصد نباید صرفاً به‌خاطر تعداد تیک‌ها، تکِ کم‌پوشش را کنار بزند.
+ score=score/Math.sqrt(addedCount);
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
  return score+newPairs*.001;
@@ -1505,7 +1507,7 @@ function generateComplementaryBatch(){
  const push=(picks,source,sourceIndex,destinations,sourceIndices=[sourceIndex],pattern='single-plus-destination')=>{
   if(pool.length>=poolLimit||candidateAttempts>=50000)return;
   candidateAttempts++;
-  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:source.id||null,complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return;}
+  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:(source.id||('main-'+main.indexOf(source))),complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return;}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
   const sourceCost=price(source);
