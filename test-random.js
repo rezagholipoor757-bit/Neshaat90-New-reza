@@ -1990,6 +1990,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const start=source.indexOf('function generateComplementaryBatch(){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const fn=source.slice(start,end);
+ if(!fn.includes('previousFeedback.perGameAdded')||!fn.includes('previousGapIndices.has(index)'))throw new Error('Complementary engine must use prior per-match added ticks and remaining gaps as live feedback.');
+ if(!fn.includes('previousFeedback.patternEffectiveness'))throw new Error('Complementary engine must use prior pattern effectiveness as live feedback.');
  if(!fn.includes('const firstPhasePoolLimit=Math.min(poolLimit,Math.max(600,requested*12))')) {
   throw new Error('First complementary phase must reserve candidate capacity for later reinvestment patterns.');
  }
