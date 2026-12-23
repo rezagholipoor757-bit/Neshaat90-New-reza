@@ -1560,18 +1560,14 @@ function complementaryScore(f,ag,coverage,pairSeen){
    score+=gap*12+1/(1+count);
   }
  }
- // اگر هیچ شکاف واقعی را کم نکند، این فرم دیگر مکمل پوششی نیست.
- if(!addedCount)return -1000;
- // امتیاز جمعی شکاف‌های واقعی را نگه می‌داریم تا تکِ کم‌پوشش همراه با تیک‌های مقصدِ مفید رقابت کند.
- // پاداش ثابت تک مستقل حذف شد؛ در غیر این صورت الگوی تکِ تنها بر سایر مکمل‌ها غالب می‌شود.
- score=score;
- // وقتی نتیجه همه مسابقات مشخص است، کم‌شدن خطا هدف اصلی انتخاب مکمل می‌شود؛
- // بدون نتیجه کامل، موتور فقط از شکاف پوشش استفاده می‌کند.
- if(typeof hasCountableActualResult==='function'&&ag.every(g=>g.voided||hasCountableActualResult(g.index))){
-  let errors=0,checked=0;
-  for(const g of ag){if(g.voided)continue;checked++;if(!(f.picks?.[g.index]||[]).includes(actualResults[g.index]))errors++;}
-  score+=(checked-errors)*100;
- }
+ // امتیاز خطا فقط بر اساس نتایج قطعیِ ثبت‌شده محاسبه می‌شود؛ بازی‌های شروع‌نشده وارد مخرج نمی‌شوند.
+ const scoredGames=typeof hasCountableActualResult==='function'?ag.filter(g=>!g.voided&&hasCountableActualResult(g.index)):[];
+ let actualErrors=0;
+ for(const g of scoredGames)if(!(f.picks?.[g.index]||[]).includes(actualResults[g.index]))actualErrors++;
+ // اگر پوشش تازه‌ای نسازد، فقط وقتی نگهش می‌داریم که نتیجه واقعیِ قطعی برای ارزیابی وجود داشته باشد.
+ if(!addedCount&&!scoredGames.length)return -1000;
+ // بهبود یک خطای واقعی از امتیازهای جزئی پوشش مهم‌تر است.
+ score+=(scoredGames.length-actualErrors)*1000-actualErrors*100;
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
  return score+newPairs*.001;
@@ -1969,11 +1965,12 @@ function generateComplementaryBatch(){
  // مرحله جدید ابتدا پیش‌نمایش می‌شود؛ فقط با تأیید کاربر به دسته قبلی افزوده خواهد شد.
  const previousBatch=Array.isArray(complementaryForms)?complementaryForms:[];
  const verifiedErrorSummary=batch=>{
-  if(typeof hasCountableActualResult!=='function'||!ag.every(g=>g.voided||hasCountableActualResult(g.index)))return {complete:false,bestErrors:null,distribution:{}};
+  const scoredGames=typeof hasCountableActualResult==='function'?ag.filter(g=>!g.voided&&hasCountableActualResult(g.index)):[];
+  if(!scoredGames.length)return {complete:false,countableGames:0,bestErrors:null,distribution:{}};
   const distribution={};
-  for(const f of batch){let errors=0;for(const g of ag){if(g.voided)continue;if(!(f.picks?.[g.index]||[]).includes(actualResults[g.index]))errors++;}distribution[errors]=(distribution[errors]||0)+1;}
+  for(const f of batch){let errors=0;for(const g of scoredGames)if(!(f.picks?.[g.index]||[]).includes(actualResults[g.index]))errors++;distribution[errors]=(distribution[errors]||0)+1;}
   const values=Object.keys(distribution).map(Number);
-  return {complete:true,bestErrors:values.length?Math.min(...values):null,distribution};
+  return {complete:scoredGames.length===ag.filter(g=>!g.voided).length,countableGames:scoredGames.length,bestErrors:values.length?Math.min(...values):null,distribution};
  };
  const bestErrorBefore=verifiedErrorSummary([...main,...previousBatch]);
  const bestErrorAfter=verifiedErrorSummary([...main,...previousBatch,...chosen]);
