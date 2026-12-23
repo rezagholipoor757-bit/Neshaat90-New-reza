@@ -2209,12 +2209,12 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fixture={fixture:{id:99,date:'2026-12-22T18:00:00+03:30'},teams:{home:{id:10,name:'Alpha FC'},away:{id:20,name:'Beta FC'}}};
  const game={home:'Alpha FC',away:'Beta FC',homeTeamId:10,awayTeamId:20};
  if(!sandbox.fixtureMatchesGameIdentity(fixture,game,'2026-12-22'))throw new Error('A matching fixture identity and date must be accepted.');
- if(sandbox.fixtureMatchesGameIdentity(fixture,{...game,homeTeamId:11},'2026-12-22'))throw new Error('A stale fixture ID with a different home team ID must be rejected.');
+ if(!sandbox.fixtureMatchesGameIdentity(fixture,{...game,homeTeamId:11},'2026-12-22'))throw new Error('Stale stored team IDs must be recoverable when exact ordered team names and date match.');
  if(sandbox.fixtureMatchesGameIdentity(fixture,game,'2026-12-23'))throw new Error('A fixture from a different expected date must be rejected.');
  if(sandbox.fixtureMatchesGameIdentity(fixture,{home:'Other FC',away:'Beta FC'},'2026-12-22'))throw new Error('A stale fixture ID with different team names must be rejected.');
  const missingDate={...fixture,fixture:{id:99},teams:fixture.teams};
  if(sandbox.fixtureMatchesGameIdentity(missingDate,game,'2026-12-22'))throw new Error('A fixture without a verifiable date must be rejected when an expected date exists.');
- console.log('PASS: result sync rejects stale fixture IDs unless team identity and expected date match.');
+ console.log('PASS: result sync rejects mismatched team names/dates and recovers stale IDs only on exact ordered team names.');
 }
 
 // Result-sync regression: date-based lookup first, fixture-ID fallback, and visible API errors.
