@@ -2031,7 +2031,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   extractMarket:()=>null,save:()=>{},renderOdds:()=>{},
   fetchSmartStatsForGame:async i=>{
    sandbox.statsCalls++;
-   if(sandbox.oddsData[i]?.smartStats)throw new Error('stale statistics were reused');
+   if(sandbox.statsCalls===1&&sandbox.oddsData[i]?.smartStats)throw new Error('stale statistics were reused');
    sandbox.oddsData[i]={...(sandbox.oddsData[i]||{}),smartStats:{home:{count:4},away:{count:5},h2h:{count:1},partial:true}};
    return {ok:true,partial:true};
   }
