@@ -1301,7 +1301,7 @@ async function syncFinishedResults(showAlert=false){
  const uniqueErrors=[...new Set(errors)].slice(0,2);
  const msg=`ثبت شد: ${fa(imported)} نتیجه جدید/اصلاح‌شده | قبلاً ثبت‌شده یا بدون تغییر: ${fa(targets.length-imported-notFinished-notMatched-failed)} | هنوز نهایی نشده: ${fa(notFinished)} | تطبیق پیدا نشد: ${fa(notMatched)} | خطای سرویس: ${fa(failed)}.`+(uniqueErrors.length?' علت گزارش‌شده از سرویس: '+uniqueErrors.join('؛ '):'');
  $('resultsSyncStatus').textContent=msg;
- if(notFinished===0&&failed===0){try{localStorage.setItem('neshaat90_last_results_sync',JSON.stringify({date,at:new Date().toISOString()}));}catch(e){}}
+ if(notFinished===0&&notMatched===0&&failed===0){try{localStorage.setItem('neshaat90_last_results_sync',JSON.stringify({date,at:new Date().toISOString()}));}catch(e){}}
  if(showAlert)alert(msg);
 }
 function saveFootballApiKeyPreference(){const keep=$('rememberFootballApiKey')?.checked,key=$('footballApiKey')?.value.trim()||'';try{if(keep&&key)localStorage.setItem('neshaat90_saved_api_key',key);else localStorage.removeItem('neshaat90_saved_api_key');}catch(e){} }
