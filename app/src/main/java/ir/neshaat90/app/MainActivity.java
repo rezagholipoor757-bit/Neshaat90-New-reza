@@ -34,8 +34,10 @@ public class MainActivity extends Activity {
     private String pendingFileName;
     private String pendingFileData;
 
+    // API-Football statistics requests can run concurrently; four workers
+    // prevent the recent-form/H2H queue from serializing every fixture.
     private final ExecutorService apiExecutor =
-            Executors.newSingleThreadExecutor();
+            Executors.newFixedThreadPool(4);
 
     public class AndroidBridge {
 
