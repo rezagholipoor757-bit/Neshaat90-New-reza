@@ -2034,6 +2034,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!source.includes("['FT','AET','PEN']")) throw new Error('Recent form must ignore unfinished fixtures.');
  const statsStart=source.indexOf('async function fetchSmartStatsForGame(i){');const statsEnd=source.indexOf('function marketRisk(',statsStart);const statsFn=source.slice(statsStart,statsEnd);
  if(!statsFn.includes('Promise.allSettled')) throw new Error('A failed stats endpoint must not discard successful recent-form/H2H responses.');
+ if(!statsFn.includes("&last=10")||!statsFn.includes("homeVenue=summarizeTeamRecentFixtures(rows[0],homeId,'home')")||!statsFn.includes("awayVenue=summarizeTeamRecentFixtures(rows[1],awayId,'away')"))throw new Error('Recent-form fetch must collect enough fixtures to calculate separate home and away venue samples.');
  if(!statsFn.includes('partial:errors>0')||!statsFn.includes('failedRequests:errors')) throw new Error('Partially available team statistics must be marked explicitly.');
  if(!flow.includes('statsPartial++')||!flow.includes('ناقص جزئی')) throw new Error('The UI must distinguish partial team statistics from complete stats.');
  console.log('PASS: selected fixtures persist team IDs and automatically fetch recent form/H2H without another button.');
@@ -2346,7 +2347,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   {fixture:{status:{short:'FT'}},teams:{home:{id:10},away:{id:24}},goals:{home:5,away:0}}
  ];
  const stats=box.summarize([...unrelated,...relevant],10);
+ const homeVenue=box.summarize([...unrelated,...relevant],10,'home'),awayVenue=box.summarize([...unrelated,...relevant],10,'away');
  if(stats.count!==5||stats.points!==10||stats.avgGoalsFor!==1.8||stats.avgGoalsAgainst!==0.8)throw new Error('Recent form must filter to the requested team before selecting its latest five fixtures.');
+ if(homeVenue.count!==4||homeVenue.points!==9||awayVenue.count!==2||awayVenue.points!==4)throw new Error('Home and away venue form must be computed from the latest matching home/away fixtures only.');
  const h2hStart=end,h2hEnd=source.indexOf('\nasync function fetchSmartStatsForGame',h2hStart);
  const h2hBox={};vm.createContext(h2hBox);
  vm.runInContext(source.slice(h2hStart,h2hEnd)+';this.summarize=summarizeHeadToHead;',h2hBox);
