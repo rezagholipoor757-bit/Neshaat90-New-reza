@@ -251,7 +251,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  <h2>فرم‌های مکمل مستقل</h2>
  <p class="muted">این بخش جدا از ۳۰۰ فرم اصلی است. انتخاب‌های اجباری برنامه و شخصی حفظ می‌شوند؛ تیک‌ها فقط بین مسابقه‌ها جابه‌جا می‌شوند تا پوشش تازه ایجاد شود.</p>
  <div class="grid2">
-  <div><label>تعداد فرم مکمل</label><select id="complementaryCount"><option value="30">۳۰ فرم</option><option value="50" selected>۵۰ فرم</option></select></div>
+  <div><label>تعداد فرم مکمل</label><select id="complementaryCount"><option value="50" selected>مرحله‌ای تا ۵۰۰ فرم</option></select></div>
   <div><label>حداقل قیمت هر فرم مکمل (تومان)</label><input id="complementaryMin" type="text" inputmode="numeric" placeholder="پیش‌فرض: حداقل قیمت رندوم"></div>
   <div><label>حداکثر قیمت هر فرم مکمل (تومان)</label><input id="complementaryMax" type="text" inputmode="numeric" placeholder="پیش‌فرض: حداکثر قیمت رندوم"></div>
  </div>
@@ -1608,7 +1608,14 @@ function generateComplementaryBatch(){
  };
  if(!rawMain.length){status.textContent='ابتدا فرم‌های اصلی Random را بساز.';return;}
  if(!main.length){status.textContent='هیچ فرم اصلی با هویت مسابقات فعلی تطبیق کامل ندارد؛ ابتدا فرم‌های اصلی را برای همین فهرست مسابقات دوباره بساز.';pendingComplementaryForms=[];pendingComplementaryMeta=null;renderComplementaryBatch();return;}
- const configuredCount=games.length,requested=Number($('complementaryCount').value)||30;
+ const configuredCount=games.length;
+ // تولید مرحله‌ای و تجمعی: ۵۰، ۵۰، ۱۰۰، ۱۰۰ و ۲۰۰ (حداکثر ۵۰۰ مکمل).
+ const stagePlan=[50,50,100,100,200],alreadySaved=Array.isArray(complementaryForms)?complementaryForms.length:0;
+ if(alreadySaved>=500){status.textContent='سقف ۵۰۰ فرم مکمل تکمیل شده است؛ برای شروع دسته تازه ابتدا مکمل‌ها را خروجی بگیر و سپس حذف کن.';return;}
+ const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
+ const requested=Math.min(stagePlan[Math.max(0,stageIndex)],500-alreadySaved);
+ const errorAudit=typeof formErrorReport==='function'?formErrorReport():null;
+ if(errorAudit?.healthy?.length){status.textContent='حداقل یک فرم بدون خطا در دسته ذخیره‌شده وجود دارد؛ تولید مرحله بعد متوقف شد.';return;}
  const mainSignature=[...ag.map(g=>`g:${g.index}:${g.fixtureId||''}:${g.fixtureDate||''}:${g.home||''}:${g.away||''}:${g.locked?1:0}:${g.voided?1:0}`),...main.map(formKey).sort()].join('|');
  let fingerprintHash=2166136261;for(let i=0;i<mainSignature.length;i++)fingerprintHash=Math.imul(fingerprintHash^mainSignature.charCodeAt(i),16777619);
  const mainFingerprint=`${main.length}:${(fingerprintHash>>>0).toString(16)}`;
@@ -1631,7 +1638,8 @@ function generateComplementaryBatch(){
  if(!Number.isFinite(min)||min<1)min=1;
  if(!Number.isFinite(max)||max<min)max=randomMaxPrice(ag);
  const mainKeys=new Set(main.map(formKey)),seen=new Set(mainKeys);
- // فرم‌های مکمل قبلی وارد نامزدهای جدید نمی‌شوند؛ پوشش باید هر بار از نو و فقط از ۳۰۰ فرم اصلی محاسبه شود.
+ // مکمل‌های مرحله‌های قبل نیز در مجموعه یکتایی لحاظ می‌شوند؛ هیچ فرم تکراری وارد مرحله بعد نمی‌شود.
+ for(const prior of (complementaryForms||[]))seen.add(formKey(prior));
  const pool=[];
  const poolLimit=Math.min(10000,Math.max(3000,requested*100));
  let candidateAttempts=0;
@@ -1940,12 +1948,16 @@ function generateComplementaryBatch(){
   status.textContent='فرم مکمل قابل استفاده‌ای ساخته نشد؛ پیش‌نمایش قبلی کنار گذاشته شد و دسته ذخیره‌شده قبلی حفظ شد.';
   return;
  }
- complementaryForms=chosen;
+ // مرحله جدید به مکمل‌های تأییدشده قبلی افزوده می‌شود؛ دسته قبلی هرگز جایگزین نمی‌شود.
+ const previousBatch=Array.isArray(complementaryForms)?complementaryForms:[];
+ const previousKeys=new Set(previousBatch.map(formKey));
+ const appended=chosen.filter(f=>!previousKeys.has(formKey(f)));
+ complementaryForms=[...previousBatch,...appended];
  const singleTarget=0; // سازگاری با گزارش قدیمی؛ دیگر سهمیه تک مستقل وجود ندارد.
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},feedbackUsed:!!previousFeedback,mainFingerprint,method:'dynamic-coverage-gap-optimization',appVersion:'11.41'};
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:complementaryForms.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.42'};
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
@@ -2062,7 +2074,10 @@ function renderComplementaryBatch(){
 }
 function approveComplementaryBatch(){
  if(!pendingComplementaryForms.length){alert('پیش‌نمایشی برای تأیید وجود ندارد.');return;}
- complementaryForms=pendingComplementaryForms;complementaryMeta=pendingComplementaryMeta||complementaryMeta;
+ const priorKeys=new Set((complementaryForms||[]).map(formKey));
+ const fresh=pendingComplementaryForms.filter(f=>!priorKeys.has(formKey(f)));
+ complementaryForms=[...(complementaryForms||[]),...fresh];
+ complementaryMeta=pendingComplementaryMeta||complementaryMeta;
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
  $('complementaryStatus').textContent=`${fa(complementaryForms.length)} فرم مکمل تأیید و ذخیره شد؛ فرم‌های اصلی بدون تغییر باقی ماندند.`;
