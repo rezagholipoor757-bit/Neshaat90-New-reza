@@ -1995,6 +1995,17 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: head-to-head-only evidence is included and prediction evidence status is disclosed.');
 }
 
+// Result-sync regression: date-based lookup first, fixture-ID fallback, and visible API errors.
+{
+ const start=source.indexOf('async function syncFinishedResults(');
+ const end=source.indexOf('function saveFootballApiKeyPreference',start);
+ const fn=source.slice(start,end);
+ if(!fn.includes("'/fixtures?date='")||!fn.includes("findFixture(cache[day],g.home,g.away)")) throw new Error('Result sync must match fixtures from a single date query first.');
+ if(!fn.includes("'/fixtures?id='")||!fn.includes('if(!fx&&g.fixtureId)')) throw new Error('Result sync must retain fixture-ID fallback when date matching fails.');
+ if(!fn.includes('uniqueErrors')||!fn.includes('علت گزارش‌شده از سرویس')) throw new Error('Result sync must show the actual service error instead of only a generic failure count.');
+ console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
+}
+
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
