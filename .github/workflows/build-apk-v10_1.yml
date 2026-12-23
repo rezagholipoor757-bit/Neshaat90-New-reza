@@ -1,6 +1,6 @@
 
 name: Neshaat90 v11.40 - Signed Release APK
-# Re-run full validation after the latest Random engine corrections.
+# Re-run full validation after fixture-aware complementary coverage and date-safe matching.
 # Build includes the corrected in-app 11.40 version label.
 # Rebuild after correcting the home-screen version text for v11.40.
 
