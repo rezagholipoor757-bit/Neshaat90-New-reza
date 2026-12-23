@@ -2275,8 +2275,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  };
  vm.createContext(box);
  vm.runInContext(
-  source.slice(autoStart,autoEnd)+'\\n'+
-  source.slice(identityStart,identityEnd)+'\\n'+
+  source.slice(autoStart,autoEnd)+'\n'+
+  source.slice(identityStart,identityEnd)+'\n'+
   source.slice(syncStart,syncEnd)+
   ';this.runSync=syncFinishedResults;',
   box
