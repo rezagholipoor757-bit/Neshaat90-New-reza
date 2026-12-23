@@ -2633,7 +2633,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const active=games.filter(g=>!g.complementLocked).map(g=>g.index);
  const forms=Array.from({length:200},(_,n)=>{
   const picks={};for(const g of games)picks[g.index]=['1'];
-  const order=active.map((_,i)=>active[(i+n)%active.length]);
+  const mainEligible=games.filter(g=>!g.locked).map(g=>g.index);
+  const order=mainEligible.map((_,i)=>mainEligible[(i+n)%mainEligible.length]);
   for(const i of order.slice(0,9))picks[i]=['1',(n+i)%2?'X':'2'];
   for(const i of order.slice(9,11))picks[i]=['1','X','2'];
   return {id:'budget-main-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
