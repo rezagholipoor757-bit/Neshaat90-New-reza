@@ -1933,7 +1933,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 {
  const start=source.indexOf('function complementaryAllowed(');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
- const code=source.slice(start,end);
+ const code='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
  const OUT=['1','X','2'];
  const games=Array.from({length:13},(_,index)=>({
   index,home:'H'+index,away:'A'+index,enabled:true,voided:false,locked:false,
@@ -1973,7 +1973,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const start=source.indexOf('function complementaryAllowed(');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Complementary generator source range missing for end-to-end test');
- const code=source.slice(start,end);
+ const code='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
  const OUT=['1','X','2'];
  const games=Array.from({length:13},(_,index)=>({
   index,home:'H'+index,away:'A'+index,enabled:true,voided:false,locked:false,
@@ -2571,7 +2571,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(box.formGamePickIndex(legacy,{index:1})!==1)throw new Error('Legacy forms without snapshots must retain safe index-based association.');
  const genStart=source.indexOf('function generateComplementaryBatch(){');
  const genEnd=source.indexOf('function renderComplementaryBatch()',genStart);
- const generator=source.slice(genStart,genEnd);
+ const generator='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(genStart,genEnd);
  if(!generator.includes('const mappedMain=rawMain.map')||!generator.includes('formGamePickIndex(f,g)')||!generator.includes('const main=mappedMain.filter(f=>f._fixtureMappingComplete)'))throw new Error('Complementary coverage must normalize saved Random forms by fixture identity before counting or selecting parents.');
  const statsStart=source.indexOf('function complementaryStats(batch,ag){');
  const statsEnd=source.indexOf('function complementaryScore(',statsStart);
@@ -2604,7 +2604,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
- const generator=source.slice(start,end);
+ const generator='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
  if(start<0||end<0)throw new Error('Price-constrained complement generator boundaries missing');
  const games=Array.from({length:17},(_,index)=>({
   index,home:'H'+index,away:'A'+index,enabled:true,voided:false,
@@ -2670,7 +2670,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const start=source.indexOf('function generateComplementaryBatch(){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Cross-size complementary generator boundaries missing');
- const generator=source.slice(start,end);
+ const generator='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
  for(const count of [13,17,20]){
   const games=Array.from({length:count},(_,index)=>({
    index,home:'H'+index,away:'A'+index,enabled:true,voided:false,locked:false,
