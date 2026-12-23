@@ -1115,7 +1115,7 @@ function paginationHTML(pages){
  const nums=Array.from({length:end-start},(_,i)=>start+i).map(n=>`<button class="secondary" style="${n===formPage?'background:#176b45;color:#fff':''}" onclick="setFormPage(${n})">${fa(n+1)}</button>`).join('');
  return `<div class="row" style="justify-content:center;flex-wrap:wrap;gap:5px"><button class="secondary" ${formPage===0?'disabled':''} onclick="setFormPage(0)">اول</button><button class="secondary" ${formPage===0?'disabled':''} onclick="setFormPage(${formPage-1})">قبلی</button>${nums}<button class="secondary" ${formPage>=pages-1?'disabled':''} onclick="setFormPage(${formPage+1})">بعدی</button><button class="secondary" ${formPage>=pages-1?'disabled':''} onclick="setFormPage(${pages-1})">آخر</button></div>`;
 }
-function formHasWrongResult(f){const ids=indices(f).length?indices(f):snapGames(f).map(g=>g.index);return ids.some(i=>hasCountableActualResult(i)&&!(f.picks?.[i]||[]).includes(actualResults[i]));}
+function formHasWrongResult(f){return snapGames(f).some(g=>{const current=currentGameForFormSnapshot(f,g.index);if(!current||isGameVoided(current.index)||!hasCountableActualResult(current.index))return false;return !(f.picks?.[g.index]||[]).includes(actualResults[current.index]);});}
 function formCardClass(f){return formHasWrongResult(f)?'evaluated-wrong':'generated-green';}
 function currentGameForFormSnapshot(f,snapshotIndex){
  return games.find(candidate=>{
