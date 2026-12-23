@@ -1997,6 +1997,23 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: selected fixtures persist team IDs and automatically fetch recent form/H2H without another button.');
 }
 
+// End-to-end automatic fixture flow: fetching the daily list must immediately process
+// unique matches; old fixture IDs from a different date must never be reused implicitly.
+{
+ const start=source.indexOf('async function fetchAllOdds(){');
+ const end=source.indexOf('async function fetchOddsForGame(',start);
+ const flow=source.slice(start,end);
+ if(!flow.includes('await fetchSelectedOdds()')) throw new Error('Daily fixture retrieval must automatically continue into selected-odds and stats processing.');
+ const selectedStart=source.indexOf('async function fetchSelectedOdds(){');
+ const selectedEnd=source.indexOf('function summarizeTeamRecentFixtures',selectedStart);
+ const selected=source.slice(selectedStart,selectedEnd);
+ if(!selected.includes("const selectedId=$(`fixture_${i}`)?.value||''")) throw new Error('Explicit fixture selection must remain supported.');
+ if(selected.includes("String(g.fixtureId||'')")) throw new Error('Stale fixture IDs must not be reused across dates when no unique match exists.');
+ if(!selected.includes("const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null")) throw new Error('Team IDs must be sourced only from the currently fetched date fixture list.');
+ if(!selected.includes("if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){missing++;continue;}")) throw new Error('Ambiguous or unverified fixtures must remain unassigned.');
+ console.log('PASS: daily fixture fetch automatically processes unique matches and stats; stale IDs are rejected; ambiguous matches remain for manual review.');
+}
+
 // Unique fixture matches should be resolved automatically; ambiguous matches remain unassigned.
 {
  const start=source.indexOf('async function fetchSelectedOdds(');
