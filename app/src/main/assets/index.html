@@ -1951,7 +1951,42 @@ function updateFixtureOptions(i,q){fixtureSearchTerms[i]=q;const sel=$(`fixture_
 function renderFixtureMatcher(){const panel=$('fixtureMatchPanel');if(!panel||!fetchedFixtures.length)return;const targets=games.map((g,i)=>({g,i})).filter(x=>x.g.enabled&&x.g.home&&x.g.away);panel.innerHTML='<div class="notice"><b>تطبیق مسابقات</b><br>برای پیدا کردن سریع‌تر، بخشی از نام تیم یا لیگ انگلیسی را بنویس؛ فهرست مسابقات مشابه محدود می‌شود. نام میزبان و مهمان را هم جداگانه جست‌وجو کن.</div>'+targets.map(({g,i})=>{const auto=findFixture(fetchedFixtures,g.home,g.away);const selected=auto?String(auto.fixture.id):'';return `<div class="game"><b>${fa(i+1)}. ${esc(g.home)} - ${esc(g.away)}</b><input type="search" id="fixtureSearch_${i}" placeholder="بخشی از نام انگلیسی تیم یا لیگ…" oninput="updateFixtureOptions(${i},this.value)"><select id="fixture_${i}" onchange="games[${i}].fixtureId=this.value;save();if(this.value)fetchOddsForGame(${i},this.value)"><option value="">انتخاب مسابقه انگلیسی متناظر…</option>${fetchedFixtures.map(f=>{const id=String(f.fixture.id);return `<option value="${id}" ${id===selected?'selected':''}>${esc(fixtureLabel(f))}</option>`}).join('')}</select><small>مثلاً بنویس: flamengo یا boca یا argentina</small></div>`}).join('')+'<button onclick="fetchSelectedOdds()">دریافت ضرایب مسابقات انتخاب‌شده</button>';fixtureSearchTerms={};}
 
 async function fetchAllOdds(){const key=$('footballApiKey').value.trim(),date=$('oddsDate').value;if(!key)return alert('ابتدا کلید API-Football را وارد کن.');if(!date)return alert('تاریخ مسابقات را انتخاب کن.');try{localStorage.setItem('neshaat90_odds_settings',JSON.stringify({date}))}catch(e){}const targets=games.filter(g=>g.home&&g.away&&g.enabled);if(!targets.length)return alert('ابتدا نام میزبان و مهمان مسابقات فعال را وارد کن.');$('oddsStatus').textContent='در حال دریافت مسابقات و ضرایب روز به‌صورت گروهی…';$('fixtureMatchPanel').innerHTML='';fetchedOddsByFixture={};try{const d=await apiCall('/fixtures?date='+encodeURIComponent(date)+'&timezone=Asia%2FTehran',key);fetchedFixtures=d.response||[];if(!fetchedFixtures.length)throw Error('برای این تاریخ مسابقه‌ای از منبع دریافت نشد.');renderFixtureMatcher();$('oddsStatus').textContent=`فهرست ${fa(fetchedFixtures.length)} مسابقه دریافت شد؛ در حال دریافت گروهی ضرایب…`;try{const od=await apiCall('/odds?date='+encodeURIComponent(date),key);(od.response||[]).forEach(r=>{const id=String(r.fixture?.id||r.fixture_id||'');if(id)fetchedOddsByFixture[id]=r});$('oddsStatus').textContent+=` ${fa(Object.keys(fetchedOddsByFixture).length)} مسابقه دارای داده ضریب در پاسخ گروهی؛ تطبیق یکتای مسابقات و دریافت آمار آغاز شد.`}catch(e){$('oddsStatus').textContent+=` دریافت گروهی در دسترس نبود؛ دریافت تکی برای مسابقات تطبیق‌یافته انجام می‌شود. (${String(e.message||e)})`}await fetchSelectedOdds()}catch(e){$('oddsStatus').textContent='دریافت فهرست مسابقات ناموفق بود: '+String(e.message||e);}}
-async function fetchOddsForGame(i,id){const key=$('footballApiKey')?.value.trim();if(!key||!id)return false;try{$('oddsStatus').textContent=`در حال دریافت خودکار ضرایب ${games[i]?.home||''} - ${games[i]?.away||''}…`;let row=fetchedOddsByFixture[id];if(!row){const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0];if(row)fetchedOddsByFixture[id]=row;}const market=row?extractMarket(row):null;if(!market){$('oddsStatus').textContent='برای این مسابقه هنوز ضریب ۱X۲ از API-Football منتشر نشده است؛ کادرها برای ورود دستی باز می‌مانند.';return false;}const old=oddsData[i],history=Array.isArray(old?.history)?old.history.slice(-9):[];history.push({at:new Date().toISOString(),odds:market.odds,prob:market.prob});const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||quickFixtures.find(f=>String(f.fixture?.id)===String(id));oddsData[i]={...market,fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||games[i].home,away:fx?.teams?.away?.name||games[i].away};games[i].fixtureId=id;if(fx?.teams?.home?.id)games[i].homeTeamId=Number(fx.teams.home.id);if(fx?.teams?.away?.id)games[i].awayTeamId=Number(fx.teams.away.id);save();renderOdds();if(games[i].homeTeamId&&games[i].awayTeamId&&!oddsData[i]?.smartStats){$('oddsStatus').textContent='ضرایب ثبت شد؛ دریافت خودکار فرم اخیر و رودررو…';try{const stats=await fetchSmartStatsForGame(i);$('oddsStatus').textContent=stats.ok?(stats.partial?'ضرایب ثبت شد؛ بخشی از آمار در دسترس نبود و داده‌های موجود استفاده شد.':'ضرایب و آمار ۵ بازی اخیر و رودررو ثبت شد.'):'ضرایب ثبت شد؛ آمار تیمی در دسترس نبود: '+stats.message;}catch(e){$('oddsStatus').textContent='ضرایب ثبت شد؛ دریافت آمار تیمی ناموفق بود: '+String(e.message||e);}}else $('oddsStatus').textContent=`ضرایب مسابقه ${games[i].home} - ${games[i].away} خودکار ثبت شد.`;return true;}catch(e){$('oddsStatus').textContent='دریافت خودکار ضریب انجام نشد: '+String(e.message||e)+'؛ می‌توانی ضرایب را دستی وارد کنی.';return false;}}
+async function fetchOddsForGame(i,id){
+ const key=$('footballApiKey')?.value.trim(),g=games[i];
+ if(!key||!id||!g)return false;
+ const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||quickFixtures.find(f=>String(f.fixture?.id)===String(id))||null;
+ // شناسه‌های معتبر مسابقه پیش از درخواست ضرایب ثبت می‌شوند؛ خطای ضرایب نباید دریافت آمار تیمی را متوقف کند.
+ if(fx?.teams?.home?.id&&fx?.teams?.away?.id){
+  g.fixtureId=String(id);g.homeTeamId=Number(fx.teams.home.id);g.awayTeamId=Number(fx.teams.away.id);
+ }
+ let market=null,oddsError='';
+ try{
+  $('oddsStatus').textContent=`در حال دریافت خودکار ضرایب ${g.home||''} - ${g.away||''}…`;
+  let row=fetchedOddsByFixture[id];
+  if(!row){const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0];if(row)fetchedOddsByFixture[id]=row;}
+  market=row?extractMarket(row):null;
+  if(market){
+   const old=oddsData[i],history=Array.isArray(old?.history)?old.history.slice(-9):[];
+   history.push({at:new Date().toISOString(),odds:market.odds,prob:market.prob});
+   oddsData[i]={...market,fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||g.home,away:fx?.teams?.away?.name||g.away,...(old?.smartStats?{smartStats:old.smartStats}:{})};
+  }else oddsError='برای این مسابقه هنوز ضریب ۱X۲ از API-Football منتشر نشده است.';
+ }catch(e){oddsError=String(e.message||e);}
+ if(g.homeTeamId&&g.awayTeamId&&(!oddsData[i]?.smartStats||oddsData[i].smartStats.partial)){
+  $('oddsStatus').textContent=market?'ضرایب ثبت شد؛ دریافت خودکار فرم اخیر و رودررو…':'ضریب در دسترس نیست؛ دریافت مستقل فرم اخیر و رودررو…';
+  try{
+   const stats=await fetchSmartStatsForGame(i);
+   if(stats.ok)oddsError+=(oddsError?' ':'')+(stats.partial?'بخشی از آمار دریافت شد؛ موارد ناقص برای تلاش بعدی باقی ماند.':'آمار ۵ بازی اخیر و رودررو دریافت شد.');
+   else oddsError+=(oddsError?' ':'')+'آمار تیمی در دسترس نبود: '+stats.message;
+  }catch(e){oddsError+=(oddsError?' ':'')+'دریافت آمار تیمی ناموفق بود: '+String(e.message||e);}
+ }else if(!g.homeTeamId||!g.awayTeamId){
+  oddsError+=(oddsError?' ':'')+'شناسه تیم‌ها تأیید نشد؛ آمار تیمی دریافت نشد.';
+ }
+ save();renderOdds();
+ $('oddsStatus').textContent=market
+  ?(oddsError?'ضرایب ثبت شد؛ '+oddsError:'ضرایب و آمار تیمی ثبت شد.')
+  :('ضریب ثبت نشد؛ '+oddsError);
+ return !!market;
+}
 async function fetchSelectedOdds(){
  const key=$('footballApiKey').value.trim();if(!key)return alert('کلید API را دوباره وارد کن.');
  let matched=0,missing=0,failed=0,statsOk=0,statsPartial=0,statsFailed=0,done=0;
