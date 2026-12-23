@@ -2802,7 +2802,7 @@ console.log('PASS: visible app header displays release 11.42 and contains no sta
      !source.includes('pendingComplementaryForms=appended') ||
      !source.includes('complementaryForms=[...(complementaryForms||[]),...fresh]') ||
      !source.includes("method:'cumulative-staged-coverage-gap-optimization'") ||
-     !source.includes('if(errorAudit?.healthy?.length)')) {
+     !source.includes('if(hasVerifiedZero)')) {
    throw new Error('Cumulative staged complementary generation / deduplication / zero-error stop is missing');
  }
  console.log('PASS: complementary stages are cumulative (50+50+100+100+200), deduplicated, preview-approved, and stop when a zero-error form exists.');
