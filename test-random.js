@@ -2016,6 +2016,40 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: selected fixtures persist team IDs and automatically fetch recent form/H2H without another button.');
 }
 
+// Runtime regression: missing odds must not block recent-form/H2H, and stale stats must not cross fixtures.
+{
+ const start=source.indexOf('async function fetchOddsForGame(');
+ const end=source.indexOf('async function fetchSelectedOdds(',start);
+ if(start<0||end<0)throw new Error('fetchOddsForGame boundaries missing for runtime stats regression.');
+ const sandbox={
+  games:[{home:'Home A',away:'Away B',fixtureId:'old-id',homeTeamId:1,awayTeamId:2}],
+  oddsData:{0:{fixtureId:'old-id',source:'api-football',smartStats:{home:{count:5},away:{count:5},h2h:{count:1}}}},
+  fetchedFixtures:[{fixture:{id:123},teams:{home:{id:11,name:'Home A'},away:{id:22,name:'Away B'}}}],
+  quickFixtures:[],fetchedOddsByFixture:{},statsCalls:0,
+  $:()=>({value:'test-key',textContent:''}),
+  apiCall:async path=>{if(path.startsWith('/odds?fixture='))throw new Error('odds unavailable');throw new Error('unexpected endpoint '+path);},
+  extractMarket:()=>null,save:()=>{},renderOdds:()=>{},
+  fetchSmartStatsForGame:async i=>{
+   sandbox.statsCalls++;
+   if(sandbox.oddsData[i]?.smartStats)throw new Error('stale statistics were reused');
+   sandbox.oddsData[i]={...(sandbox.oddsData[i]||{}),smartStats:{home:{count:4},away:{count:5},h2h:{count:1},partial:true}};
+   return {ok:true,partial:true};
+  }
+ };
+ vm.createContext(sandbox);
+ vm.runInContext(source.slice(start,end)+';this.fetchOddsForGame=fetchOddsForGame;',sandbox);
+ const hasOdds=await sandbox.fetchOddsForGame(0,'123');
+ if(hasOdds||sandbox.statsCalls!==1||sandbox.games[0].fixtureId!=='123'||sandbox.games[0].homeTeamId!==11||!sandbox.oddsData[0].smartStats?.partial) {
+  throw new Error('Missing odds must still fetch stats and discard the previous fixture stats.');
+ }
+ await sandbox.fetchOddsForGame(0,'123');
+ if(sandbox.statsCalls!==2)throw new Error('Partial stats must be retried on a later odds refresh.');
+ sandbox.oddsData[0].smartStats.partial=false;
+ await sandbox.fetchOddsForGame(0,'123');
+ if(sandbox.statsCalls!==2)throw new Error('Complete stats must not be needlessly re-fetched.');
+ console.log('PASS: missing odds still fetch recent-form/H2H; old fixture stats are cleared; partial stats retry.');
+}
+
 // End-to-end automatic fixture flow: fetching the daily list must immediately process
 // unique matches; old fixture IDs from a different date must never be reused implicitly.
 {
