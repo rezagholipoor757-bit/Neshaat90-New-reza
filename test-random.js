@@ -2035,7 +2035,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // 24% / 8-point gate, while clear favorites must remain the program pick.
 {
  const start=source.indexOf('function smartRecommendation(');
- const end=source.indexOf('\\nfunction setPersonalOpinion',start);
+ const end=source.indexOf('\nfunction setPersonalOpinion',start);
  if(start<0||end<0)throw new Error('smartRecommendation boundaries missing for draw calibration test');
  const box={OUT:['1','X','2'],oddsData:{
   0:{prob:{'1':33,X:29,'2':38}},
