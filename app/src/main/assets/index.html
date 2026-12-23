@@ -1253,7 +1253,7 @@ function fixtureMatchesGameIdentity(fx,g,day){
   if(!home||!away||normTeam(fx.teams?.home?.name)!==home||normTeam(fx.teams?.away?.name)!==away)return false;
  }
  const fixtureDay=String(fx.fixture?.date||'').slice(0,10);
- if(day&&fixtureDay&&fixtureDay!==day)return false;
+ if(day&&fixtureDay!==day)return false;
  return true;
 }
 async function syncFinishedResults(showAlert=false){
