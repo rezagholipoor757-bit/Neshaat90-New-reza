@@ -1750,6 +1750,18 @@ console.log('PASS: voided fixtures remain fixed in pricing and excluded from Ran
  if(!repair.includes('const maxTransfers=Math.min(60'))throw new Error('Supplement coverage post-processing is not bounded');
 }
 
+// The base-form lock and complementary lock are separate persisted controls.
+if(!html.includes('complementLocked:boolState(base.complementLocked,false)') ||
+   !html.includes('قفل انتخاب در فرم‌های اصلی') ||
+   !html.includes('قفل مستقل در مکمل‌ها') ||
+   !html.includes('function setComplementLock(i,on)')) {
+ throw new Error('Independent complementary lock control is missing or not normalized.');
+}
+if(!source.includes('bestErrorBefore,bestErrorAfter') || !source.includes('score+=(checked-errors)*100')) {
+ throw new Error('Verified best-error objective is not included in complementary selection and stage metadata.');
+}
+console.log('PASS: base locks do not block complementary outcomes; explicit complement locks do; verified best-error objective is audited.');
+
 // Random structure and price distribution tables must be collapsed behind a compact ! marker.
 if(!source.includes('<details class="help-tip"><summary aria-label="نمایش یا مخفی‌کردن توزیع ساختار فرم‌ها و قیمت"'))throw new Error('Random structure/price distribution must use a collapsed help marker');
 if(!source.includes('</div><b>جایگاه دابل و تریپل در هر مسابقه</b>')||!source.includes('</small></div></details></div>`;'))throw new Error('Random structure/price details wrapper is not properly closed');
@@ -1864,6 +1876,14 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const candidate={picks:complementaryPicks,complementarySourceGames:[12]};
  if(!box.check(candidate,games))throw new Error('Match 13 X single must pass when it is the explicitly relaxed source match');
  if(box.check({...candidate,complementarySourceGames:[]},games))throw new Error('Mandatory program/personal picks must remain required outside the source match');
+ const baseLocked={...games[0],locked:true,complementLocked:false,fixedPick:'1'};
+ if(!box.allowed(baseLocked).includes('X')||!box.allowed(baseLocked).includes('2'))throw new Error('A base-locked game must remain open to complementary outcomes by default.');
+ const explicitComplementLock={...baseLocked,complementLocked:true};
+ if(box.allowed(explicitComplementLock).join('')!=='1')throw new Error('An explicitly complementary-locked game must remain fixed to its selected outcome.');
+ const lockedAlternative={picks:{...sourcePicks,0:['X']},complementarySourceGames:[0]};
+ if(!box.check(lockedAlternative,[baseLocked,...games.slice(1)]))throw new Error('Complementary validator rejected an alternative on a base-locked but complement-unlocked game.');
+ if(box.check(lockedAlternative,[explicitComplementLock,...games.slice(1)]))throw new Error('Complementary validator accepted an alternative on an explicitly complement-locked game.');
+
  if(JSON.stringify(sourcePicks)!==original)throw new Error('Complementary validation must not mutate the original main form');
  const sourceTicks=Object.values(sourcePicks).reduce((n,p)=>n*p.length,1);
  const complementaryTicks=Object.values(complementaryPicks).reduce((n,p)=>n*p.length,1);
