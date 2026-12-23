@@ -2650,7 +2650,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
  const generated=box.pendingComplementaryForms||[];
- const patterns=box.complementaryMeta?.patternCounts||{};
+ const patterns=box.pendingComplementaryMeta?.patternCounts||{};
  if(generated.length!==50)throw new Error('Price-constrained test returned '+generated.length+'/50: '+elements.complementaryStatus.textContent);
  const pricedDestinationForms=generated.filter(f=>f.complementaryPattern!=='single-outcome-coverage');
  if(pricedDestinationForms.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('A destination complement escaped the requested 4099–4608 price band: '+pricedDestinationForms.filter(f=>box.price(f)<4099||box.price(f)>4608).slice(0,8).map(f=>f.complementaryPattern+':'+box.price(f)).join(','));
@@ -2781,8 +2781,8 @@ console.log('PASS: visible app header displays release 11.42 and contains no sta
  const generated=box.pendingComplementaryForms||[],patterns=box.pendingComplementaryMeta?.patternCounts||{};
  const destination=generated.filter(f=>['single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
  const addedByGame=games.map(g=>({index:g.index,added:generated.reduce((n,f)=>n+(f.picks?.[g.index]||[]).filter(v=>!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[g.index]||[]).includes(v)).length,0)}));
- if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.complementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
- if(destination.length===0)throw new Error('REAL EXPORT: no destination pattern selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta?.patternAvailability));
+ if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.pendingComplementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
+ if(destination.length===0)throw new Error('REAL EXPORT: no destination pattern selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta?.patternAvailability));
  if(destination.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('REAL EXPORT: destination form outside 4099–4608 price band.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('REAL EXPORT: parent 2x cap exceeded.');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('REAL EXPORT: main forms were mutated.');
