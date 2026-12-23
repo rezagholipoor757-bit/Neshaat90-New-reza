@@ -1956,6 +1956,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const match13X=generated.filter(f=>JSON.stringify(f.picks[12])==='["X"]');
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
  if(!match13X.length)throw new Error('Actual complementary generator did not create match 13 as single X against mandatory program=1 + personal=2');
+ const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
+ if(!selectedPatterns.has('triple-to-away-single'))throw new Error('Actual complementary batch failed to select the triple plus away-single pattern when the away single is on the lower-index match.');
+ if(!selectedPatterns.has('two-singles-reinvest'))throw new Error('Actual complementary batch failed to select the two-singles reinvestment pattern when two double source matches are available.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
  if(match13X.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 X override is not marked as a true complementary form');
