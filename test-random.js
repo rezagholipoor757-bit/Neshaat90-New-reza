@@ -2220,21 +2220,35 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: unmatched or unverified fixtures cannot reuse stale probabilities, stats, or program picks.');
 }
 
-// Recent-form aggregation must ignore rows that do not actually contain the requested team.
+// Recent-form aggregation must filter by team before taking the latest five; H2H must match the exact pair.
 {
  const start=source.indexOf('function summarizeTeamRecentFixtures(');
  const end=source.indexOf('\nfunction summarizeHeadToHead',start);
  if(start<0||end<0)throw new Error('Recent-form summarizer boundaries missing');
  const box={};vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.summarize=summarizeTeamRecentFixtures;',box);
- const rows=[
+ const unrelated=Array.from({length:5},(_,i)=>({fixture:{status:{short:'FT'}},teams:{home:{id:30+i},away:{id:40+i}},goals:{home:0,away:4}}));
+ const relevant=[
   {fixture:{status:{short:'FT'}},teams:{home:{id:10},away:{id:20}},goals:{home:2,away:1}},
-  {fixture:{status:{short:'FT'}},teams:{home:{id:30},away:{id:40}},goals:{home:0,away:4}},
-  {fixture:{status:{short:'FT'}},teams:{home:{id:20},away:{id:10}},goals:{home:1,away:1}}
+  {fixture:{status:{short:'FT'}},teams:{home:{id:20},away:{id:10}},goals:{home:1,away:1}},
+  {fixture:{status:{short:'FT'}},teams:{home:{id:10},away:{id:21}},goals:{home:3,away:0}},
+  {fixture:{status:{short:'FT'}},teams:{home:{id:22},away:{id:10}},goals:{home:0,away:2}},
+  {fixture:{status:{short:'FT'}},teams:{home:{id:10},away:{id:23}},goals:{home:1,away:2}},
+  {fixture:{status:{short:'FT'}},teams:{home:{id:10},away:{id:24}},goals:{home:5,away:0}}
  ];
- const stats=box.summarize(rows,10);
- if(stats.count!==2||stats.points!==4||stats.avgGoalsFor!==1.5||stats.avgGoalsAgainst!==1)throw new Error('Recent form must count only fixtures involving the requested team and orient home/away scores correctly.');
- console.log('PASS: recent-form statistics exclude unrelated rows and calculate goals/points from the correct team perspective.');
+ const stats=box.summarize([...unrelated,...relevant],10);
+ if(stats.count!==5||stats.points!==10||stats.avgGoalsFor!==1.8||stats.avgGoalsAgainst!==0.8)throw new Error('Recent form must filter to the requested team before selecting its latest five fixtures.');
+ const h2hStart=end,h2hEnd=source.indexOf('\nasync function fetchSmartStatsForGame',h2hStart);
+ const h2hBox={};vm.createContext(h2hBox);
+ vm.runInContext(source.slice(h2hStart,h2hEnd)+';this.summarize=summarizeHeadToHead;',h2hBox);
+ const h2hRows=[
+  {fixture:{status:{short:'FT'}},teams:{home:{id:10},away:{id:20}},goals:{home:1,away:1}},
+  {fixture:{status:{short:'FT'}},teams:{home:{id:30},away:{id:40}},goals:{home:0,away:0}},
+  {fixture:{status:{short:'FT'}},teams:{home:{id:20},away:{id:10}},goals:{home:2,away:1}}
+ ];
+ const h2h=h2hBox.summarize(h2hRows,10,20);
+ if(h2h.count!==2||h2h.drawRate!==0.5)throw new Error('H2H must count only meetings between the exact two teams, in either home/away order.');
+ console.log('PASS: recent form selects the latest five relevant team matches and H2H excludes unrelated fixtures.');
 }
 
 // Head-to-head-only evidence must still be used when recent team form is unavailable.
