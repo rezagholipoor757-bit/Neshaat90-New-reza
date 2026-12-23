@@ -507,13 +507,25 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
 function rotationCountsForGame(index,priorSnapshot=null){
  if(priorSnapshot&&priorSnapshot[index])return priorSnapshot[index];
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
- forms.forEach(f=>{if(!String(f.method||'').startsWith('Random'))return;const picks=f.picks?.[index]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
+ forms.forEach(f=>{if(!String(f.method||'').startsWith('Random')||f.locked!==true)return;const picks=f.picks?.[index]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
+ return {counts,total};
+}
+function analyticsRandomCountsForGame(index){
+ const counts={'1':0,X:0,'2':0};let total=0;
+ if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
+ forms.forEach(f=>{
+  if(String(f.method||'')!=='Random')return;
+  const picks=f.picks?.[index]||[];
+  if(!picks.length)return;
+  total++;
+  OUT.forEach(v=>{if(picks.includes(v))counts[v]++});
+ });
  return {counts,total};
 }
 function rotationPrimaryCountsForGame(index){
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
  forms.forEach(f=>{
-  if(!String(f.method||'').startsWith('Random'))return;
+  if(!String(f.method||'').startsWith('Random')||f.locked!==true)return;
   const picks=f.picks?.[index]||[];
   if(picks.length!==1)return;
   counts[picks[0]]++;total++;
@@ -1883,7 +1895,7 @@ function renderAnalytics(){
  const rotationHelpWasOpen=!!rotationContainer?.querySelector('details.help-tip')?.open;
  const report=formErrorReport();
  const rows=games.map((g,i)=>{
-  const {counts,total}=rotationCountsForGame(i),target=baseWeightsForGame(g,{'1':45,X:30,'2':25});
+  const {counts,total}=analyticsRandomCountsForGame(i),target=baseWeightsForGame(g,{'1':45,X:30,'2':25});
   const pct=v=>total?Math.round(counts[v]/total*100):0;
   const flags=g.voided?[]:OUT.filter(v=>g.allowed.includes(v)&&pct(v)<Math.max(3,target[v]*.55));
   const status=g.voided?'مسابقه لغوشده خنثی است؛ در چرخش و ارزیابی محاسبه نمی‌شود':!total?'هنوز فرم Random برای این بازی ثبت نشده است':flags.length?`گردش ضعیف: ${flags.map(v=>v==='1'?'۱':v==='X'?'X':'۲').join('، ')}؛ وزن این گزینه‌ها در تولید بعدی افزایش می‌یابد`:'پوشش قابل قبول';
