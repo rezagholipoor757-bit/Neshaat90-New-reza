@@ -1275,14 +1275,24 @@ async function syncFinishedResults(showAlert=false){
    }
    let fx=null,fallbackFailed=false;
    if(Array.isArray(cache[day])){
-    if(g.fixtureId)fx=cache[day].find(f=>String(f.fixture?.id||'')===String(g.fixtureId))||null;
-    if(!fx)fx=findFixture(cache[day],g.home,g.away);
+    // A saved fixture ID is only a hint: validate it before trusting it.
+    if(g.fixtureId){
+     const byId=cache[day].find(f=>String(f.fixture?.id||'')===String(g.fixtureId))||null;
+     if(byId&&fixtureMatchesGameIdentity(byId,g,day))fx=byId;
+    }
+    // A stale/mismatched ID must never block a fresh team-and-date match.
+    if(!fx){
+     const byTeams=findFixture(cache[day],g.home,g.away);
+     if(byTeams&&fixtureMatchesGameIdentity(byTeams,g,day))fx=byTeams;
+    }
    }
    if(!fx&&g.fixtureId){
-    try{const d=await apiCall('/fixtures?id='+encodeURIComponent(g.fixtureId),key);fx=d.response?.[0]||null;}
-    catch(e){fallbackFailed=true;errors.push(String(e.message||e));}
+    try{
+     const d=await apiCall('/fixtures?id='+encodeURIComponent(g.fixtureId),key);
+     const byId=d.response?.[0]||null;
+     if(byId&&fixtureMatchesGameIdentity(byId,g,day))fx=byId;
+    }catch(e){fallbackFailed=true;errors.push(String(e.message||e));}
    }
-   if(fx&&!fixtureMatchesGameIdentity(fx,g,day))fx=null;
    if(!fx){
     if(cache[day]?.error){failed++;errors.push(cache[day].error);}
     else if(fallbackFailed)failed++;
