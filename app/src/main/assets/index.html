@@ -2038,7 +2038,7 @@ async function fetchOddsForGame(i,id){
  if(!key||!id||!g)return false;
  const dailyFx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null,quickFx=quickFixtures.find(f=>String(f.fixture?.id)===String(id))||null,fx=dailyFx||quickFx;
  const identityGame={...g,homeTeamId:null,awayTeamId:null};
- const expectedDay=String(fx?.fixture?.date||'').slice(0,10)||(dailyFx?($('oddsDate')?.value||undefined):(quickFx?(quickFixtureDate||undefined):(g.fixtureDate||undefined)));
+ const fixtureDay=String(fx?.fixture?.date||'').slice(0,10),expectedDay=(quickFx&&g.fixtureDate&&g.fixtureDate===quickFixtureDate)?(quickFixtureDate||undefined):(dailyFx?($('oddsDate')?.value||undefined):(quickFx?(quickFixtureDate||undefined):(g.fixtureDate||undefined)));
  if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,expectedDay)){
   g.fixtureId='';g.homeTeamId=null;g.awayTeamId=null;
   const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};
@@ -2096,7 +2096,7 @@ async function fetchSelectedOdds(){
    const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null;
    // شناسه و نام تیم‌ها باید برای همان مسابقه تطبیق داشته باشند؛ شناسه انتخابی قدیمی مجاز به اتصال ضریب اشتباه نیست.
    const identityGame={...g,homeTeamId:null,awayTeamId:null};
-   const expectedDay=String(fx?.fixture?.date||'').slice(0,10)||selectedDate||undefined;
+   const expectedDay=selectedDate||g.fixtureDate||String(fx?.fixture?.date||'').slice(0,10)||undefined;
    if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,expectedDay)||!fx.teams?.home?.id||!fx.teams?.away?.id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};missing++;continue;}
    g.homeTeamId=Number(fx.teams.home.id);
    g.awayTeamId=Number(fx.teams.away.id);
