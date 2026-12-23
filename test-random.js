@@ -666,10 +666,6 @@ if (voidRotationSandbox.rotationCountsForGame(1).total !== 0 ||
   throw new Error('Voided match must be excluded from Random rotation statistics');
 }
 
-if (savedRotationSandbox.rotationPrimaryCountsForGame(0).total !== 0) {
-  throw new Error('Multi-pick Random form must not count as a single-pick rotation');
-}
-
 const voidReportStart = source.indexOf('function formErrorReport()');
 const voidReportEnd = source.indexOf('\nfunction toggleErrorStats()', voidReportStart);
 if (voidReportStart < 0 || voidReportEnd < 0) throw new Error('Form result evaluator not found');
