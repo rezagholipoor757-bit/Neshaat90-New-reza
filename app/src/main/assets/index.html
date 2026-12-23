@@ -1232,27 +1232,42 @@ function setActualResult(i,v){const result=canonicalResult(v);if(v!==''&&!result
 async function syncFinishedResults(showAlert=false){
  const key=$('footballApiKey')?.value.trim()||'';
  const date=$('resultsDate')?.value||tehranDateOffset(-1);
- if(!key){$('resultsSyncStatus').textContent='برای دریافت خودکار، کلید API-Football را در بخش ضرایب آنلاین وارد کن.';if(showAlert)alert('ابتدا کلید API-Football را در بخش ضرایب آنلاین وارد کن.');return}
+ if(!key){$('resultsSyncStatus').textContent='کلید API-Football وارد نشده یا در این گوشی ذخیره نشده است. در بخش ضرایب آنلاین کلید را وارد و ذخیره کن.';if(showAlert)alert('ابتدا کلید API-Football را وارد کن.');return}
  if(!$('resultsDate')?.value)$('resultsDate').value=date;
  const targets=games.map((g,i)=>({g,i})).filter(x=>x.g.enabled&&!x.g.voided&&x.g.home&&x.g.away);
  if(!targets.length){$('resultsSyncStatus').textContent='مسابقه فعالی برای بررسی وجود ندارد.';return}
- $('resultsSyncStatus').textContent=`در حال دریافت نتایج نهایی ${date} و تطبیق با ${fa(targets.length)} مسابقه...`;
- let imported=0,notFinished=0,notMatched=0,failed=0;const cache={};
+ $('resultsSyncStatus').textContent=`در حال دریافت فهرست نتایج ${date} و تطبیق با ${fa(targets.length)} مسابقه...`;
+ let imported=0,notFinished=0,notMatched=0,failed=0;const cache={},errors=[];
  for(const {g,i} of targets){
   try{
-   let fx=null;const savedId=g.fixtureId||oddsData[i]?.fixtureId;
-   if(savedId){const d=await apiCall('/fixtures?id='+encodeURIComponent(savedId),key);fx=d.response?.[0]||null;}
-   else {const day=g.fixtureDate||date;if(!cache[day]){const d=await apiCall('/fixtures?date='+encodeURIComponent(day)+'&timezone=Asia%2FTehran',key);cache[day]=Array.isArray(d.response)?d.response:[];}fx=findFixture(cache[day],g.home,g.away);}
-   if(!fx){notMatched++;continue;}
+   const day=g.fixtureDate||date;
+   if(!cache[day]){
+    try{const d=await apiCall('/fixtures?date='+encodeURIComponent(day)+'&timezone=Asia%2FTehran',key);cache[day]=Array.isArray(d.response)?d.response:[];}
+    catch(e){cache[day]={error:String(e.message||e)};}
+   }
+   let fx=null;
+   if(Array.isArray(cache[day]))fx=findFixture(cache[day],g.home,g.away);
+   if(!fx&&g.fixtureId){
+    try{const d=await apiCall('/fixtures?id='+encodeURIComponent(g.fixtureId),key);fx=d.response?.[0]||null;}
+    catch(e){errors.push(String(e.message||e));}
+   }
+   if(!fx){
+    if(cache[day]?.error){failed++;errors.push(cache[day].error);}
+    else notMatched++;
+    continue;
+   }
    const status=String(fx.fixture?.status?.short||'').toUpperCase();
    if(!['FT','AET','PEN'].includes(status)||!Number.isFinite(Number(fx.goals?.home))||!Number.isFinite(Number(fx.goals?.away))){notFinished++;continue;}
    const result=resultFromGoals(fx.goals.home,fx.goals.away);
    if(setAutomaticResult(i,result))imported++;
-   g.fixtureId=fx.fixture?.id||g.fixtureId;g.fixtureDate=fx.fixture?.date?String(fx.fixture.date).slice(0,10):(g.fixtureDate||date);g.fixtureStatus=status;g.fixtureStatusLong=fx.fixture?.status?.long||'Finished';
-  }catch(e){failed++;}
+   g.fixtureId=String(fx.fixture?.id||g.fixtureId||'');g.fixtureDate=fx.fixture?.date?String(fx.fixture.date).slice(0,10):day;g.fixtureStatus=status;g.fixtureStatusLong=fx.fixture?.status?.long||'Finished';
+   if(fx.teams?.home?.id)g.homeTeamId=Number(fx.teams.home.id);
+   if(fx.teams?.away?.id)g.awayTeamId=Number(fx.teams.away.id);
+  }catch(e){failed++;errors.push(String(e.message||e));}
  }
  save();renderAnalytics();renderGames();renderForms();
- const msg=`ثبت شد: ${fa(imported)} نتیجه جدید/اصلاح‌شده | قبلاً ثبت‌شده یا بدون تغییر: ${fa(targets.length-imported-notFinished-notMatched-failed)} | هنوز نهایی نشده: ${fa(notFinished)} | تطبیق پیدا نشد: ${fa(notMatched)} | خطای سرویس: ${fa(failed)}.`;
+ const uniqueErrors=[...new Set(errors)].slice(0,2);
+ const msg=`ثبت شد: ${fa(imported)} نتیجه جدید/اصلاح‌شده | قبلاً ثبت‌شده یا بدون تغییر: ${fa(targets.length-imported-notFinished-notMatched-failed)} | هنوز نهایی نشده: ${fa(notFinished)} | تطبیق پیدا نشد: ${fa(notMatched)} | خطای سرویس: ${fa(failed)}.`+(uniqueErrors.length?' علت گزارش‌شده از سرویس: '+uniqueErrors.join('؛ '):'');
  $('resultsSyncStatus').textContent=msg;
  if(notFinished===0&&failed===0){try{localStorage.setItem('neshaat90_last_results_sync',JSON.stringify({date,at:new Date().toISOString()}));}catch(e){}}
  if(showAlert)alert(msg);
