@@ -1497,7 +1497,13 @@ function prepareComplementaryCandidate(f,ag){
 function complementaryStats(batch,ag){
  // مسابقه لغوشده در ساختار نمایش می‌ماند، اما هیچ نتیجه‌ای از آن وارد آمار پوشش نمی‌شود.
  const perGame=ag.map(g=>({index:g.index,home:g.home,away:g.away,voided:!!g.voided,counts:{'1':0,X:0,'2':0}}));
- for(const f of batch)for(const row of perGame){if(row.voided)continue;for(const v of f.picks?.[row.index]||[])if(valid(v))row.counts[v]++;}
+ for(const f of batch)for(const row of perGame){
+  if(row.voided)continue;
+  const game=ag.find(g=>g.index===row.index);
+  const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,game):row.index;
+  if(pickIndex===null||pickIndex===undefined)continue;
+  for(const v of f.picks?.[pickIndex]||[])if(valid(v))row.counts[v]++;
+ }
  return perGame;
 }
 function complementaryScore(f,ag,coverage,pairSeen){
@@ -1982,18 +1988,22 @@ function renderComplementaryBatch(){
  const shownMeta=isPreview?(pendingComplementaryMeta||{}):(complementaryMeta||{});
  const resultSummary=(()=>{
   let completed=0,waiting=0,zero=0,one=0,multi=0,best=null;
-  const errorRows=[];
   for(const f of batch){
    let errors=0,known=0;
-   for(const g of snapGames(f)){
-    if(!hasCountableActualResult(g.index)){waiting++;continue;}
-    known++;if(!(f.picks?.[g.index]||[]).includes(actualResults[g.index]))errors++;
+   const snapshots=snapGames(f);
+   for(const g of snapshots){
+    const currentGame=games.find(candidate=>{
+     const mapped=typeof formGamePickIndex==='function'?formGamePickIndex(f,candidate):candidate.index;
+     return mapped===Number(g.index);
+    });
+    const currentIndex=currentGame?.index;
+    if(!currentGame||!hasCountableActualResult(currentIndex)){waiting++;continue;}
+    known++;if(!(f.picks?.[g.index]||[]).includes(actualResults[currentIndex]))errors++;
    }
-   if(known===snapGames(f).length&&known>0){
+   if(known===snapshots.length&&known>0){
     completed++;if(errors===0)zero++;else if(errors===1)one++;else multi++;
     if(best===null||errors<best)best=errors;
    }
-   errorRows.push({errors,known,total:snapGames(f).length});
   }
   const fullyKnown=completed===batch.length&&batch.length>0;
   return `<div class="condition"><b>ارزیابی نتیجه فرم‌های مکمل</b><div class="grid3"><div class="stat">بدون خطا<b>${fa(zero)}</b></div><div class="stat">یک خطا<b>${fa(one)}</b></div><div class="stat">دو خطا و بیشتر<b>${fa(multi)}</b></div></div><p class="muted">${completed? `فرم ارزیابی‌شده: ${fa(completed)} از ${fa(batch.length)}؛ کمترین خطا: ${best===0?'بدون خطا':fa(best)+' خطا'}.`:'هنوز نتیجه کافی برای ارزیابی کامل ثبت نشده است.'} ${fullyKnown?'نتیجه همه مسابقات برای همه فرم‌ها ثبت شده است.':'تا ثبت نتیجه همه مسابقات، آمار نهایی قطعی نیست.'}</p></div>`;
