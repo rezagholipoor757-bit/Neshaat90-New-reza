@@ -737,7 +737,7 @@ if (combinedReport.completed !== 2 || combinedReport.counts[2] !== 1 ||
 // Manual user-entered results remain countable; API results require FT/AET/PEN.
 {
  const start=source.indexOf('function hasCountableActualResult(index)');
- const end=source.indexOf('\\nfunction setGameVoided(',start);
+ const end=source.indexOf('\nfunction setGameVoided(',start);;
  if(start<0||end<0)throw new Error('Countable result helper boundaries missing');
  const box={valid:v=>['1','X','2'].includes(v),actualResults:{0:'1',1:'X',2:'2',3:'2',4:'X'},manualActualResults:{3:'2',4:undefined},
   games:[{fixtureStatus:'NS'},{fixtureStatus:'PST'},{fixtureStatus:'1H'},{fixtureStatus:'NS'},{fixtureStatus:'FT'}]};
