@@ -1547,8 +1547,9 @@ function generateComplementaryBatch(){
   const overall=Number(previousFeedback.avgGapGain||0);
   const patternBonus=Math.max(-1.25,Math.min(1.25,(avg-overall)*.15));
   const affected=[...(f.complementarySourceGames||[]),...(f.complementaryDestinationGames||[])];
-  const gapBonus=affected.some(i=>previousGapIndices.has(Number(i)))?.35:0;
-  return patternBonus+gapBonus;
+  const priorAdded=previousFeedback.perGameAdded||{};
+  const spreadBonus=affected.reduce((sum,i)=>{const index=Number(i),row=priorAdded[index]||{},added=Number(row['1']||0)+Number(row.X||0)+Number(row['2']||0);return sum+(previousGapIndices.has(index)?.35:(added>0?-Math.min(.25,added*.015):.12));},0);
+  return patternBonus+spreadBonus;
  };
  let min=readNum('complementaryMin'),max=readNum('complementaryMax');
  if(!Number.isFinite(min))min=readNum('minForm');
