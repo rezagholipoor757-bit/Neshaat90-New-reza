@@ -1753,6 +1753,28 @@ function generateComplementaryBatch(){
   for(const key of keys)pairSeen.add(key);
   coveredGames.add(g.index);
  }
+ // اگر الگوی واقعیِ قابل‌اجرا در نامزدها موجود باشد، حداقل یک نمونه از آن را پیش از انتخاب عمومی نگه دار.
+ // این حداقلِ تنوعِ ساختاری است، نه سهمیهٔ ثابت تعداد تک/دابل/تریپل.
+ const reservePattern=(pattern)=>{
+  if(chosen.length>=requested||chosen.some(f=>f.complementaryPattern===pattern))return;
+  let best=-1,bestScore=-Infinity;
+  for(let i=0;i<remaining.length;i++){
+   const f=remaining[i];if(f.complementaryPattern!==pattern)continue;
+   const gain=complementaryScore(f,ag,coverage,pairSeen);if(gain<=-999)continue;
+   const sourceId=f.complementarySourceId||'no-source';
+   const score=gain-(sourceUse.get(sourceId)||0)*2.5;
+   if(score>bestScore){bestScore=score;best=i;}
+  }
+  if(best<0)return;
+  const f=remaining.splice(best,1)[0];chosen.push(f);
+  const sourceId=f.complementarySourceId||'no-source';
+  sourceUse.set(sourceId,(sourceUse.get(sourceId)||0)+1);
+  stageCounts[pattern]=(stageCounts[pattern]||0)+1;
+  for(const g of ag)for(const v of f.picks?.[g.index]||[])if(coverage[g.index])coverage[g.index][v]++;
+  const keys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
+  for(const key of keys)pairSeen.add(key);
+ };
+ for(const pattern of ['triple-to-away-single','two-singles-reinvest','single-plus-destination'])reservePattern(pattern);
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -1789,7 +1811,7 @@ function generateComplementaryBatch(){
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},method:'dynamic-coverage-gap-optimization',appVersion:'11.36'};
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},method:'dynamic-coverage-gap-optimization',appVersion:'11.36'};
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
