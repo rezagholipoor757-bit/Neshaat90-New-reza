@@ -2006,6 +2006,21 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
 }
 
+// Analytics UI regression: keep only the five requested counters in a compact panel.
+{
+ const start=source.indexOf('function renderAnalytics(){');
+ const end=source.indexOf('function saveOddsSettings()',start);
+ const fn=source.slice(start,end);
+ for(const label of ['فرم بدون خطا','فرم تک‌خطا','فرم دوخطا','نظر برنامه درست','نظر برنامه غلط']) {
+  if(!fn.includes(label)) throw new Error('Missing requested analytics counter: '+label);
+ }
+ for(const old of ['گزارش پوشش و ساختار فرم‌های Random','ارزیابی نتایج','فرم‌های سالم</h3>','آمار تجمیعی خطاها']) {
+  if(fn.includes(old)) throw new Error('Verbose analytics block must be removed: '+old);
+ }
+ if(!source.includes('.analytics-mini-grid .stat{min-width:0;padding:7px 4px')) throw new Error('Compact analytics styling is missing.');
+ console.log('PASS: analytics shows only clean/one-error/two-error and program correct/wrong in compact cards.');
+}
+
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
