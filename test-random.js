@@ -1963,6 +1963,19 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: complementary pool reserves capacity for all patterns; isolated singles have no fixed scoring bonus; error buckets expose a consistency total.');
 }
 
+// Regression: the program must be able to fetch real recent-form and H2H evidence.
+{
+ for(const token of ['function summarizeTeamRecentFixtures','function summarizeHeadToHead','function fetchSmartStatsForGame','/fixtures?team=','/fixtures/headtohead?h2h=','fetchSmartStatsForSelected()']) {
+  if(!source.includes(token)) throw new Error('Missing recent-form integration: '+token);
+ }
+ const start=source.indexOf('function summarizeTeamRecentFixtures');
+ const end=source.indexOf('function marketRisk(p)',start);
+ const statsSource=source.slice(start,end);
+ if(!statsSource.includes("['FT','AET','PEN']")) throw new Error('Recent form must ignore unfinished or abandoned fixtures.');
+ if(!statsSource.includes('pointsRate:count?points/(count*3):null')) throw new Error('Recent form points rate must be normalized by 3 points per match.');
+ console.log('PASS: recent five-game form and head-to-head endpoints are wired; unfinished fixtures are excluded.');
+}
+
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
