@@ -666,27 +666,6 @@ if (voidRotationSandbox.rotationCountsForGame(1).total !== 0 ||
   throw new Error('Voided match must be excluded from Random rotation statistics');
 }
 
-// Saved Random forms must count even while they remain unlocked for editing.
-const savedRotationSandbox = {
-  OUT: ['1', 'X', '2'],
-  games: [{ voided: false }],
-  forms: [
-    { method: 'Random', locked: false, picks: { 0: ['1', 'X'] } },
-    { method: 'Random مکمل', locked: false, picks: { 0: ['2'] } },
-    { method: 'Manual', locked: true, picks: { 0: ['2'] } }
-  ],
-  isGameVoided: () => false
-};
-vm.createContext(savedRotationSandbox);
-vm.runInContext(
-  source.slice(voidRotationStart, voidRotationEnd) +
-  ';this.rotationCountsForGame=rotationCountsForGame;this.rotationPrimaryCountsForGame=rotationPrimaryCountsForGame;',
-  savedRotationSandbox
-);
-const savedCounts = savedRotationSandbox.rotationCountsForGame(0);
-if (savedCounts.total !== 1 || savedCounts.counts['1'] !== 1 || savedCounts.counts.X !== 1) {
-  throw new Error('Saved unlocked Random forms must appear in per-match coverage counts');
-}
 if (savedRotationSandbox.rotationPrimaryCountsForGame(0).total !== 0) {
   throw new Error('Multi-pick Random form must not count as a single-pick rotation');
 }
@@ -1331,6 +1310,22 @@ if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new E
  if(counts.counts['1']!==2||counts.counts.X!==1||counts.counts['2']!==1||counts.total!==2)throw new Error('Rotation must count all picks in locked forms and ignore unlocked forms that are replaced by the next batch');
 }
 
+
+// Analytics must see saved editable Random forms, without changing locked-only rotation feedback.
+{
+ const start=source.indexOf('function analyticsRandomCountsForGame(index)');
+ const end=source.indexOf('\\nfunction rotationPrimaryCountsForGame(',start);
+ if(start<0||end<0)throw new Error('Analytics Random counter not found');
+ const box={OUT:['1','X','2'],forms:[
+  {method:'Random',locked:false,picks:{0:['1','X']}},
+  {method:'Random مکمل',locked:false,picks:{0:['2']}},
+  {method:'Manual',locked:true,picks:{0:['2']}}
+ ],isGameVoided:()=>false};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.analyticsRandomCountsForGame=analyticsRandomCountsForGame;',box);
+ const counts=box.analyticsRandomCountsForGame(0);
+ if(counts.total!==1||counts.counts['1']!==1||counts.counts.X!==1)throw new Error('Analytics must count saved editable main Random forms only');
+}
 
 // Regression: a single allowed base outcome may be expanded to a double when the price plan requires it.
 {
