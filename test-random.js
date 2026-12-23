@@ -749,6 +749,18 @@ if (combinedReport.completed !== 2 || combinedReport.counts[2] !== 1 ||
   throw new Error('Only manual results or official FT/AET/PEN results may be counted as completed');
  }
  console.log('PASS: stale NS/PST/in-play result values are excluded; manual and official finished results are counted.');
+  // Every display, analytics and odds-refresh consumer must use the same authoritative result gate.
+  const consumers=[
+   ['form tooltip', 'title="\u0024{hasCountableActualResult(g.index)?'],
+   ['result legend', 'games.some((g,i)=>hasCountableActualResult(i))'],
+   ['program result analytics', 'filter(x=>!x.g.voided&&hasCountableActualResult(x.i))'],
+   ['manual odds refresh', 'if(!hasCountableActualResult(i)){delete next.programPick'],
+   ['result dropdown', 'hasCountableActualResult(i)&&actualResults[i]==='],
+   ['automatic program refresh', 'if(recommendation&&!hasCountableActualResult(i)&&!o?.programPick)']
+  ];
+  for(const [label,needle] of consumers)if(!source.includes(needle))throw new Error('Stale result bypasses the authoritative result gate in '+label);
+  if(source.includes('filter(x=>!x.g.voided&&valid(x.r))'))throw new Error('Program analytics still counts stale result values');
+  console.log('PASS: stale NS/PST/in-play results are excluded from forms, result dropdown, legend, program analytics and odds/prediction refresh.');
 }
 
 // ثبت نتایج واقعی نباید هیچ مسیر اصلاح نتیجه‌محور یا فرم «Random ترمیم نتیجه» ایجاد کند.
