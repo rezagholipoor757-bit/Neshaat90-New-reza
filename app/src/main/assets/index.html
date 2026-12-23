@@ -1937,6 +1937,8 @@ async function fetchSelectedOdds(){
  let matched=0,missing=0,failed=0,statsOk=0,statsFailed=0,done=0;
  const targets=games.map((g,i)=>({g,i})).filter(x=>x.g.enabled&&x.g.home&&x.g.away);
  for(const {g,i} of targets){
+  // شناسه و آمار بازی قبلی پیش از تطبیق تاریخ جدید پاک می‌شود تا به مسابقه تازه نچسبد.
+  g.fixtureId='';g.homeTeamId=null;g.awayTeamId=null;
   const autoMatch=findFixture(fetchedFixtures,g.home,g.away);
   const selectedId=$(`fixture_${i}`)?.value||'';const id=selectedId||(autoMatch?String(autoMatch.fixture?.id||''):'');
   if(!id){missing++;continue}
@@ -1950,13 +1952,15 @@ async function fetchSelectedOdds(){
    g.homeTeamId=Number(fx.teams.home.id);
    g.awayTeamId=Number(fx.teams.away.id);
    g.fixtureId=String(id);
-   const market=row?extractMarket(row):null;
+   const market=row?extractMarket(row):null,old=oddsData[i],sameFixture=String(old?.fixtureId||'')===String(id),history=Array.isArray(old?.history)?old.history.slice(-9):[];
    if(market){
-    const old=oddsData[i],history=Array.isArray(old?.history)?old.history.slice(-9):[];
     history.push({at:new Date().toISOString(),odds:market.odds,prob:market.prob});
-    oddsData[i]={...market,fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||g.home,away:fx?.teams?.away?.name||g.away,...(old?.smartStats?{smartStats:old.smartStats}:{})};
+    oddsData[i]={...market,fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||g.home,away:fx?.teams?.away?.name||g.away,...(sameFixture&&old?.smartStats?{smartStats:old.smartStats}:{})};
     matched++;
-   }else missing++;
+   }else{
+    if(!sameFixture)oddsData[i]={fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||g.home,away:fx?.teams?.away?.name||g.away};
+    missing++;
+   }
   }catch(e){failed++;}
  }
  // پس از تطبیق و ثبت شناسه‌ها، آمار تیمی خودکار دریافت می‌شود؛ بدون دکمه جداگانه.
