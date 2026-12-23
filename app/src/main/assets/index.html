@@ -1835,7 +1835,7 @@ function generateComplementaryBatch(){
  const auditText=coverageAudit.map(({g,before,added,after,low})=>
   `بازی ${fa(g.index+1)}: قبل ۱/${fa(before['1'])}، X/${fa(before.X)}، ۲/${fa(before['2'])}؛ افزوده ۱/${fa(added['1'])}، X/${fa(added.X)}، ۲/${fa(added['2'])}؛ نهایی ۱/${fa(after['1'])}، X/${fa(after.X)}، ۲/${fa(after['2'])}${low.length?'؛ کم‌پوشش: '+low.join('، '):'؛ متعادل'}`
  ).join(' | ');
- const changedToSingle=chosen.filter(f=>(f.complementarySourceGames||[]).some(i=>(f.picks?.[i]||[]).length===1));
+ const changedToSingle=chosen.filter(f=>(f.complementarySourceGames||[]).some(i=>{const before=f.complementarySourceSnapshot?.picks?.[i]||[],after=f.picks?.[i]||[];return before.length>1&&after.length===1;}));
  const singleOutcomes=chosen.filter(f=>f.complementaryPattern==='single-outcome-coverage').length;
  const zeroComplement=ag.filter(g=>!g.voided&&!g.locked&&!chosen.some(f=>{
   const base=f.complementarySourceSnapshot?.picks||{};
