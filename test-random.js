@@ -2317,7 +2317,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(box.downloadedName!=='neshaat90-forms-analysis.json'||payload.forms.length!==300||payload.summary.formCount!==300||payload.complementaryForms.length!==50||payload.summary.complementaryFormCount!==50||!payload.summary.mandatoryPickAudit.passed) {
   throw new Error('Export must include all 300 main forms, all complementary forms and a passing mandatory-pick audit.');
  }
- if(!source.includes('onclick="exportForms()"'))throw new Error('The forms export button must invoke exportForms.');
+ if(!html.includes('onclick="exportForms()"'))throw new Error('The forms export button must invoke exportForms.');
  console.log('PASS: Android forms export includes all 300 main forms, the separate complementary batch, and the mandatory-pick audit.');
 }
 
