@@ -2090,7 +2090,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
     actualResults:{},manualActualResults:{},$:(id)=>staleElements[id]||null,fa:String,tehranDateOffset:()=> '2026-12-22',
     apiCall:async path=>({response:path.startsWith('/fixtures?date=')?[stale,correct]:[]}),
     findFixture:(rows,h,a)=>rows.find(x=>x.teams.home.name===h&&x.teams.away.name===a)||null,
-    fixtureMatchesGameIdentity:(x,g,day)=>x.teams.home.id===g.homeTeamId&&x.teams.away.id===g.awayTeamId&&x.fixture.date.slice(0,10)===day,
+    fixtureMatchesGameIdentity:(x,g,day)=>((x.teams.home.id===g.homeTeamId&&x.teams.away.id===g.awayTeamId)||(x.teams.home.name===g.home&&x.teams.away.name===g.away))&&x.fixture.date.slice(0,10)===day,
     resultFromGoals:(h,a)=>h>a?'1':h<a?'2':'X',setAutomaticResult:(i,v)=>{staleBox.actualResults[i]=v;return true;},
     save:()=>{},renderAnalytics:()=>{},renderGames:()=>{},renderForms:()=>{},renderComplementaryBatch:()=>{},
     localStorage:{setItem:()=>{}}
