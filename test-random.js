@@ -1943,7 +1943,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   const picks={};for(let i=0;i<13;i++)picks[i]=['1'];
   return {id:'single-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
  });
- const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},complementaryCount:{value:'30'},complementaryMin:{value:''},complementaryMax:{value:''},minForm:{value:''}};
+ const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},complementaryCount:{value:'50'},complementaryMin:{value:''},complementaryMax:{value:''},minForm:{value:''}};
  const box={
   OUT,forms,games,complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,complementaryMeta:{},
   $:(id)=>elements[id]||{value:''},randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
@@ -2707,11 +2707,11 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   const before=JSON.stringify(forms.map(f=>f.picks));
   box.run();
   const generated=box.pendingComplementaryForms||[];
-  if(generated.length!==30)throw new Error(count+'-match generator returned '+generated.length+'/30: '+elements.complementaryStatus.textContent);
+  if(generated.length!==50)throw new Error(count+'-match generator returned '+generated.length+'/50: '+elements.complementaryStatus.textContent);
   if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error(count+'-match complement exceeded its parent 2x price cap');
   if(!generated.some(f=>Object.entries(f.picks).some(([i,p])=>p.length===1&&p[0]!=='1'&&!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[i]||[]).includes(p[0]))))throw new Error(count+'-match complements did not add a genuinely missing single outcome');
   if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error(count+'-match complementary generation mutated main forms');
-  console.log('PASS: '+count+'-match complementary batch creates 30 forms, uses live gap scoring, preserves main forms and stays within parent 2x price cap.');
+  console.log('PASS: '+count+'-match complementary batch creates 50 forms, uses live gap scoring, preserves main forms and stays within parent 2x price cap.');
  }
 }
 
