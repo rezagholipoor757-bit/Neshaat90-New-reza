@@ -2079,7 +2079,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   if(sandbox.actualResults[0]!=='2')throw new Error('Automatic result sync must never overwrite a manually confirmed result.');
   console.log('PASS: result sync imports FT scores, refreshes analysis and complementary views, and preserves manual results.');
  }
- \n})().catch(error=>{console.error(error);process.exitCode=1;});
+ })().catch(error=>{console.error(error);process.exitCode=1;});
 
 // End-to-end automatic fixture flow: fetching the daily list must immediately process
 // unique matches; old fixture IDs from a different date must never be reused implicitly.
