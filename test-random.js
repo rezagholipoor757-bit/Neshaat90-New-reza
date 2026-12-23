@@ -2377,6 +2377,21 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: head-to-head-only evidence is included and prediction evidence status is disclosed.');
 }
 
+// Selected fixture date is authoritative; never validate an old ID against its own stale date.
+{
+ const start=source.indexOf('async function fetchOddsForGame(');
+ const end=source.indexOf('async function fetchSelectedOdds(',start);
+ const single=source.slice(start,end);
+ const bulkStart=end,bulkEnd=source.indexOf('function summarizeTeamRecentFixtures',bulkStart);
+ const bulk=source.slice(bulkStart,bulkEnd);
+ if(!single.includes("(dailyFx?($('oddsDate')?.value||undefined)") ||
+    !single.includes("(quickFixtureDate||undefined)") ||
+    !bulk.includes("const expectedDay=selectedDate||g.fixtureDate||String(fx?.fixture?.date||'').slice(0,10)||undefined")) {
+  throw new Error('Selected date must override the fixture ID date in both single and bulk odds matching.');
+ }
+ console.log('PASS: selected day is authoritative in single and bulk fixture matching; stale IDs cannot validate themselves using their old date.');
+}
+
 // Reject stale fixture IDs when the saved team identity or expected match date differs.
 {
  const start=source.indexOf('function fixtureMatchesGameIdentity(');
