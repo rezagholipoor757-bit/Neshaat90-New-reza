@@ -2636,3 +2636,58 @@ if (!html.includes('نسخه ۱۱.۳۷ | فهرست جمع‌وجور مسابق
   throw new Error('Visible app header version does not match release 11.37.');
 }
 console.log('PASS: visible app header displays release 11.37 and contains no stale 11.36 label.');
+
+
+// Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
+{
+ const zlib=require('zlib');
+ const replay=JSON.parse(zlib.inflateSync(Buffer.from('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','base64')).toString('utf8'));
+ const games=replay.games.map(g=>({...g,enabled:true,required:g.required||[]}));
+ const forms=replay.forms.map(f=>({...f,method:'Random',repair:false}));
+ const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},
+  complementaryCount:{value:'50'},complementaryMin:{value:'4099'},complementaryMax:{value:'4608'},minForm:{value:'4099'}};
+ const box={
+  OUT:['1','X','2'],forms,games,complementaryForms:[],pendingComplementaryForms:[],
+  pendingComplementaryMeta:null,complementaryMeta:{},
+  $:id=>elements[id]||{value:''},randomGenerationGames:()=>games,
+  requiredPicksForRandom:g=>g.required||[],valid:v=>['1','X','2'].includes(v),
+  readNum:id=>id==='complementaryMin'?4099:id==='complementaryMax'?4608:NaN,
+  randomMaxPrice:()=>4608,
+  formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+  price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),1),
+  makeForm:(method,picks,ag,extra)=>({id:'replay-comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+  complementaryAllowed:g=>g.locked?[g.fixedPick||'1']:(g.allowed||['1','X','2']),
+  complementaryFormValid:(f,ag)=>{
+   const relaxed=new Set(f.complementarySourceGames||[]);
+   return ag.every(g=>{
+    const p=f.picks?.[g.index]||[];
+    return p.length>0&&p.every(v=>(g.allowed||['1','X','2']).includes(v))&&
+      (g.locked?(p.length===1&&p[0]===(g.fixedPick||'1')):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
+   });
+  },
+  save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
+ };
+ vm.createContext(box);
+ const helperStart=source.indexOf('function complementaryMask(p){');
+ const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
+ if(helperStart<0||helperEnd<0)throw new Error('Production complement scoring helpers missing for real-export replay.');
+ const productionHelpers='const OUT=["1","X","2"];'+
+  'function complementaryAllowed(g){return g.locked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
+  'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));});}'+
+  source.slice(helperStart,helperEnd);
+ const genStart=source.indexOf('function generateComplementaryBatch(){');
+ const genEnd=source.indexOf('\nfunction renderComplementaryBatch()',genStart);
+ vm.runInContext(productionHelpers+source.slice(genStart,genEnd)+';this.run=generateComplementaryBatch;',box);
+ const before=JSON.stringify(forms.map(f=>f.picks));
+ box.run();
+ const generated=box.complementaryForms||[],patterns=box.complementaryMeta?.patternCounts||{};
+ const destination=generated.filter(f=>['single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
+ const addedByGame=games.map(g=>({index:g.index,added:generated.reduce((n,f)=>n+(f.picks?.[g.index]||[]).filter(v=>!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[g.index]||[]).includes(v)).length,0)}));
+ if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent);
+ if(destination.length===0)throw new Error('REAL EXPORT: no destination pattern selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta?.patternAvailability));
+ if(destination.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('REAL EXPORT: destination form outside 4099–4608 price band.');
+ if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('REAL EXPORT: parent 2x cap exceeded.');
+ if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('REAL EXPORT: main forms were mutated.');
+ if(!addedByGame.some(x=>x.added>0))throw new Error('REAL EXPORT: no outcome was actually added to any destination game.');
+ console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'.');
+}
