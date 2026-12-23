@@ -1247,12 +1247,12 @@ function fixtureMatchesGameIdentity(fx,g,day){
  if(!fx||!g)return false;
  const homeId=Number(g.homeTeamId),awayId=Number(g.awayTeamId);
  const fxHomeId=Number(fx.teams?.home?.id),fxAwayId=Number(fx.teams?.away?.id);
- if(homeId>0&&awayId>0){
-  if(fxHomeId!==homeId||fxAwayId!==awayId)return false;
- }else{
-  const home=normTeam(g.home),away=normTeam(g.away);
-  if(!home||!away||normTeam(fx.teams?.home?.name)!==home||normTeam(fx.teams?.away?.name)!==away)return false;
- }
+ const namesMatch=!!normTeam(g.home)&&!!normTeam(g.away)&&
+  normTeam(fx.teams?.home?.name)===normTeam(g.home)&&
+  normTeam(fx.teams?.away?.name)===normTeam(g.away);
+ const idsMatch=homeId>0&&awayId>0&&fxHomeId===homeId&&fxAwayId===awayId;
+ // Team IDs are strongest when they agree; if stored IDs are stale, require exact ordered team names.
+ if(!idsMatch&&!namesMatch)return false;
  const fixtureDay=String(fx.fixture?.date||'').slice(0,10);
  if(day&&fixtureDay!==day)return false;
  return true;
