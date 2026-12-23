@@ -2003,6 +2003,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }
  const oddsStart=source.indexOf('async function fetchOddsForGame(');const oddsEnd=source.indexOf('async function fetchSelectedOdds(',oddsStart);const oddsFlow=source.slice(oddsStart,oddsEnd);
  if(!oddsFlow.includes('await fetchSmartStatsForGame(i)')&&!flow.includes('await fetchSmartStatsForGame(i)')) throw new Error('Recent form and H2H must be fetched automatically after fixture matching or bulk odds selection.');
+ if(!oddsFlow.includes("if(g.homeTeamId&&g.awayTeamId&&(!oddsData[i]?.smartStats||oddsData[i].smartStats.partial))")) throw new Error('Team stats must be attempted even when odds are unavailable, and partial stats must be retried.');
+ if(!oddsFlow.includes("oddsError='برای این مسابقه هنوز ضریب ۱X۲")) throw new Error('Missing odds must be reported without returning before the stats request.');
+ if(!flow.includes("oddsData[i]?.smartStats&&!oddsData[i].smartStats.partial")) throw new Error('Bulk odds refresh must retry partial team statistics instead of treating them as complete.');
  if(source.includes('onclick="fetchSmartStatsForSelected()"')) throw new Error('A redundant manual statistics button must not be shown.');
  if(!source.includes("['FT','AET','PEN']")) throw new Error('Recent form must ignore unfinished fixtures.');
  const statsStart=source.indexOf('async function fetchSmartStatsForGame(i){');const statsEnd=source.indexOf('function marketRisk(',statsStart);const statsFn=source.slice(statsStart,statsEnd);
