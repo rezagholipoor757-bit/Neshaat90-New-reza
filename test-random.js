@@ -22,6 +22,16 @@ for (const [i, script] of scripts.entries()) {
 }
 
 const source = scripts.join('\n');
+const mainActivity = fs.readFileSync(
+  path.join(__dirname, 'app/src/main/java/ir/neshaat90/app/MainActivity.java'),
+  'utf8'
+);
+if (!mainActivity.includes('Executors.newFixedThreadPool(4)') ||
+    mainActivity.includes('Executors.newSingleThreadExecutor()')) {
+  throw new Error('Android API bridge must allow four concurrent requests so team form/H2H fetches are not serialized.');
+}
+console.log('PASS: Android API bridge supports four concurrent requests for faster multi-match stats retrieval.');
+
 
 // Price input accepts Persian digits, standard comma-separated lists,
 // and thousands separators such as 5,120 / 5,760 / 7,680.
