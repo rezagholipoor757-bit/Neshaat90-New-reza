@@ -2097,7 +2097,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // generated and selected, not merely exist in a loose-price candidate pool.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
- const end=source.indexOf('\\nfunction renderComplementaryBatch()',start);
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const generator=source.slice(start,end);
  if(start<0||end<0)throw new Error('Price-constrained complement generator boundaries missing');
  const games=Array.from({length:17},(_,index)=>({
