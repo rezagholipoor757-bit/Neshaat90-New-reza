@@ -1614,7 +1614,7 @@ function generateComplementaryBatch(){
  if(alreadySaved>=500){status.textContent='سقف ۵۰۰ فرم مکمل تکمیل شده است؛ برای شروع دسته تازه ابتدا مکمل‌ها را خروجی بگیر و سپس حذف کن.';return;}
  const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
  const requested=Math.min(stagePlan[Math.max(0,stageIndex)],500-alreadySaved);
- const hasVerifiedZero=[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
+ const hasVerifiedZero=typeof snapGames==='function'&&typeof currentGameForFormSnapshot==='function'&&[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
   let errors=0,complete=true;
   for(const g of snapGames(f)){
    const current=typeof currentGameForFormSnapshot==='function'?currentGameForFormSnapshot(f,g.index):null;
