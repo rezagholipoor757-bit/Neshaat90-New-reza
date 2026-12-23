@@ -516,7 +516,7 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
 function rotationCountsForGame(index,priorSnapshot=null){
  if(priorSnapshot&&priorSnapshot[index])return priorSnapshot[index];
  const counts={'1':0,X:0,'2':0};let total=0;if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
- forms.forEach(f=>{if(!String(f.method||'').startsWith('Random')||f.locked!==true)return;const pickIndex=formGamePickIndex(f,games[index]||{index});if(pickIndex===null)return;const picks=f.picks?.[pickIndex]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
+ forms.forEach(f=>{if(!String(f.method||'').startsWith('Random')||f.locked!==true)return;const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,games[index]||{index}):index;if(pickIndex===null)return;const picks=f.picks?.[pickIndex]||[];if(!picks.length)return;total++;OUT.forEach(v=>{if(picks.includes(v))counts[v]++})});
  return {counts,total};
 }
 function analyticsRandomCountsForGame(index){
@@ -2041,7 +2041,7 @@ function randomStructureReport(){
  const ag=active();
  summary.perGame=ag.map(g=>{
   const counts={single:0,double:0,triple:0,missing:0};
-  batch.forEach(f=>{const pickIndex=formGamePickIndex(f,g);if(pickIndex===null){counts.missing++;return;}const n=(f.picks?.[pickIndex]||[]).length;if(n===1)counts.single++;else if(n===2)counts.double++;else if(n===3)counts.triple++;else counts.missing++});
+  batch.forEach(f=>{const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,g):g.index;if(pickIndex===null){counts.missing++;return;}const n=(f.picks?.[pickIndex]||[]).length;if(n===1)counts.single++;else if(n===2)counts.double++;else if(n===3)counts.triple++;else counts.missing++});
   return {game:g,counts};
  });
  const patternRows=Object.entries(summary.patterns).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<tr><td>${esc(k)}</td><td>${fa(n)}</td></tr>`).join('');
@@ -2245,7 +2245,7 @@ function opinionAuditData(){
   const required=requiredPicksForRandom(g,config),candidates=randomCandidateOutcomesForGame(g,config);
   const supplemental=OUT.filter(v=>candidates.includes(v)&&!required.includes(v));
   const counts={'1':0,X:0,'2':0};
-  randomForms.forEach(f=>{const pickIndex=formGamePickIndex(f,g);if(pickIndex===null)return;const picks=Array.isArray(f.picks?.[pickIndex])?f.picks[pickIndex]:[];OUT.forEach(v=>{if(picks.includes(v))counts[v]++;});});
+  randomForms.forEach(f=>{const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,g):g.index;if(pickIndex===null)return;const picks=Array.isArray(f.picks?.[pickIndex])?f.picks[pickIndex]:[];OUT.forEach(v=>{if(picks.includes(v))counts[v]++;});});
   return {matchNumber:i+1,home:g.home||'میزبان',away:g.away||'مهمان',programPick:program||'',personalPicks:personal,requiredPicks:required,supplementalCandidates:supplemental,allowedPicks:g.allowed||[...OUT],locked:!!g.locked,voided:!!g.voided,randomFormCount:randomForms.length,distribution:counts,percentages:Object.fromEntries(OUT.map(v=>[v,randomForms.length?Number((counts[v]/randomForms.length*100).toFixed(1)):0]))};
  });
  return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.39',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
