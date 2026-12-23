@@ -2114,6 +2114,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(sandbox.fixtureMatchesGameIdentity(fixture,{...game,homeTeamId:11},'2026-12-22'))throw new Error('A stale fixture ID with a different home team ID must be rejected.');
  if(sandbox.fixtureMatchesGameIdentity(fixture,game,'2026-12-23'))throw new Error('A fixture from a different expected date must be rejected.');
  if(sandbox.fixtureMatchesGameIdentity(fixture,{home:'Other FC',away:'Beta FC'},'2026-12-22'))throw new Error('A stale fixture ID with different team names must be rejected.');
+ const missingDate={...fixture,fixture:{id:99},teams:fixture.teams};
+ if(sandbox.fixtureMatchesGameIdentity(missingDate,game,'2026-12-22'))throw new Error('A fixture without a verifiable date must be rejected when an expected date exists.');
  console.log('PASS: result sync rejects stale fixture IDs unless team identity and expected date match.');
 }
 
