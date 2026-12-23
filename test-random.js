@@ -2271,7 +2271,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 
  const smartStart=source.indexOf('function smartBaseFor('),smartEnd=source.indexOf('function renderSmartGroups(',smartStart);
  const requiredStart=source.indexOf('function requiredPicksForRandom('),requiredEnd=source.indexOf('function randomCandidateOutcomesForGame(',requiredStart);
- const smartBox={OUT,oddsData:[{stale:true,programPick:'2',programPickSaved:true}],personalPicksForGame:()=>[],smartRecommendation:()=>({pick:'1'})};
+ const smartBox={OUT:['1','X','2'],oddsData:[{stale:true,programPick:'2',programPickSaved:true}],personalPicksForGame:()=>[],smartRecommendation:()=>({pick:'1'})};
  vm.createContext(smartBox);
  vm.runInContext(source.slice(smartStart,smartEnd)+source.slice(requiredStart,requiredEnd)+';this.base=smartBaseFor;this.required=requiredPicksForRandom;',smartBox);
  const staleGame={index:0,personalPicks:[],smartBase:''};
