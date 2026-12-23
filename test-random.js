@@ -2048,7 +2048,38 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  await sandbox.fetchOddsForGame(0,'123');
  if(sandbox.statsCalls!==2)throw new Error('Complete stats must not be needlessly re-fetched.');
  console.log('PASS: missing odds still fetch recent-form/H2H; old fixture stats are cleared; partial stats retry.');
-})().catch(error=>{console.error(error);process.exitCode=1;});
+ // Runtime regression: result sync stores finished scores, refreshes the UI, and never overwrites manual results.
+ {
+  const start=source.indexOf('async function syncFinishedResults(');
+  const end=source.indexOf('function saveFootballApiKeyPreference',start);
+  if(start<0||end<0)throw new Error('syncFinishedResults boundaries missing for runtime regression.');
+  const fx={fixture:{id:77,date:'2026-12-22T17:00:00+00:00',status:{short:'FT',long:'Match Finished'}},
+   teams:{home:{id:11,name:'Home A'},away:{id:22,name:'Away B'}},goals:{home:1,away:1}};
+  const elements={footballApiKey:{value:'test-key'},resultsDate:{value:'2026-12-22'},resultsSyncStatus:{textContent:''}};
+  const sandbox={
+   games:[{home:'Home A',away:'Away B',enabled:true,voided:false,fixtureId:'77',fixtureDate:'2026-12-22'}],
+   actualResults:{},manualActualResults:{},apiCalls:0,saves:0,analytics:0,gamesRendered:0,formsRendered:0,complementRendered:0,
+   $:id=>elements[id]||null,fa:value=>String(value),tehranDateOffset:()=> '2026-12-22',
+   apiCall:async path=>{sandbox.apiCalls++;if(!path.startsWith('/fixtures?date='))throw new Error('unexpected path '+path);return {response:[fx]};},
+   findFixture:()=>fx,fixtureMatchesGameIdentity:()=>true,
+   resultFromGoals:(h,a)=>h>a?'1':h<a?'2':'X',
+   canonicalResult:v=>['1','X','2'].includes(v)?v:'',valid:v=>['1','X','2'].includes(v),
+   setAutomaticResult:(i,v)=>{const result=['1','X','2'].includes(v)?v:'';if(!result||sandbox.manualActualResults[i]||sandbox.actualResults[i]===result)return false;sandbox.actualResults[i]=result;return true;},
+   save:()=>sandbox.saves++,renderAnalytics:()=>sandbox.analytics++,renderGames:()=>sandbox.gamesRendered++,renderForms:()=>sandbox.formsRendered++,renderComplementaryBatch:()=>sandbox.complementRendered++,
+   localStorage:{setItem:(k,v)=>{sandbox.savedSync=JSON.parse(v);}}
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(source.slice(start,end)+';this.syncFinishedResults=syncFinishedResults;',sandbox);
+  await sandbox.syncFinishedResults(false);
+  if(sandbox.actualResults[0]!=='X'||sandbox.apiCalls!==1||sandbox.complementRendered!==1||sandbox.analytics!==1||!sandbox.savedSync) {
+   throw new Error('Finished match result must be imported and analysis/forms/complementary views refreshed.');
+  }
+  sandbox.actualResults[0]='2';sandbox.manualActualResults[0]='2';
+  await sandbox.syncFinishedResults(false);
+  if(sandbox.actualResults[0]!=='2')throw new Error('Automatic result sync must never overwrite a manually confirmed result.');
+  console.log('PASS: result sync imports FT scores, refreshes analysis and complementary views, and preserves manual results.');
+ }
+ \n})().catch(error=>{console.error(error);process.exitCode=1;});
 
 // End-to-end automatic fixture flow: fetching the daily list must immediately process
 // unique matches; old fixture IDs from a different date must never be reused implicitly.
