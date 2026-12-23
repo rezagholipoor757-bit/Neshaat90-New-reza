@@ -1948,17 +1948,17 @@ function generateComplementaryBatch(){
   status.textContent='فرم مکمل قابل استفاده‌ای ساخته نشد؛ پیش‌نمایش قبلی کنار گذاشته شد و دسته ذخیره‌شده قبلی حفظ شد.';
   return;
  }
- // مرحله جدید به مکمل‌های تأییدشده قبلی افزوده می‌شود؛ دسته قبلی هرگز جایگزین نمی‌شود.
+ // مرحله جدید ابتدا پیش‌نمایش می‌شود؛ فقط با تأیید کاربر به دسته قبلی افزوده خواهد شد.
  const previousBatch=Array.isArray(complementaryForms)?complementaryForms:[];
  const previousKeys=new Set(previousBatch.map(formKey));
  const appended=chosen.filter(f=>!previousKeys.has(formKey(f)));
- complementaryForms=[...previousBatch,...appended];
+ pendingComplementaryForms=appended;
  const singleTarget=0; // سازگاری با گزارش قدیمی؛ دیگر سهمیه تک مستقل وجود ندارد.
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:complementaryForms.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.42'};
- pendingComplementaryForms=[];pendingComplementaryMeta=null;
+ pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.42'};
+ pendingComplementaryMeta=pendingComplementaryMeta||{};
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
  for(const f of [...main,...chosen])for(const g of ag)for(const v of f.picks?.[g.index]||[])if(finalCoverage[g.index])finalCoverage[g.index][v]++;
@@ -1996,8 +1996,8 @@ function generateComplementaryBatch(){
   X:Math.max(0,(finalCoverage[g.index]?.X||0)-(mainOutcomeCoverage[g.index]?.X||0)),
   '2':Math.max(0,(finalCoverage[g.index]?.['2']||0)-(mainOutcomeCoverage[g.index]?.['2']||0))
  }]));
- complementaryMeta.feedback={mainFingerprint,remainingGapIndices:stillGaps.map(g=>g.index),perGameAdded,patternEffectiveness,totalGapGain,avgGapGain:chosen.length?totalGapGain/chosen.length:0,selectedCount:chosen.length,createdAt:new Date().toISOString()};
- save();renderComplementaryBatch();
+ pendingComplementaryMeta.feedback={mainFingerprint,remainingGapIndices:stillGaps.map(g=>g.index),perGameAdded,patternEffectiveness,totalGapGain,avgGapGain:chosen.length?totalGapGain/chosen.length:0,selectedCount:chosen.length,createdAt:new Date().toISOString()};
+ renderComplementaryBatch();
  // گزارش قابل‌ممیزی: پوشش اصلی، افزایش حاصل از مکمل و پوشش نهایی برای تک‌تک مسابقات.
  const coverageAudit=ag.filter(g=>!g.voided).map(g=>{
   const before=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
