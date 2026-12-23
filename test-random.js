@@ -2080,6 +2080,26 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   sandbox.actualResults[0]='1';sandbox.manualActualResults[0]='1';
   await sandbox.syncFinishedResults(false);
   if(sandbox.actualResults[0]!=='X'||sandbox.manualActualResults[0]!==undefined)throw new Error('Official FT draw must replace a provisional manual home win and clear its manual marker.');
+  // A stale saved ID pointing to another match must not block exact team/date matching.
+  {
+   const stale={fixture:{id:99,date:'2026-12-22T17:00:00+00:00',status:{short:'FT'}},teams:{home:{id:33,name:'Other'},away:{id:44,name:'Teams'}},goals:{home:3,away:0}};
+   const correct={fixture:{id:77,date:'2026-12-22T17:00:00+00:00',status:{short:'FT'}},teams:{home:{id:11,name:'Home A'},away:{id:22,name:'Away B'}},goals:{home:0,away:2}};
+   const staleElements={footballApiKey:{value:'test-key'},resultsDate:{value:'2026-12-22'},resultsSyncStatus:{textContent:''}};
+   const staleBox={
+    games:[{home:'Home A',away:'Away B',enabled:true,voided:false,fixtureId:'99',fixtureDate:'2026-12-22',homeTeamId:11,awayTeamId:22}],
+    actualResults:{},manualActualResults:{},$:(id)=>staleElements[id]||null,fa:String,tehranDateOffset:()=> '2026-12-22',
+    apiCall:async path=>({response:path.startsWith('/fixtures?date=')?[stale,correct]:[]}),
+    findFixture:(rows,h,a)=>rows.find(x=>x.teams.home.name===h&&x.teams.away.name===a)||null,
+    fixtureMatchesGameIdentity:(x,g,day)=>x.teams.home.id===g.homeTeamId&&x.teams.away.id===g.awayTeamId&&x.fixture.date.slice(0,10)===day,
+    resultFromGoals:(h,a)=>h>a?'1':h<a?'2':'X',setAutomaticResult:(i,v)=>{staleBox.actualResults[i]=v;return true;},
+    save:()=>{},renderAnalytics:()=>{},renderGames:()=>{},renderForms:()=>{},renderComplementaryBatch:()=>{},
+    localStorage:{setItem:()=>{}}
+   };
+   vm.createContext(staleBox);
+   vm.runInContext(source.slice(start,end)+';this.syncFinishedResults=syncFinishedResults;',staleBox);
+   await staleBox.syncFinishedResults(false);
+   if(staleBox.actualResults[0]!=='2')throw new Error('A stale saved fixture ID must fall back to the correct team/date fixture and import its away win.');
+  }
   console.log('PASS: result sync replaces incorrect manual results with official FT scores and refreshes analysis/complementary views.');
  }
  })().catch(error=>{console.error(error);process.exitCode=1;});
@@ -2201,6 +2221,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes("'/fixtures?id='")||!fn.includes('if(!fx&&g.fixtureId)')) throw new Error('Result sync must retain fixture-ID fallback when date matching fails.');
  if(!fn.includes('uniqueErrors')||!fn.includes('علت گزارش‌شده از سرویس')) throw new Error('Result sync must show the actual service error instead of only a generic failure count.');
  if(!fn.includes("fixtureMatchesGameIdentity(fx,g,day)"))throw new Error('Result sync must validate fixture identity and expected date before importing results.');
+ if(!fn.includes("fixtureMatchesGameIdentity(byId,g,day)"))throw new Error('Saved fixture IDs must be identity-checked before use.');
+ if(!fn.includes("const byTeams=findFixture(cache[day],g.home,g.away)"))throw new Error('A stale fixture ID must fall back to fresh team-name matching in the date list.');
  if(!fn.includes('notFinished===0&&notMatched===0&&failed===0'))throw new Error('A date with unmatched fixtures must remain eligible for automatic retry.');
  if(!fn.includes("renderComplementaryBatch()"))throw new Error('Imported results must refresh complementary coverage and result analysis.');
  console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
