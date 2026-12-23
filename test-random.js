@@ -2014,7 +2014,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!selected.includes("const selectedId=$(`fixture_${i}`)?.value||''")) throw new Error('Explicit fixture selection must remain supported.');
  if(selected.includes("String(g.fixtureId||'')")) throw new Error('Stale fixture IDs must not be reused across dates when no unique match exists.');
  if(!selected.includes("const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null")) throw new Error('Team IDs must be sourced only from the currently fetched date fixture list.');
- if(!selected.includes("if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){missing++;continue;}")) throw new Error('Ambiguous or unverified fixtures must remain unassigned.');
+ if(!selected.includes("if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){if(oddsData[i]?.source==='api-football')")) throw new Error('Ambiguous or unverified fixtures must remain unassigned and stale odds hidden.');
  if(!selected.includes("g.fixtureId='';g.homeTeamId=null;g.awayTeamId=null;")) throw new Error('Old fixture and team IDs must be cleared before matching a new date.');
  if(!selected.includes("sameFixture=String(old?.fixtureId||'')===String(id)")) throw new Error('Recent form/H2H data may only be reused for the exact same fixture ID.');
  if(!selected.includes('sameFixture&&old?.smartStats')) throw new Error('Stale recent form/H2H must not suppress stats retrieval for a new fixture.');
