@@ -2022,7 +2022,7 @@ function generateComplementaryBatch(){
  ).join(' | ');
  const changedToSingle=chosen.filter(f=>(f.complementarySourceGames||[]).some(i=>{const before=f.complementarySourceSnapshot?.picks?.[i]||[],after=f.picks?.[i]||[];return before.length>1&&after.length===1;}));
  const singleOutcomes=chosen.filter(f=>f.complementaryPattern==='single-outcome-coverage').length;
- const zeroComplement=ag.filter(g=>!g.voided&&!g.locked&&!chosen.some(f=>{
+ const zeroComplement=ag.filter(g=>!g.voided&&!complementaryLocked(g)&&!chosen.some(f=>{
   const base=f.complementarySourceSnapshot?.picks||{};
   return (f.picks?.[g.index]||[]).some(v=>!(base[g.index]||[]).includes(v));
  }));
