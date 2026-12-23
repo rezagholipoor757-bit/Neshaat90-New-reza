@@ -2017,7 +2017,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 // Runtime regression: missing odds must not block recent-form/H2H, and stale stats must not cross fixtures.
-{
+(async()=>{
  const start=source.indexOf('async function fetchOddsForGame(');
  const end=source.indexOf('async function fetchSelectedOdds(',start);
  if(start<0||end<0)throw new Error('fetchOddsForGame boundaries missing for runtime stats regression.');
@@ -2048,7 +2048,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  await sandbox.fetchOddsForGame(0,'123');
  if(sandbox.statsCalls!==2)throw new Error('Complete stats must not be needlessly re-fetched.');
  console.log('PASS: missing odds still fetch recent-form/H2H; old fixture stats are cleared; partial stats retry.');
-}
+})().catch(error=>{console.error(error);process.exitCode=1;});
 
 // End-to-end automatic fixture flow: fetching the daily list must immediately process
 // unique matches; old fixture IDs from a different date must never be reused implicitly.
