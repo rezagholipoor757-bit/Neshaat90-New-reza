@@ -2683,7 +2683,7 @@ console.log('PASS: visible app header displays release 11.37 and contains no sta
  const generated=box.complementaryForms||[],patterns=box.complementaryMeta?.patternCounts||{};
  const destination=generated.filter(f=>['single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
  const addedByGame=games.map(g=>({index:g.index,added:generated.reduce((n,f)=>n+(f.picks?.[g.index]||[]).filter(v=>!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[g.index]||[]).includes(v)).length,0)}));
- if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent);
+ if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.complementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
  if(destination.length===0)throw new Error('REAL EXPORT: no destination pattern selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta?.patternAvailability));
  if(destination.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('REAL EXPORT: destination form outside 4099–4608 price band.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('REAL EXPORT: parent 2x cap exceeded.');
