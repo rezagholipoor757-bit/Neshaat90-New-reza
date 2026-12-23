@@ -2145,7 +2145,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!selected.includes("const selectedId=$(`fixture_${i}`)?.value||''")) throw new Error('Explicit fixture selection must remain supported.');
  if(selected.includes("String(g.fixtureId||'')")) throw new Error('Stale fixture IDs must not be reused across dates when no unique match exists.');
  if(!selected.includes("const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null")) throw new Error('Team IDs must be sourced only from the currently fetched date fixture list.');
- if(!selected.includes("if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,g.fixtureDate||undefined)||!fx.teams?.home?.id||!fx.teams?.away?.id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};")) throw new Error('Ambiguous or unverified fixtures must remain unassigned and stale odds hidden.');
+ if(!selected.includes("if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,selectedDate||undefined)||!fx.teams?.home?.id||!fx.teams?.away?.id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};")) throw new Error('Ambiguous or unverified fixtures must remain unassigned and stale odds hidden.');
  if(!selected.includes("g.fixtureId='';g.homeTeamId=null;g.awayTeamId=null;")) throw new Error('Old fixture and team IDs must be cleared before matching a new date.');
  if(!selected.includes("sameFixture=String(old?.fixtureId||'')===String(id)")) throw new Error('Recent form/H2H data may only be reused for the exact same fixture ID.');
  if(!selected.includes('sameFixture&&old?.smartStats')) throw new Error('Stale recent form/H2H must not suppress stats retrieval for a new fixture.');
@@ -2168,7 +2168,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null')) {
   throw new Error('Team IDs must come from the exact fixture in the current fetched date list.');
  }
- if(!fn.includes("if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,g.fixtureDate||undefined)||!fx.teams?.home?.id||!fx.teams?.away?.id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};")) {
+ if(!fn.includes("if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,expectedDay)||!fx.teams?.home?.id||!fx.teams?.away?.id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};")) {
   throw new Error('Unverified fixtures must not be assigned team IDs or retain stale odds.');
  }
  if(fn.indexOf('g.homeTeamId=Number(fx.teams.home.id)')>fn.indexOf("apiCall('/odds?fixture=")) throw new Error('Team IDs must be stored before the odds endpoint is called.');
@@ -2299,6 +2299,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fetchStart=source.indexOf('async function fetchOddsForGame('),bulkStart=source.indexOf('async function fetchSelectedOdds(',fetchStart);
  const fetchFlow=source.slice(fetchStart,bulkStart),bulkEnd=source.indexOf('function summarizeTeamRecentFixtures',bulkStart),bulkFlow=source.slice(bulkStart,bulkEnd);
  if(!fetchFlow.includes('savedProgramPickSnapshot(prior,sameFixture)')||!bulkFlow.includes('savedProgramPickSnapshot(old,sameFixture)'))throw new Error('Both single-match and bulk odds refresh must preserve only same-fixture frozen program picks.');
+ if(!fetchFlow.includes('fixtureMatchesGameIdentity(fx,identityGame,expectedDay)')||!bulkFlow.includes('fixtureMatchesGameIdentity(fx,identityGame,selectedDate||undefined)')||!fetchFlow.includes('g.fixtureDate=String(fx.fixture?.date||\'\').slice(0,10)||expectedDay||g.fixtureDate')||!bulkFlow.includes('g.fixtureDate=String(fx.fixture?.date||\'\').slice(0,10)||selectedDate||g.fixtureDate'))throw new Error('Single and bulk odds refresh must validate against the current fixture-list date and persist its actual date.');
  if(!fetchFlow.includes('fixtureMatchesGameIdentity(fx,identityGame,g.fixtureDate||undefined)')||!bulkFlow.includes('fixtureMatchesGameIdentity(fx,identityGame,g.fixtureDate||undefined)'))throw new Error('Single and bulk odds refresh must reject selected fixture IDs that do not match the ordered team names and date.');
  if(!bulkFlow.includes("oddsData[i]={fixtureId:id,source:'api-football',stale:true"))throw new Error('Missing market odds must mark the previous probability as stale instead of leaving old odds active.');
  console.log('PASS: odds refresh preserves frozen program picks only for the same fixture and marks missing market probabilities stale.');
