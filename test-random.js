@@ -2040,6 +2040,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes("if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){if(oddsData[i]?.source==='api-football')")) {
   throw new Error('Unverified fixtures must not be assigned team IDs or retain stale odds.');
  }
+ if(fn.indexOf('g.homeTeamId=Number(fx.teams.home.id)')>fn.indexOf("apiCall('/odds?fixture=")) throw new Error('Team IDs must be stored before the odds endpoint is called.');
+ if(!fn.includes("try{const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0]}catch(e){failed++;}")) throw new Error('An odds endpoint failure must not block team-statistics retrieval.');
  console.log('PASS: unique fixture matches are automatic; ambiguous fixtures remain for review.');
 }
 
