@@ -2694,10 +2694,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۳۸ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.39.');
+if (!html.includes('نسخه ۱۱.۴۰ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+  throw new Error('Visible app header version does not match release 11.40.');
 }
-console.log('PASS: visible app header displays release 11.39 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.40 and contains no stale 11.37 label.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
