@@ -2037,8 +2037,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null')) {
   throw new Error('Team IDs must come from the exact fixture in the current fetched date list.');
  }
- if(!fn.includes('if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){missing++;continue;}')) {
-  throw new Error('Unverified fixtures must not be assigned team IDs.');
+ if(!fn.includes("if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){if(oddsData[i]?.source==='api-football')")) {
+  throw new Error('Unverified fixtures must not be assigned team IDs or retain stale odds.');
  }
  console.log('PASS: unique fixture matches are automatic; ambiguous fixtures remain for review.');
 }
