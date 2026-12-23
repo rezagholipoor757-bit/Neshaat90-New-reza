@@ -2247,7 +2247,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const end=source.indexOf('\nfunction openSofaScoreApp',start);
  if(start<0||end<0)throw new Error('Manual odds function boundaries missing');
  const helperStart=source.indexOf('function hasCountableActualResult(index)');
- const helperEnd=source.indexOf('\\nfunction setGameVoided(',helperStart);
+ const helperEnd=source.indexOf('\nfunction setGameVoided(',helperStart);
  if(helperStart<0||helperEnd<0)throw new Error('Authoritative result helper missing for odds regression.');
  const resultHelper=source.slice(helperStart,helperEnd);
  let saved=false,rendered=false;const box={oddsData:[{programPick:'1',programPickAt:'old',programPickSaved:true,history:[]}],actualResults:[],manualActualResults:{},games:[{fixtureStatus:'NS'}],
