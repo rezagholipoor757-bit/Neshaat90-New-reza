@@ -2279,6 +2279,18 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const exportStart=source.indexOf('function buildFormsExportPayload('),exportEnd=source.indexOf('function exportForms(',exportStart);
  const exportCode=source.slice(exportStart,exportEnd);
  if(!exportCode.includes('(!market.stale||market.programPickSaved)?market.programPick'))throw new Error('Export must preserve explicit saved picks but exclude unsaved stale predictions.');
+
+ const preserveStart=source.indexOf('function savedProgramPickSnapshot('),preserveEnd=source.indexOf('async function fetchOddsForGame(',preserveStart);
+ const preserveBox={OUT};vm.createContext(preserveBox);
+ vm.runInContext(source.slice(preserveStart,preserveEnd)+';this.preserve=savedProgramPickSnapshot;',preserveBox);
+ const savedSnapshot={programPick:'2',programPickSaved:true,programPickAt:'2026-12-23T10:00:00Z',prob:{'1':70,X:15,'2':15},smartStats:{home:{count:5}}};
+ const samePreserved=preserveBox.preserve(savedSnapshot,true),newCleared=preserveBox.preserve(savedSnapshot,false);
+ if(samePreserved.programPick!=='2'||!samePreserved.programPickSaved||!samePreserved.programPickAt||Object.keys(newCleared).length)throw new Error('Frozen program pick may survive only for the exact same fixture identity.');
+ const fetchStart=source.indexOf('async function fetchOddsForGame('),bulkStart=source.indexOf('async function fetchSelectedOdds(',fetchStart);
+ const fetchFlow=source.slice(fetchStart,bulkStart),bulkEnd=source.indexOf('function summarizeTeamRecentFixtures',bulkStart),bulkFlow=source.slice(bulkStart,bulkEnd);
+ if(!fetchFlow.includes('savedProgramPickSnapshot(prior,sameFixture)')||!bulkFlow.includes('savedProgramPickSnapshot(old,sameFixture)'))throw new Error('Both single-match and bulk odds refresh must preserve only same-fixture frozen program picks.');
+ if(!bulkFlow.includes("oddsData[i]={fixtureId:id,source:'api-football',stale:true"))throw new Error('Missing market odds must mark the previous probability as stale instead of leaving old odds active.');
+ console.log('PASS: odds refresh preserves frozen program picks only for the same fixture and marks missing market probabilities stale.');
  console.log('PASS: explicitly saved program picks survive stale odds in Random requirements and export; unsaved stale picks are excluded.');
  console.log('PASS: same-ID stale odds cannot generate a new prediction; fresh team stats remain stored and explicit saved picks survive.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
