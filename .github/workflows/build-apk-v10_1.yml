@@ -97,7 +97,7 @@ jobs:
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v11.36-Signed-Release
+          name: Neshaat90-v11.37-Signed-Release
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
 
