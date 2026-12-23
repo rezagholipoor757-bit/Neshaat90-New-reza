@@ -251,7 +251,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
  <h2>فرم‌های مکمل مستقل</h2>
  <p class="muted">این بخش جدا از ۳۰۰ فرم اصلی است. انتخاب‌های اجباری برنامه و شخصی حفظ می‌شوند؛ تیک‌ها فقط بین مسابقه‌ها جابه‌جا می‌شوند تا پوشش تازه ایجاد شود.</p>
  <div class="grid2">
-  <div><label>تعداد فرم مکمل</label><select id="complementaryCount"><option value="50" selected>مرحله‌ای تا ۵۰۰ فرم</option></select></div>
+  <div><label>تعداد فرم مکمل</label><select id="complementaryCount"><option value="0" selected>تعداد خودکار مرحله</option><option value="50">۵۰ فرم</option><option value="100">۱۰۰ فرم</option><option value="200">۲۰۰ فرم</option></select></div>
   <div><label>حداقل قیمت هر فرم مکمل (تومان)</label><input id="complementaryMin" type="text" inputmode="numeric" placeholder="پیش‌فرض: حداقل قیمت رندوم"></div>
   <div><label>حداکثر قیمت هر فرم مکمل (تومان)</label><input id="complementaryMax" type="text" inputmode="numeric" placeholder="پیش‌فرض: حداکثر قیمت رندوم"></div>
  </div>
@@ -1614,7 +1614,8 @@ function generateComplementaryBatch(){
  if(alreadySaved>=500){status.textContent='سقف ۵۰۰ فرم مکمل تکمیل شده است؛ برای شروع دسته تازه ابتدا مکمل‌ها را خروجی بگیر و سپس حذف کن.';return;}
  const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
  const stageTarget=stagePlan.slice(0,Math.max(0,stageIndex)+1).reduce((a,b)=>a+b,0);
- const requested=Math.min(stageTarget-alreadySaved,500-alreadySaved);
+ const requestedControl=Number($('complementaryCount')?.value)||0;
+ const requested=Math.min(requestedControl>0?requestedControl:stageTarget-alreadySaved,stageTarget-alreadySaved,500-alreadySaved);
  const hasVerifiedZero=typeof snapGames==='function'&&typeof currentGameForFormSnapshot==='function'&&[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
   let errors=0,complete=true;
   for(const g of snapGames(f)){
