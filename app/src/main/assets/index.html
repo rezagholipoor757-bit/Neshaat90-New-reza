@@ -1518,7 +1518,7 @@ function generateComplementaryBatch(){
  const addCandidate=(source,sourceIndex,destinations)=>{
   const sourcePicks=source.picks?.[sourceIndex]||[];
   const sourceGame=ag.find(g=>g.index===sourceIndex);
-  if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length<1)return;
+  if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length!==2)return;
   const must=requiredPicksForRandom(sourceGame);
   // مکمل می‌تواند در بازی کم‌پوشش، حتی انتخاب‌های برنامه و شخصی را کنار بگذارد.
   const singleChoices=leastCoveredChoices(sourceGame).filter(v=>!sourcePicks.includes(v));
@@ -1531,9 +1531,10 @@ function generateComplementaryBatch(){
    const upgradeSets=[];
    for(const d of destinations){
     const g=ag.find(x=>x.index===d);if(!g||g.locked||g.voided||d===sourceIndex)continue;
-    const old=picks[d]||[],allowed=complementaryAllowed(g);
-    if(old.length>=3)continue;
-    const add=allowed.filter(v=>!old.includes(v));
+    const old=picks[d]||[];
+    // بودجه این الگو از تبدیل یک دابل مبدأ به تک آزاد می‌شود؛ مقصد تک با یک نتیجه کم‌پوشش دابل می‌شود.
+    if(old.length!==1)continue;
+    const add=leastCoveredChoices(g).filter(v=>!old.includes(v));
     if(add.length)upgradeSets.push({index:d,options:add,slots:3-old.length});
    }
    // One destination may receive one or two extra outcomes (e.g. triple); alternatively two destinations receive one each.
@@ -1630,8 +1631,11 @@ function generateComplementaryBatch(){
      base[ga.index]=[sa];base[gb.index]=[sb];
      const upgrades=[];
      for(const id of destinations){
-      const g=ag.find(x=>x.index===id),old=base[id]||[],opts=complementaryAllowed(g).filter(v=>!old.includes(v));
-      if(opts.length)upgrades.push({index:id,old,opts,slots:3-old.length});
+      const g=ag.find(x=>x.index===id),old=base[id]||[];
+      // دو دابل مبدأ به دو تک تبدیل می‌شوند؛ دو تک مقصد به دابل می‌رسند و قیمت مادر حفظ می‌شود.
+      if(old.length!==1)continue;
+      const opts=leastCoveredChoices(g).filter(v=>!old.includes(v));
+      if(opts.length)upgrades.push({index:id,old,opts,slots:2-old.length});
      }
      // یک مقصد می‌تواند دابل/تریپل شود.
      for(const u of upgrades){
