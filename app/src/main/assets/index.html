@@ -2046,7 +2046,9 @@ function summarizeTeamRecentFixtures(rows,teamId){
  const finished=(Array.isArray(rows)?rows:[]).filter(f=>['FT','AET','PEN'].includes(String(f.fixture?.status?.short||'').toUpperCase())&&Number.isFinite(Number(f.goals?.home))&&Number.isFinite(Number(f.goals?.away)));
  const selected=finished.slice(0,5),id=Number(teamId);let points=0,draws=0,gf=0,ga=0,diff=0,count=0;
  for(const f of selected){
-  const home=Number(f.teams?.home?.id)===id,isHome=home;
+  const homeId=Number(f.teams?.home?.id),awayId=Number(f.teams?.away?.id);
+  if(homeId!==id&&awayId!==id)continue;
+  const isHome=homeId===id;
   const scored=Number(isHome?f.goals.home:f.goals.away),conceded=Number(isHome?f.goals.away:f.goals.home);
   if(!Number.isFinite(scored)||!Number.isFinite(conceded))continue;
   gf+=scored;ga+=conceded;diff+=scored-conceded;count++;
