@@ -313,9 +313,14 @@ function formGamePickIndex(f,currentGame){
  const currentIndex=Number(currentGame?.index);if(!Number.isInteger(currentIndex))return null;
  const snapshots=snapGames(f),hasStoredSnapshot=Array.isArray(f.gameSnapshot)||(f.snapshotKey&&Array.isArray(formSnapshots[f.snapshotKey]));
  if(!hasStoredSnapshot)return indices(f).includes(currentIndex)?currentIndex:null;
- const clean=s=>String(s||'').trim().toLocaleLowerCase().replace(/[\u200c\s]+/g,' ').replace(/[.،,؛;:'\"`´’‘()\[\]{}_-]+/g,'');
+ const clean=s=>String(s||'').trim().toLocaleLowerCase().replace(/[\u200c\s]+/g,' ').replace(/[.،,؛;:'"`´’‘()\[\]{}_-]+/g,'');
+ const dateKey=s=>String(s||'').trim().slice(0,10);
  const fixtureId=String(currentGame?.fixtureId||'');let match=fixtureId?snapshots.find(g=>String(g.fixtureId||'')===fixtureId):null;
- if(!match){const home=clean(currentGame?.home),away=clean(currentGame?.away);if(!home||!away)return null;match=snapshots.find(g=>clean(g.home)===home&&clean(g.away)===away);}
+ if(!match){
+  const home=clean(currentGame?.home),away=clean(currentGame?.away),date=dateKey(currentGame?.fixtureDate);
+  if(!home||!away)return null;
+  match=snapshots.find(g=>clean(g.home)===home&&clean(g.away)===away&&(!date||!dateKey(g.fixtureDate)||dateKey(g.fixtureDate)===date));
+ }
  const index=Number(match?.index);return Number.isInteger(index)&&indices(f).includes(index)?index:null;
 }
 function product(p,ids){let n=1;for(const i of ids){const a=p[i];if(!Array.isArray(a)||a.length<1||a.length>3||a.some(x=>!valid(x)))return NaN;n*=a.length}return n}
