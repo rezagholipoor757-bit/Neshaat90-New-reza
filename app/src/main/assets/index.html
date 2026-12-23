@@ -268,7 +268,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 <hr><h2>فرم‌های بایگانی‌شده <span class="tag" id="archivedTotal">۰</span></h2><p class="muted">فرم‌های این بخش از فهرست فعال خارج شده‌اند و با بازگردانی دوباره به فرم‌های من برمی‌گردند.</p><button class="secondary" id="restoreAllArchivedBtn" onclick="restoreAllArchivedForms()">بازگرداندن همه فرم‌های بایگانی‌شده</button><div id="archivedFormsList"></div></div></section>
 <section id="prices"><div class="card"><h2>قیمت‌گذاری</h2><div class="notice">نرخ هر واحد حاصل‌ضرب تیک‌ها بر اساس تعداد مسابقات: <b>۱۳ بازی: ۱۰ تومان</b>، ۱۴ بازی: ۵ تومان، ۱۵ بازی: ۲ تومان، ۱۷ بازی: ۱ تومان و ۲۰ بازی: ۰٫۰۵ تومان. در تعدادهای دیگر، نرخ پیش‌فرض ۱ تومان است.</div><h3>نمونه قیمت برای ۱۳ مسابقه</h3><div class="grid2"><div class="stat">همه تک‌تیک<b>۱۰ تومان</b></div><div class="stat">یک دوتیک<b>۲۰ تومان</b></div><div class="stat">یک سه‌تیک<b>۳۰ تومان</b></div><div class="stat">سه‌تیک + دوتیک<b>۶۰ تومان</b></div><div class="stat">دو سه‌تیک<b>۹۰ تومان</b></div><div class="stat">دو سه‌تیک + دوتیک<b>۱۸۰ تومان</b></div></div><p class="muted">قیمت هر فرم = حاصل‌ضرب تعداد تیک‌های همه مسابقات × نرخ مخصوص همان تعداد مسابقه. مثال‌ها با تک‌تیک بودن بقیه مسابقات محاسبه شده‌اند.</p></div></section>
 <section id="analytics"><div class="card"><h2>تحلیل نتایج و آمار چرخش بازی‌ها</h2><div class="notice">پس از ثبت نتیجه نهایی همه مسابقات، فرم‌های سالم و تک‌خطا مشخص می‌شوند. آمار چرخش پوشش ۱، X و ۲ را با احتمال ضرایب و نظر شخصی مقایسه می‌کند؛ اگر گزینه‌ای کم‌پوشش باشد، وزن آن در تولید بعدی خودکار افزایش می‌یابد.</div><div class="condition"><b>ثبت خودکار نتایج نهایی روز قبل</b><div class="grid2"><div><label>تاریخ مسابقات</label><input id="resultsDate" type="date"></div><div class="row" style="align-items:end"><button type="button" onclick="syncFinishedResults(true)">دریافت و ثبت نتایج نهایی</button></div></div><p id="resultsSyncStatus" class="muted">برای ثبت خودکار، کلید API-Football باید در بخش ضرایب آنلاین وارد شده باشد. برنامه هنگام بازشدن نیز در صورت ذخیره امنِ انتخابی کلید، روز قبل را بررسی می‌کند.</p></div><div class="row"><button onclick="renderAnalytics()">به‌روزرسانی آمار</button><button class="secondary" type="button" onclick="toggleErrorStats()">📊 آمار خطاها</button></div><div id="rotationStats"></div></div></section>
-<section id="odds"><div class="card"><h2>تحلیل بازار و ضرایب واقعی ۱، X، ۲</h2><div class="grid2"><div><label>کلید API-Football</label><input id="footballApiKey" type="password" autocomplete="off" placeholder="کلید API خودت"><label><input id="rememberFootballApiKey" type="checkbox"> ذخیره کلید روی همین گوشی برای دریافت خودکار نتایج روز بعد</label><small>کلید فقط در حافظه محلی همین گوشی ذخیره می‌شود؛ روی دستگاه مشترک این گزینه را فعال نکن.</small></div><div><label>تاریخ مسابقات</label><input id="oddsDate" type="date"></div></div><div class="row"><button onclick="fetchAllOdds()">دریافت ضرایب واقعی</button><button class="secondary" onclick="refreshSelectedStatuses()">بررسی وضعیت مسابقات انتخابی</button><button class="secondary" onclick="saveOddsSettings()">ذخیره تنظیمات</button></div><div id="oddsStatus" class="muted">هنوز داده آنلاینی دریافت نشده است.</div><div id="fixtureMatchPanel"></div><div id="oddsList"></div>
+<section id="odds"><div class="card"><h2>تحلیل بازار و ضرایب واقعی ۱، X، ۲</h2><div class="grid2"><div><label>کلید API-Football</label><input id="footballApiKey" type="password" autocomplete="off" placeholder="کلید API خودت"><label><input id="rememberFootballApiKey" type="checkbox"> ذخیره کلید روی همین گوشی برای دریافت خودکار نتایج روز بعد</label><small>کلید فقط در حافظه محلی همین گوشی ذخیره می‌شود؛ روی دستگاه مشترک این گزینه را فعال نکن.</small></div><div><label>تاریخ مسابقات</label><input id="oddsDate" type="date"></div></div><div class="row"><button onclick="fetchAllOdds()">دریافت ضرایب واقعی</button><button class="secondary" onclick="fetchSmartStatsForSelected()">دریافت فرم ۵ بازی اخیر و رودررو</button><button class="secondary" onclick="refreshSelectedStatuses()">بررسی وضعیت مسابقات انتخابی</button><button class="secondary" onclick="saveOddsSettings()">ذخیره تنظیمات</button></div><div id="oddsStatus" class="muted">هنوز داده آنلاینی دریافت نشده است.</div><div id="fixtureMatchPanel"></div><div id="oddsList"></div>
 <div class="card" id="opinionAuditCard">
  <h2>پیش‌نمایش دو نظر و چرخش فرم‌ها</h2>
  <p class="muted">نظر برنامه، نظر شخصی، گزینه‌های مکمل و تعداد حضور هر نتیجه در فرم‌های Random اینجا کنار هم نمایش داده می‌شود.</p>
@@ -1901,6 +1901,55 @@ async function fetchAllOdds(){const key=$('footballApiKey').value.trim(),date=$(
 async function fetchOddsForGame(i,id){const key=$('footballApiKey')?.value.trim();if(!key||!id)return false;try{$('oddsStatus').textContent=`در حال دریافت خودکار ضرایب ${games[i]?.home||''} - ${games[i]?.away||''}…`;let row=fetchedOddsByFixture[id];if(!row){const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0];if(row)fetchedOddsByFixture[id]=row;}const market=row?extractMarket(row):null;if(!market){$('oddsStatus').textContent='برای این مسابقه هنوز ضریب ۱X۲ از API-Football منتشر نشده است؛ کادرها برای ورود دستی باز می‌مانند.';return false;}const old=oddsData[i],history=Array.isArray(old?.history)?old.history.slice(-9):[];history.push({at:new Date().toISOString(),odds:market.odds,prob:market.prob});const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||quickFixtures.find(f=>String(f.fixture?.id)===String(id));oddsData[i]={...market,fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||games[i].home,away:fx?.teams?.away?.name||games[i].away};games[i].fixtureId=id;if(fx?.teams?.home?.id)games[i].homeTeamId=fx.teams.home.id;if(fx?.teams?.away?.id)games[i].awayTeamId=fx.teams.away.id;save();renderOdds();$('oddsStatus').textContent=`ضرایب مسابقه ${games[i].home} - ${games[i].away} خودکار ثبت شد.`;return true;}catch(e){$('oddsStatus').textContent='دریافت خودکار ضریب انجام نشد: '+String(e.message||e)+'؛ می‌توانی ضرایب را دستی وارد کنی.';return false;}}
 async function fetchSelectedOdds(){const key=$('footballApiKey').value.trim();if(!key)return alert('کلید API را دوباره وارد کن.');let matched=0,missing=0,failed=0,done=0;const targets=games.map((g,i)=>({g,i})).filter(x=>x.g.enabled&&x.g.home&&x.g.away);for(const {g,i} of targets){const id=$(`fixture_${i}`)?.value||String(g.fixtureId||'');if(!id){missing++;continue}try{$('oddsStatus').textContent=`دریافت ضرایب ${fa(++done)} از ${fa(targets.length)}…`;let row=fetchedOddsByFixture[id];if(!row){const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0]}const market=row?extractMarket(row):null;if(!market){missing++;continue}const fx=fetchedFixtures.find(f=>String(f.fixture.id)===String(id));const old=oddsData[i],history=Array.isArray(old?.history)?old.history.slice(-9):[];history.push({at:new Date().toISOString(),odds:market.odds,prob:market.prob});oddsData[i]={...market,fixtureId:id,source:'api-football',updated:new Date().toLocaleString('fa-IR'),history,home:fx?.teams?.home?.name||g.home,away:fx?.teams?.away?.name||g.away};matched++;}catch(e){failed++;}}save();renderOdds();$('oddsStatus').textContent=`نتیجه دریافت: ${fa(matched)} مسابقه دارای ضریب | ${fa(missing)} بدون ضریب یا بدون تطبیق | ${fa(failed)} خطای سرویس. ممکن است بعضی لیگ‌ها در طرح API پوشش ضریب نداشته باشند.`;}
 
+function summarizeTeamRecentFixtures(rows,teamId){
+ const finished=(Array.isArray(rows)?rows:[]).filter(f=>['FT','AET','PEN'].includes(String(f.fixture?.status?.short||'').toUpperCase())&&Number.isFinite(Number(f.goals?.home))&&Number.isFinite(Number(f.goals?.away)));
+ const selected=finished.slice(0,5),id=Number(teamId);let points=0,draws=0,gf=0,ga=0,diff=0,count=0;
+ for(const f of selected){
+  const home=Number(f.teams?.home?.id)===id,isHome=home;
+  const scored=Number(isHome?f.goals.home:f.goals.away),conceded=Number(isHome?f.goals.away:f.goals.home);
+  if(!Number.isFinite(scored)||!Number.isFinite(conceded))continue;
+  gf+=scored;ga+=conceded;diff+=scored-conceded;count++;
+  if(scored>conceded)points+=3;else if(scored===conceded){points++;draws++;}
+ }
+ return {count,points,pointsRate:count?points/(count*3):null,drawRate:count?draws/count:null,avgGoalsFor:count?gf/count:null,avgGoalsAgainst:count?ga/count:null,goalDiffRate:count?diff/count:0};
+}
+function summarizeHeadToHead(rows){
+ const finished=(Array.isArray(rows)?rows:[]).filter(f=>['FT','AET','PEN'].includes(String(f.fixture?.status?.short||'').toUpperCase())&&Number.isFinite(Number(f.goals?.home))&&Number.isFinite(Number(f.goals?.away))).slice(0,5);
+ const count=finished.length,draws=finished.filter(f=>Number(f.goals.home)===Number(f.goals.away)).length;
+ return {count,drawRate:count?draws/count:null};
+}
+async function fetchSmartStatsForGame(i){
+ const g=games[i],key=$('footballApiKey')?.value.trim(),homeId=Number(g?.homeTeamId),awayId=Number(g?.awayTeamId);
+ if(!key)return {ok:false,message:'ابتدا کلید API-Football را وارد کن.'};
+ if(!homeId||!awayId||homeId===awayId)return {ok:false,message:'ابتدا مسابقه را از فهرست API تطبیق بده تا شناسه دو تیم ثبت شود.'};
+ const [homeData,awayData,h2hData]=await Promise.all([
+  apiCall('/fixtures?team='+encodeURIComponent(homeId)+'&last=5',key),
+  apiCall('/fixtures?team='+encodeURIComponent(awayId)+'&last=5',key),
+  apiCall('/fixtures/headtohead?h2h='+encodeURIComponent(homeId+'-'+awayId)+'&last=5',key)
+ ]);
+ const home=summarizeTeamRecentFixtures(homeData.response,homeId),away=summarizeTeamRecentFixtures(awayData.response,awayId),h2h=summarizeHeadToHead(h2hData.response);
+ if(!home.count&&!away.count&&!h2h.count)return {ok:false,message:'برای این دو تیم داده آماری پایان‌یافته‌ای در API پیدا نشد.'};
+ const old=oddsData[i]||{};
+ oddsData[i]={...old,smartStats:{home,away,h2h,source:'api-football',updatedAt:new Date().toISOString()},programPickAt:null};
+ const recommendation=smartRecommendation(g,i);
+ if(recommendation)oddsData[i].programPick=recommendation.pick;
+ oddsData[i].programPickAt=new Date().toISOString();
+ save();
+ return {ok:true,home,away,h2h,pick:recommendation?.pick||''};
+}
+async function fetchSmartStatsForSelected(){
+ const targets=games.map((g,i)=>({g,i})).filter(x=>x.g.enabled&&x.g.fixtureId&&x.g.homeTeamId&&x.g.awayTeamId);
+ if(!targets.length){$('oddsStatus').textContent='برای دریافت آمار، ابتدا مسابقات را از فهرست API تطبیق بده.';return;}
+ const key=$('footballApiKey')?.value.trim();if(!key){$('oddsStatus').textContent='ابتدا کلید API-Football را وارد کن.';return;}
+ let ok=0,failed=0,done=0;const failures=[];
+ for(const {g,i} of targets){
+  $('oddsStatus').textContent='دریافت فرم ۵ بازی اخیر و رودررو: '+fa(++done)+' از '+fa(targets.length)+'…';
+  try{const r=await fetchSmartStatsForGame(i);if(r.ok)ok++;else{failed++;failures.push((g.home||'')+' - '+(g.away||'')+': '+r.message);}}
+  catch(e){failed++;failures.push((g.home||'')+' - '+(g.away||'')+': '+String(e.message||e));}
+ }
+ renderOdds();save();
+ $('oddsStatus').textContent='آمار ذخیره شد: '+fa(ok)+' مسابقه | ناموفق/بدون داده: '+fa(failed)+'. هر مسابقه حداکثر ۳ درخواست API مصرف می‌کند.'+(failures.length?' جزئیات: '+failures.slice(0,3).join('؛ '):'');
+}
 function marketRisk(p){const vals=[p['1'],p.X,p['2']].map(Number);const sorted=[...vals].sort((a,b)=>b-a);const entropy=-vals.reduce((s,v)=>{const q=v/100;return s+(q>0?q*Math.log(q):0)},0)/Math.log(3);return {gap:sorted[0]-sorted[1],entropy,level:sorted[0]>=55?'تمرکز بازار روی یک نتیجه':sorted[0]-sorted[1]<8?'پرریسک و نزدیک':'ریسک متوسط'}}
 function parseOddsInput(id){let raw=String($(id)?.value??'').trim();raw=raw.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[٫،,]/g,'.').replace(/\s/g,'');if(!/^\d+(?:\.\d+)?$/.test(raw))return NaN;return Number(raw);}
 function saveManualOdds(i){const h=parseOddsInput(`manual_${i}_1`),d=parseOddsInput(`manual_${i}_X`),a=parseOddsInput(`manual_${i}_2`);if(![h,d,a].every(v=>Number.isFinite(v)&&v>1)){alert('هر سه ضریب را با عددی بزرگ‌تر از ۱ وارد کن؛ مثلاً 2.10 یا ۲٫۱۰.');return}const inv=[1/h,1/d,1/a],sum=inv.reduce((x,y)=>x+y,0),prob={'1':+(inv[0]/sum*100).toFixed(1),X:+(inv[1]/sum*100).toFixed(1),'2':+(inv[2]/sum*100).toFixed(1)};const old=oddsData[i],history=Array.isArray(old?.history)?old.history.slice(-9):[];history.push({at:new Date().toISOString(),odds:{'1':h,X:d,'2':a},prob});oddsData[i]={...(old||{}),odds:{'1':h,X:d,'2':a},prob,history,source:'manual',updated:new Date().toLocaleString('fa-IR'),sampleCount:0};save();renderOdds();$('oddsStatus').textContent='ضرایب دستی ذخیره شد و احتمال‌های بازار محاسبه شدند.';}
