@@ -1997,6 +1997,23 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: selected fixtures persist team IDs and automatically fetch recent form/H2H without another button.');
 }
 
+// Unique fixture matches should be resolved automatically; ambiguous matches remain unassigned.
+{
+ const start=source.indexOf('async function fetchSelectedOdds(');
+ const end=source.indexOf('function summarizeTeamRecentFixtures',start);
+ const fn=source.slice(start,end);
+ if(!fn.includes('const autoMatch=findFixture(fetchedFixtures,g.home,g.away)')) {
+  throw new Error('Bulk odds flow must auto-match uniquely identified home/away fixtures.');
+ }
+ if(!fn.includes('(autoMatch?String(autoMatch.fixture?.id||\'\')')) {
+  throw new Error('Auto-matched fixture ID must be used before stale saved IDs.');
+ }
+ if(!fn.includes('autoMatch&&String(autoMatch.fixture?.id)===String(id)')) {
+  throw new Error('Team IDs must come from the exact auto-matched fixture.');
+ }
+ console.log('PASS: unique fixture matches are automatic; ambiguous fixtures remain for review.');
+}
+
 // Head-to-head-only evidence must still be used when recent team form is unavailable.
 {
  const start=source.indexOf('function smartRecommendation(');
