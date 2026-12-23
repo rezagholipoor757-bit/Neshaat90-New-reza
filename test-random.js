@@ -2523,7 +2523,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // Saved Random forms must be associated with the same fixture, not merely the same array index.
 {
  const start=source.indexOf('function formGamePickIndex(f,currentGame){');
- const end=source.indexOf('\\nfunction product(',start);
+ const end=source.indexOf('\nfunction product(',start);
  if(start<0||end<0)throw new Error('Fixture-to-form association helper boundaries missing');
  const box={
   games:[],
