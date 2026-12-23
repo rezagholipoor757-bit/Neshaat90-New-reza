@@ -2039,6 +2039,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(start<0||end<0)throw new Error('fetchOddsForGame boundaries missing for runtime stats regression.');
  const sandbox={
   OUT:['1','X','2'],
+  fixtureMatchesGameIdentity:(fx,g)=>fx.teams?.home?.name===g.home&&fx.teams?.away?.name===g.away,
   games:[{home:'Home A',away:'Away B',fixtureId:'old-id',homeTeamId:1,awayTeamId:2}],
   oddsData:{0:{fixtureId:'old-id',source:'api-football',smartStats:{home:{count:5},away:{count:5},h2h:{count:1}}}},
   fetchedFixtures:[{fixture:{id:123},teams:{home:{id:11,name:'Home A'},away:{id:22,name:'Away B'}}}],
@@ -2291,6 +2292,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fetchStart=source.indexOf('async function fetchOddsForGame('),bulkStart=source.indexOf('async function fetchSelectedOdds(',fetchStart);
  const fetchFlow=source.slice(fetchStart,bulkStart),bulkEnd=source.indexOf('function summarizeTeamRecentFixtures',bulkStart),bulkFlow=source.slice(bulkStart,bulkEnd);
  if(!fetchFlow.includes('savedProgramPickSnapshot(prior,sameFixture)')||!bulkFlow.includes('savedProgramPickSnapshot(old,sameFixture)'))throw new Error('Both single-match and bulk odds refresh must preserve only same-fixture frozen program picks.');
+ if(!fetchFlow.includes('fixtureMatchesGameIdentity(fx,identityGame,g.fixtureDate||undefined)')||!bulkFlow.includes('fixtureMatchesGameIdentity(fx,identityGame,g.fixtureDate||undefined)'))throw new Error('Single and bulk odds refresh must reject selected fixture IDs that do not match the ordered team names and date.');
  if(!bulkFlow.includes("oddsData[i]={fixtureId:id,source:'api-football',stale:true"))throw new Error('Missing market odds must mark the previous probability as stale instead of leaving old odds active.');
  console.log('PASS: odds refresh preserves frozen program picks only for the same fixture and marks missing market probabilities stale.');
  console.log('PASS: explicitly saved program picks survive stale odds in Random requirements and export; unsaved stale picks are excluded.');
