@@ -2613,7 +2613,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۳۶ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۲')) {
-  throw new Error('Visible app header version does not match release 11.36.');
+if (!html.includes('نسخه ۱۱.۳۷ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۶')) {
+  throw new Error('Visible app header version does not match release 11.37.');
 }
-console.log('PASS: visible app header displays release 11.36 and contains no stale 11.32 label.');
+console.log('PASS: visible app header displays release 11.37 and contains no stale 11.36 label.');
