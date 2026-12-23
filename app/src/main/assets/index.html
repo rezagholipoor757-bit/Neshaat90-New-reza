@@ -1614,8 +1614,16 @@ function generateComplementaryBatch(){
  if(alreadySaved>=500){status.textContent='سقف ۵۰۰ فرم مکمل تکمیل شده است؛ برای شروع دسته تازه ابتدا مکمل‌ها را خروجی بگیر و سپس حذف کن.';return;}
  const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
  const requested=Math.min(stagePlan[Math.max(0,stageIndex)],500-alreadySaved);
- const errorAudit=typeof formErrorReport==='function'?formErrorReport():null;
- if(errorAudit?.healthy?.length){status.textContent='حداقل یک فرم بدون خطا در دسته ذخیره‌شده وجود دارد؛ تولید مرحله بعد متوقف شد.';return;}
+ const hasVerifiedZero=[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
+  let errors=0,complete=true;
+  for(const g of snapGames(f)){
+   const current=typeof currentGameForFormSnapshot==='function'?currentGameForFormSnapshot(f,g.index):null;
+   if(!current||!hasCountableActualResult(current.index)){complete=false;break;}
+   if(!(f.picks?.[g.index]||[]).includes(actualResults[current.index]))errors++;
+  }
+  return complete&&errors===0;
+ });
+ if(hasVerifiedZero){status.textContent='حداقل یک فرم اصلی یا مکمل با نتایج واقعیِ کامل، بدون خطا ثبت شده است؛ تولید مرحله بعد متوقف شد.';return;}
  const mainSignature=[...ag.map(g=>`g:${g.index}:${g.fixtureId||''}:${g.fixtureDate||''}:${g.home||''}:${g.away||''}:${g.locked?1:0}:${g.voided?1:0}`),...main.map(formKey).sort()].join('|');
  let fingerprintHash=2166136261;for(let i=0;i<mainSignature.length;i++)fingerprintHash=Math.imul(fingerprintHash^mainSignature.charCodeAt(i),16777619);
  const mainFingerprint=`${main.length}:${(fingerprintHash>>>0).toString(16)}`;
