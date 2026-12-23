@@ -437,7 +437,7 @@ if (Math.abs(candidate.qualityScore - expectedLogProbability) > 1e-9) {
  console.log('PASS: price planner and candidate builder share one feasibility model; mandatory picks survive.');
 }
 
-// نتیجه خودکار نباید نتیجه دستی را بازنویسی کند.
+// نتیجه رسمی نهایی باید نتیجه دستی موقت را اصلاح کند.
 const autoStart = source.indexOf('function setAutomaticResult(');
 const autoEnd = source.indexOf('function setActualResult(', autoStart);
 if (autoStart < 0 || autoEnd < 0) throw new Error('setAutomaticResult helper not found');
@@ -454,8 +454,11 @@ if (!resultSandbox.setAutomaticResult(0, '1') || resultSandbox.actualResults[0] 
 }
 resultSandbox.actualResults[0] = 'X';
 resultSandbox.manualActualResults[0] = 'X';
-if (resultSandbox.setAutomaticResult(0, '2') || resultSandbox.actualResults[0] !== 'X') {
-  throw new Error('Automatic result must not overwrite manual draw');
+if (!resultSandbox.setAutomaticResult(0, '2') || resultSandbox.actualResults[0] !== '2' || resultSandbox.manualActualResults[0] !== undefined) {
+  throw new Error('Official automatic result must overwrite and clear a provisional manual result');
+}
+if (resultSandbox.setAutomaticResult(1, 'invalid')) {
+  throw new Error('Invalid automatic result must be rejected');
 }
 if (resultSandbox.setAutomaticResult(1, 'invalid')) {
   throw new Error('Invalid automatic result must be rejected');
@@ -2048,7 +2051,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  await sandbox.fetchOddsForGame(0,'123');
  if(sandbox.statsCalls!==2)throw new Error('Complete stats must not be needlessly re-fetched.');
  console.log('PASS: missing odds still fetch recent-form/H2H; old fixture stats are cleared; partial stats retry.');
- // Runtime regression: result sync stores finished scores, refreshes the UI, and never overwrites manual results.
+ // Runtime regression: official finished scores override provisional manual results and refresh every dependent view.
  {
   const start=source.indexOf('async function syncFinishedResults(');
   const end=source.indexOf('function saveFootballApiKeyPreference',start);
@@ -2064,7 +2067,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
    findFixture:()=>fx,fixtureMatchesGameIdentity:()=>true,
    resultFromGoals:(h,a)=>h>a?'1':h<a?'2':'X',
    canonicalResult:v=>['1','X','2'].includes(v)?v:'',valid:v=>['1','X','2'].includes(v),
-   setAutomaticResult:(i,v)=>{const result=['1','X','2'].includes(v)?v:'';if(!result||sandbox.manualActualResults[i]||sandbox.actualResults[i]===result)return false;sandbox.actualResults[i]=result;return true;},
+   setAutomaticResult:(i,v)=>{const result=['1','X','2'].includes(v)?v:'';if(!result)return false;const changed=sandbox.actualResults[i]!==result||['1','X','2'].includes(sandbox.manualActualResults[i]);sandbox.actualResults[i]=result;delete sandbox.manualActualResults[i];return changed;},
    save:()=>sandbox.saves++,renderAnalytics:()=>sandbox.analytics++,renderGames:()=>sandbox.gamesRendered++,renderForms:()=>sandbox.formsRendered++,renderComplementaryBatch:()=>sandbox.complementRendered++,
    localStorage:{setItem:(k,v)=>{sandbox.savedSync=JSON.parse(v);}}
   };
@@ -2074,10 +2077,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   if(sandbox.actualResults[0]!=='X'||sandbox.apiCalls!==1||sandbox.complementRendered!==1||sandbox.analytics!==1||!sandbox.savedSync) {
    throw new Error('Finished match result must be imported and analysis/forms/complementary views refreshed.');
   }
-  sandbox.actualResults[0]='2';sandbox.manualActualResults[0]='2';
+  sandbox.actualResults[0]='1';sandbox.manualActualResults[0]='1';
   await sandbox.syncFinishedResults(false);
-  if(sandbox.actualResults[0]!=='2')throw new Error('Automatic result sync must never overwrite a manually confirmed result.');
-  console.log('PASS: result sync imports FT scores, refreshes analysis and complementary views, and preserves manual results.');
+  if(sandbox.actualResults[0]!=='X'||sandbox.manualActualResults[0]!==undefined)throw new Error('Official FT draw must replace a provisional manual home win and clear its manual marker.');
+  console.log('PASS: result sync replaces incorrect manual results with official FT scores and refreshes analysis/complementary views.');
  }
  })().catch(error=>{console.error(error);process.exitCode=1;});
 
