@@ -733,6 +733,24 @@ if (combinedReport.completed !== 2 || combinedReport.counts[2] !== 1 ||
   throw new Error('Complementary evaluation must include both batches while preserving the original two-error form');
 }
 
+// Results evaluator: stale result fields on NS/PST fixtures must not count as completed.
+// Manual user-entered results remain countable; API results require FT/AET/PEN.
+{
+ const start=source.indexOf('function hasCountableActualResult(index)');
+ const end=source.indexOf('\\nfunction setGameVoided(',start);
+ if(start<0||end<0)throw new Error('Countable result helper boundaries missing');
+ const box={valid:v=>['1','X','2'].includes(v),actualResults:{0:'1',1:'X',2:'2',3:'2',4:'X'},manualActualResults:{3:'2',4:undefined},
+  games:[{fixtureStatus:'NS'},{fixtureStatus:'PST'},{fixtureStatus:'1H'},{fixtureStatus:'NS'},{fixtureStatus:'FT'}]};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.hasCountableActualResult=hasCountableActualResult;',box);
+ if(box.hasCountableActualResult(0)!==false||box.hasCountableActualResult(1)!==false||
+    box.hasCountableActualResult(2)!==false||box.hasCountableActualResult(3)!==true||
+    box.hasCountableActualResult(4)!==true) {
+  throw new Error('Only manual results or official FT/AET/PEN results may be counted as completed');
+ }
+ console.log('PASS: stale NS/PST/in-play result values are excluded; manual and official finished results are counted.');
+}
+
 // ثبت نتایج واقعی نباید هیچ مسیر اصلاح نتیجه‌محور یا فرم «Random ترمیم نتیجه» ایجاد کند.
 const resultRepairStart = source.indexOf('function proposeCoverageRepair(options={})');
 const resultRepairEnd = source.indexOf('function randomStructureReport()', resultRepairStart);
