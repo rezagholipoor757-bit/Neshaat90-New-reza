@@ -31,6 +31,13 @@ if (!mainActivity.includes('Executors.newFixedThreadPool(4)') ||
   throw new Error('Android API bridge must allow four concurrent requests so team form/H2H fetches are not serialized.');
 }
 console.log('PASS: Android API bridge supports four concurrent requests for faster multi-match stats retrieval.');
+if(!mainActivity.includes('public void saveTextFile(String name, String data)')||
+   !mainActivity.includes('Intent.ACTION_CREATE_DOCUMENT')||
+   !mainActivity.includes('output.write(content.getBytes(StandardCharsets.UTF_8))')||
+   !source.includes("typeof Android.saveTextFile==='function'")) {
+ throw new Error('Android export must open a document destination and write the complete UTF-8 JSON payload.');
+}
+console.log('PASS: Android export bridge creates a JSON document and writes the complete UTF-8 payload.');
 
 
 // Price input accepts Persian digits, standard comma-separated lists,
