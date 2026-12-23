@@ -1,8 +1,8 @@
 
-name: Neshaat90 v11.36 - Signed Release APK
+name: Neshaat90 v11.37 - Signed Release APK
 # Re-run full validation after the latest Random engine corrections.
 # Build includes the corrected in-app 11.35 version label.
-# Rebuild after correcting the home-screen version text for v11.35.
+# Rebuild after correcting the home-screen version text for v11.37.
 
 on:
   workflow_dispatch:
