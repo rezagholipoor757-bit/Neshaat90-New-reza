@@ -2000,6 +2000,7 @@ async function fetchOddsForGame(i,id){
   :('ضریب ثبت نشد؛ '+oddsError);
  return !!market;
 }
+// Fixture identity gates cached market data; fresh team statistics remain independently reusable.
 async function fetchSelectedOdds(){
  const key=$('footballApiKey').value.trim();if(!key)return alert('کلید API را دوباره وارد کن.');
  let matched=0,missing=0,failed=0,statsOk=0,statsPartial=0,statsFailed=0,done=0;
