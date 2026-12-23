@@ -2246,22 +2246,26 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const start=source.indexOf('function saveManualOdds(');
  const end=source.indexOf('\nfunction openSofaScoreApp',start);
  if(start<0||end<0)throw new Error('Manual odds function boundaries missing');
- let saved=false,rendered=false;const box={oddsData:[{programPick:'1',programPickAt:'old',programPickSaved:true,history:[]}],actualResults:[],
+ const helperStart=source.indexOf('function hasCountableActualResult(index)');
+ const helperEnd=source.indexOf('\\nfunction setGameVoided(',helperStart);
+ if(helperStart<0||helperEnd<0)throw new Error('Authoritative result helper missing for odds regression.');
+ const resultHelper=source.slice(helperStart,helperEnd);
+ let saved=false,rendered=false;const box={oddsData:[{programPick:'1',programPickAt:'old',programPickSaved:true,history:[]}],actualResults:[],manualActualResults:{},games:[{fixtureStatus:'NS'}],
   parseOddsInput:id=>id.endsWith('_1')?2:id.endsWith('_X')?3:4,
   valid:v=>['1','X','2'].includes(v),save(){saved=true;},
   renderOdds(){rendered=true;},
   $(id){return id==='oddsStatus'?{textContent:''}:{};},
   Date,alert(){}};
  vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.saveManualOdds=saveManualOdds;',box);
+ vm.runInContext(resultHelper+source.slice(start,end)+';this.saveManualOdds=saveManualOdds;',box);
  box.saveManualOdds(0);
  if(box.oddsData[0].programPick!==undefined||box.oddsData[0].programPickAt!==undefined||box.oddsData[0].programPickSaved!==undefined)throw new Error('Changed manual odds must clear stale unscored program prediction.');
  if(!saved||!rendered)throw new Error('Manual odds change must persist and refresh the prediction view.');
- const scored={oddsData:[{programPick:'2',programPickAt:'original',programPickSaved:true,history:[]}],actualResults:['1'],
+ const scored={oddsData:[{programPick:'2',programPickAt:'original',programPickSaved:true,history:[]}],actualResults:['1'],manualActualResults:{0:'1'},games:[{fixtureStatus:'NS'}],
   parseOddsInput:id=>id.endsWith('_1')?2:id.endsWith('_X')?3:4,valid:v=>['1','X','2'].includes(v),
   save(){},renderOdds(){},$(id){return id==='oddsStatus'?{textContent:''}:{};},Date,alert(){}};
  vm.createContext(scored);
- vm.runInContext(source.slice(start,end)+';this.saveManualOdds=saveManualOdds;',scored);
+ vm.runInContext(resultHelper+source.slice(start,end)+';this.saveManualOdds=saveManualOdds;',scored);
  scored.saveManualOdds(0);
  if(scored.oddsData[0].programPick!=='2'||scored.oddsData[0].programPickAt!=='original')throw new Error('A scored match must preserve its original program prediction for evaluation.');
  console.log('PASS: changed manual odds refresh an unscored program pick but preserve the original pick after a result is entered.');
