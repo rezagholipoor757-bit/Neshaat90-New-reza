@@ -1945,6 +1945,24 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 
+// Regression: complementary candidate generation must leave room for destination/reinvestment patterns.
+{
+ const start=source.indexOf('function generateComplementaryBatch(){');
+ const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
+ const fn=source.slice(start,end);
+ if(!fn.includes('const firstPhasePoolLimit=Math.min(poolLimit,Math.max(600,requested*12))')) {
+  throw new Error('First complementary phase must reserve candidate capacity for later reinvestment patterns.');
+ }
+ if(fn.includes("if(f.complementaryPattern==='single-outcome-coverage')score+=12") ||
+    fn.includes('score=score/Math.sqrt(addedCount)')) {
+  throw new Error('Complementary scoring must not systematically favor isolated singles over useful destination coverage.');
+ }
+ if(!source.includes('report.countTotal=Object.values(report.counts).reduce')) {
+  throw new Error('Error report must expose an auditable sum of mutually exclusive error buckets.');
+ }
+ console.log('PASS: complementary pool reserves capacity for all patterns; isolated singles have no fixed scoring bonus; error buckets expose a consistency total.');
+}
+
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
