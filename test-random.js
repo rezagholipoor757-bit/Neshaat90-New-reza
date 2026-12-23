@@ -2346,3 +2346,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }
  console.log('PASS: configured and active match counts are shown; disabled fixtures are explicitly identified before interpreting 12/13 or 19/20 match batches.');
 }
+
+// Visible release version must match the packaged release version.
+if (!html.includes('نسخه ۱۱.۳۶ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۲')) {
+  throw new Error('Visible app header version does not match release 11.36.');
+}
+console.log('PASS: visible app header displays release 11.36 and contains no stale 11.32 label.');
