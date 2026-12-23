@@ -1757,7 +1757,7 @@ if(!html.includes('complementLocked:boolState(base.complementLocked,false)') ||
    !html.includes('function setComplementLock(i,on)')) {
  throw new Error('Independent complementary lock control is missing or not normalized.');
 }
-if(!source.includes('bestErrorBefore,bestErrorAfter') || !source.includes('score+=(checked-errors)*100')) {
+if(!source.includes('bestErrorBefore,bestErrorAfter') || !source.includes('score+=(scoredGames.length-actualErrors)*1000-actualErrors*100')) {
  throw new Error('Verified best-error objective is not included in complementary selection and stage metadata.');
 }
 console.log('PASS: base locks do not block complementary outcomes; explicit complement locks do; verified best-error objective is audited.');
