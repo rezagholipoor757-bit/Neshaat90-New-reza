@@ -1314,7 +1314,7 @@ if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new E
 // Analytics must see saved editable Random forms, without changing locked-only rotation feedback.
 {
  const start=source.indexOf('function analyticsRandomCountsForGame(index)');
- const end=source.indexOf('\\nfunction rotationPrimaryCountsForGame(',start);
+ const end=source.indexOf('\nfunction rotationPrimaryCountsForGame(',start);
  if(start<0||end<0)throw new Error('Analytics Random counter not found');
  const box={OUT:['1','X','2'],forms:[
   {method:'Random',locked:false,picks:{0:['1','X']}},
