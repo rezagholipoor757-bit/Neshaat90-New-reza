@@ -17,7 +17,7 @@ android {
         minSdk 23
         targetSdk 35
         versionCode 61
-        versionName '11.35'
+        versionName '11.36'
     }
 
     signingConfigs {
