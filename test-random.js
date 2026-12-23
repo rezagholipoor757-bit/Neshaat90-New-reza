@@ -2220,6 +2220,37 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: unmatched or unverified fixtures cannot reuse stale probabilities, stats, or program picks.');
 }
 
+// Stale odds for the same fixture ID must not be used to refresh a program prediction.
+{
+ const start=source.indexOf('async function fetchSmartStatsForGame(');
+ const end=source.indexOf('function marketRisk(',start);
+ if(start<0||end<0)throw new Error('fetchSmartStatsForGame boundaries missing');
+ const fn=source.slice(start,end);
+ if(!fn.includes('marketUsable=!!old.prob&&!old.stale')||!fn.includes('else if(old.stale&&!old.programPickSaved)delete oddsData[i].programPick')) {
+  throw new Error('Stale market data must not be used for a fresh program recommendation.');
+ }
+ const fx=(home,away,gh,ga)=>({fixture:{status:{short:'FT'}},teams:{home:{id:home},away:{id:away}},goals:{home:gh,away:ga}});
+ const make=saved=>({
+  games:[{home:'Home A',away:'Away B',homeTeamId:11,awayTeamId:22}],
+  oddsData:[{fixtureId:'77',stale:true,prob:{'1':70,X:15,'2':15},programPick:'1',...(saved?{programPickSaved:true}:{})}],
+  $:id=>id==='footballApiKey'?{value:'key'}:null,
+  apiCall:async path=>({response:path.includes('team=11')?[fx(11,30,1,0)]:path.includes('team=22')?[fx(22,31,0,0)]:[fx(11,22,1,1)]}),
+  smartRecommendation(){throw new Error('Stale odds must never reach smartRecommendation.');},
+  save(){},Date,Promise,encodeURIComponent
+ });
+ const stale=make(false);vm.createContext(stale);
+ vm.runInContext(fn+';this.fetchSmartStatsForGame=fetchSmartStatsForGame;',stale);
+ const result=await stale.fetchSmartStatsForGame(0);
+ if(!result.ok||stale.oddsData[0].programPick!==undefined||stale.oddsData[0].smartStats?.home?.count!==1) {
+  throw new Error('Fresh stats may be stored, but stale probabilities and the stale program pick must be discarded.');
+ }
+ const saved=make(true);vm.createContext(saved);
+ vm.runInContext(fn+';this.fetchSmartStatsForGame=fetchSmartStatsForGame;',saved);
+ await saved.fetchSmartStatsForGame(0);
+ if(saved.oddsData[0].programPick!=='1')throw new Error('An explicitly saved program pick must survive stale market cleanup.');
+ console.log('PASS: same-ID stale odds cannot generate a new prediction; fresh team stats remain stored and explicit saved picks survive.');
+}
+
 // Recent-form aggregation must filter by team before taking the latest five; H2H must match the exact pair.
 {
  const start=source.indexOf('function summarizeTeamRecentFixtures(');
