@@ -1976,6 +1976,20 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: recent five-game form and head-to-head endpoints are wired; unfinished fixtures are excluded.');
 }
 
+// Head-to-head-only evidence must still be used when recent team form is unavailable.
+{
+ const start=source.indexOf('function smartRecommendation(');
+ const end=source.indexOf('\nfunction setPersonalOpinion',start);
+ const fn=source.slice(start,end);
+ if(!fn.includes('st.home?.count||st.away?.count||st.h2h?.count')) {
+  throw new Error('Head-to-head-only evidence must activate smart recommendation adjustments.');
+ }
+ if(!source.includes("recommendation.hasStats?'با استفاده از آمار فرم اخیر و رودررو':'فعلاً فقط بر پایه ضرایب بازار")) {
+  throw new Error('UI must disclose whether the program used team statistics or market-only probabilities.');
+ }
+ console.log('PASS: head-to-head-only evidence is included and prediction evidence status is disclosed.');
+}
+
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
