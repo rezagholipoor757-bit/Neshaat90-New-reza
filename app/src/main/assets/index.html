@@ -1944,14 +1944,14 @@ async function fetchSelectedOdds(){
   if(!id){if(oddsData[i]?.source==='api-football')oddsData[i]={history:Array.isArray(oddsData[i]?.history)?oddsData[i].history:[],source:'api-football',stale:true};missing++;continue}
   try{
    $('oddsStatus').textContent=`دریافت ضرایب و ثبت شناسه تیم‌ها ${fa(++done)} از ${fa(targets.length)}…`;
-   let row=fetchedOddsByFixture[id];
-   if(!row){const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0]}
    const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null;
-   // شناسه‌های تیم از همان مسابقه تطبیق‌یافته ذخیره می‌شوند؛ دریافت آمار نباید به ورود دوباره کاربر وابسته باشد.
+   // شناسه‌های تیم از همان مسابقه تطبیق‌یافته ثبت می‌شوند، حتی اگر endpoint ضرایب موقتاً خطا بدهد.
    if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){if(oddsData[i]?.source==='api-football')oddsData[i]={history:Array.isArray(oddsData[i]?.history)?oddsData[i].history:[],source:'api-football',stale:true};missing++;continue;}
    g.homeTeamId=Number(fx.teams.home.id);
    g.awayTeamId=Number(fx.teams.away.id);
    g.fixtureId=String(id);
+   let row=fetchedOddsByFixture[id];
+   if(!row){try{const od=await apiCall('/odds?fixture='+encodeURIComponent(id),key);row=(od.response||[])[0]}catch(e){failed++;}}
    const market=row?extractMarket(row):null,old=oddsData[i],sameFixture=String(old?.fixtureId||'')===String(id),history=Array.isArray(old?.history)?old.history.slice(-9):[];
    if(market){
     history.push({at:new Date().toISOString(),odds:market.odds,prob:market.prob});
