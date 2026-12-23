@@ -2090,6 +2090,23 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: head-to-head-only evidence is included and prediction evidence status is disclosed.');
 }
 
+// Reject stale fixture IDs when the saved team identity or expected match date differs.
+{
+ const start=source.indexOf('function fixtureMatchesGameIdentity(');
+ const end=source.indexOf('async function syncFinishedResults(',start);
+ if(start<0||end<0)throw new Error('Fixture identity validator missing');
+ const sandbox={normTeam:s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'')};
+ vm.createContext(sandbox);
+ vm.runInContext(source.slice(start,end)+';this.fixtureMatchesGameIdentity=fixtureMatchesGameIdentity;',sandbox);
+ const fixture={fixture:{id:99,date:'2026-12-22T18:00:00+03:30'},teams:{home:{id:10,name:'Alpha FC'},away:{id:20,name:'Beta FC'}}};
+ const game={home:'Alpha FC',away:'Beta FC',homeTeamId:10,awayTeamId:20};
+ if(!sandbox.fixtureMatchesGameIdentity(fixture,game,'2026-12-22'))throw new Error('A matching fixture identity and date must be accepted.');
+ if(sandbox.fixtureMatchesGameIdentity(fixture,{...game,homeTeamId:11},'2026-12-22'))throw new Error('A stale fixture ID with a different home team ID must be rejected.');
+ if(sandbox.fixtureMatchesGameIdentity(fixture,game,'2026-12-23'))throw new Error('A fixture from a different expected date must be rejected.');
+ if(sandbox.fixtureMatchesGameIdentity(fixture,{home:'Other FC',away:'Beta FC'},'2026-12-22'))throw new Error('A stale fixture ID with different team names must be rejected.');
+ console.log('PASS: result sync rejects stale fixture IDs unless team identity and expected date match.');
+}
+
 // Result-sync regression: date-based lookup first, fixture-ID fallback, and visible API errors.
 {
  const start=source.indexOf('async function syncFinishedResults(');
