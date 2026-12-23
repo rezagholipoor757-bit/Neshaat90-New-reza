@@ -2040,7 +2040,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fn=source.slice(start,end);
  if(!fn.includes("const independentSingle=pattern==='single-outcome-coverage'"))throw new Error('Independent single coverage must be exempt from the minimum price floor');
  if(!fn.includes('cost>sourceCost*2')||!fn.includes('cost>max'))throw new Error('Independent single exemption must retain source 2x and configured maximum price caps');
- if(!fn.includes('const singleTarget=0;')||!fn.includes('dynamic-coverage-gap-optimization'))throw new Error('Complementary patterns must be selected by dynamic coverage gaps, without fixed single quotas');
+ if(!fn.includes('const singleTarget=0;')||!fn.includes('cumulative-staged-coverage-gap-optimization'))throw new Error('Complementary patterns must be selected by dynamic coverage gaps, without fixed single quotas');
  if(!fn.includes('before.length>1&&after.length===1'))throw new Error('Changed-to-single report must count only source doubles/triples that actually became singles.');
 }
 
