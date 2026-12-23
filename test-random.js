@@ -696,7 +696,8 @@ const voidReportSandbox = {
   actualResults: { 0: '1', 1: '2' },
   valid: value => ['1', 'X', '2'].includes(value),
   indices: form => form.activeIndices,
-  snapGames: form => [],
+  snapGames: form => form.activeIndices.map(index=>({index})),
+  currentGameForFormSnapshot: (form,index) => voidReportSandbox.games[index]?{...voidReportSandbox.games[index],index}:null,
   isGameVoided: index => !!voidReportSandbox.games[index]?.voided,
   hasCountableActualResult: index => ['1', 'X', '2'].includes(voidReportSandbox.actualResults[index])
 };
@@ -718,7 +719,8 @@ const combinedReportSandbox = {
   actualResults: { 0: '1', 1: '1', 2: '1', 3: '1' },
   valid: value => ['1', 'X', '2'].includes(value),
   indices: form => form.activeIndices,
-  snapGames: form => [],
+  snapGames: form => form.activeIndices.map(index=>({index})),
+  currentGameForFormSnapshot: (form,index) => combinedReportSandbox.games[index]?{...combinedReportSandbox.games[index],index}:null,
   isGameVoided: index => !!combinedReportSandbox.games[index]?.voided,
   hasCountableActualResult: index => ['1', 'X', '2'].includes(combinedReportSandbox.actualResults[index])
 };
