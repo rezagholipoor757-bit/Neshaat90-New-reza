@@ -1518,7 +1518,7 @@ function generateComplementaryBatch(){
  const addCandidate=(source,sourceIndex,destinations)=>{
   const sourcePicks=source.picks?.[sourceIndex]||[];
   const sourceGame=ag.find(g=>g.index===sourceIndex);
-  if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length!==2)return;
+  if(!sourceGame||sourceGame.locked||sourceGame.voided||sourcePicks.length<1)return;
   const must=requiredPicksForRandom(sourceGame);
   // مکمل می‌تواند در بازی کم‌پوشش، حتی انتخاب‌های برنامه و شخصی را کنار بگذارد.
   const singleChoices=leastCoveredChoices(sourceGame).filter(v=>!sourcePicks.includes(v));
@@ -1528,6 +1528,8 @@ function generateComplementaryBatch(){
    picks[sourceIndex]=[single];
    // حتی اگر فرم مبدأ در همه بازی‌ها تک‌انتخابی باشد، تغییر یک نتیجه کم‌پوشش یک مکمل واقعی و هم‌قیمت می‌سازد.
    push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage');
+   // Only a double source releases exactly enough budget for a single destination to become a double.
+   if(sourcePicks.length!==2)continue;
    const upgradeSets=[];
    for(const d of destinations){
     const g=ag.find(x=>x.index===d);if(!g||g.locked||g.voided||d===sourceIndex)continue;
