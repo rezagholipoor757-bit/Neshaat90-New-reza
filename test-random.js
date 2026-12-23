@@ -2226,7 +2226,12 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const end=source.indexOf('function marketRisk(',start);
  if(start<0||end<0)throw new Error('fetchSmartStatsForGame boundaries missing');
  const fn=source.slice(start,end);
- if(!fn.includes('marketUsable=!!old.prob&&!old.stale')||!fn.includes('else if(old.stale&&!old.programPickSaved)delete oddsData[i].programPick')) {
+ const recommendationSource=source.slice(source.indexOf('function smartRecommendation('),source.indexOf('function setPersonalOpinion('));
+ const baseSource=source.slice(source.indexOf('function smartBaseFor('),source.indexOf('function renderSmartGroups('));
+ const requiredSource=source.slice(source.indexOf('function requiredPicksForRandom('),source.indexOf('function randomCandidateOutcomesForGame('));
+ const weightSource=source.slice(source.indexOf('function baseWeightsForGame('),source.indexOf('function rotationCountsForGame('));
+ if(!recommendationSource.includes('if(!p||data.stale)return null')||!baseSource.includes('if(data.stale)return')||!requiredSource.includes('!market.stale?market.programPick')||!weightSource.includes('!market.stale&&market.prob')) throw new Error('Stale predictions must be excluded from all program and rotation inputs.');
+ if(!fn.includes('marketUsable=!!old.prob&&!old.stale')||!fn.includes('if(old.stale){delete cleanOld.prob;delete cleanOld.odds;if(!old.programPickSaved)delete cleanOld.programPick;}')) {
   throw new Error('Stale market data must not be used for a fresh program recommendation.');
  }
  const fx=(home,away,gh,ga)=>({fixture:{status:{short:'FT'}},teams:{home:{id:home},away:{id:away}},goals:{home:gh,away:ga}});
@@ -2241,7 +2246,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const stale=make(false);vm.createContext(stale);
  vm.runInContext(fn+';this.fetchSmartStatsForGame=fetchSmartStatsForGame;',stale);
  const result=await stale.fetchSmartStatsForGame(0);
- if(!result.ok||stale.oddsData[0].programPick!==undefined||stale.oddsData[0].smartStats?.home?.count!==1) {
+ if(!result.ok||stale.oddsData[0].programPick!==undefined||stale.oddsData[0].prob!==undefined||stale.oddsData[0].smartStats?.home?.count!==1) {
   throw new Error('Fresh stats may be stored, but stale probabilities and the stale program pick must be discarded.');
  }
  const saved=make(true);vm.createContext(saved);
