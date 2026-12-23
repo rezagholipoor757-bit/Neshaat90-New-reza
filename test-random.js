@@ -2608,9 +2608,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(start<0||end<0)throw new Error('Price-constrained complement generator boundaries missing');
  const games=Array.from({length:17},(_,index)=>({
   index,home:'H'+index,away:'A'+index,enabled:true,voided:false,
-  locked:index===4||index===16,fixedPick:'1',allowed:['1','X','2'],required:['1']
+  locked:index===4||index===16,complementLocked:false,fixedPick:'1',allowed:['1','X','2'],required:['1']
  }));
- const active=games.filter(g=>!g.locked).map(g=>g.index);
+ const active=games.filter(g=>!g.complementLocked).map(g=>g.index);
  const forms=Array.from({length:200},(_,n)=>{
   const picks={};for(const g of games)picks[g.index]=['1'];
   const order=active.map((_,i)=>active[(i+n)%active.length]);
@@ -2637,7 +2637,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
    return ag.every(g=>{
     const p=f.picks?.[g.index]||[];
     return p.length>0&&p.every(v=>g.allowed.includes(v))&&
-     (g.locked?(p.length===1&&p[0]===g.fixedPick):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
+     (g.complementLocked?(p.length===1&&p[0]===g.fixedPick):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
    });
   },
   save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
@@ -2652,6 +2652,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const generated=box.pendingComplementaryForms||[];
  const patterns=box.pendingComplementaryMeta?.patternCounts||{};
  if(generated.length!==50)throw new Error('Price-constrained test returned '+generated.length+'/50: '+elements.complementaryStatus.textContent);
+ const baseLockedCoverage=[4,16].map(index=>({index,alternatives:generated.reduce((n,f)=>n+(f.picks?.[index]||[]).filter(v=>v!=='1').length,0)}));
+ if(baseLockedCoverage.some(x=>x.alternatives===0))throw new Error('Base-locked games 5 and 17 were still excluded from complementary coverage: '+JSON.stringify(baseLockedCoverage));
+ if(forms.some(f=>[4,16].some(index=>(f.picks?.[index]||[]).join('')!=='1')))throw new Error('Complementary generation mutated a base-locked main pick.');
+
  const pricedDestinationForms=generated.filter(f=>f.complementaryPattern!=='single-outcome-coverage');
  if(pricedDestinationForms.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('A destination complement escaped the requested 4099–4608 price band: '+pricedDestinationForms.filter(f=>box.price(f)<4099||box.price(f)>4608).slice(0,8).map(f=>f.complementaryPattern+':'+box.price(f)).join(','));
  if(!(patterns['single-plus-destination']>0))throw new Error('No single-plus-destination forms were selected under the real price band.');
@@ -2730,10 +2734,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۴۲ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.42.');
+if (!html.includes('نسخه ۱۱.۴۳ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+  throw new Error('Visible app header version does not match release 11.43.');
 }
-console.log('PASS: visible app header displays release 11.42 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.43 and contains no stale 11.37 label.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2754,13 +2758,13 @@ console.log('PASS: visible app header displays release 11.42 and contains no sta
   formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
   price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),1),
   makeForm:(method,picks,ag,extra)=>({id:'replay-comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
-  complementaryAllowed:g=>g.locked?[g.fixedPick||'1']:(g.allowed||['1','X','2']),
+  complementaryAllowed:g=>g.complementLocked?[g.fixedPick||'1']:(g.allowed||['1','X','2']),
   complementaryFormValid:(f,ag)=>{
    const relaxed=new Set(f.complementarySourceGames||[]);
    return ag.every(g=>{
     const p=f.picks?.[g.index]||[];
     return p.length>0&&p.every(v=>(g.allowed||['1','X','2']).includes(v))&&
-      (g.locked?(p.length===1&&p[0]===(g.fixedPick||'1')):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
+      (g.complementLocked?(p.length===1&&p[0]===(g.fixedPick||'1')):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
    });
   },
   save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
@@ -2770,7 +2774,7 @@ console.log('PASS: visible app header displays release 11.42 and contains no sta
  const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
  if(helperStart<0||helperEnd<0)throw new Error('Production complement scoring helpers missing for real-export replay.');
  const productionHelpers='const OUT=["1","X","2"];'+
-  'function complementaryAllowed(g){return g.locked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
+  'function complementaryLocked(g){return g?.complementLocked===true;}function complementaryAllowed(g){return g.complementLocked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
   'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));});}'+
   source.slice(helperStart,helperEnd);
  const genStart=source.indexOf('function generateComplementaryBatch(){');
