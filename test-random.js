@@ -2235,6 +2235,60 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
 }
 
+// End-to-end result-sync regression: an official away win must replace a provisional manual home win.
+{
+ const syncStart=source.indexOf('async function syncFinishedResults(');
+ const syncEnd=source.indexOf('function saveFootballApiKeyPreference',syncStart);
+ const autoStart=source.indexOf('function setAutomaticResult(');
+ const autoEnd=source.indexOf('function currentResultCount(',autoStart);
+ const identityStart=source.indexOf('function fixtureMatchesGameIdentity(');
+ const identityEnd=source.indexOf('async function syncFinishedResults(',identityStart);
+ if(syncStart<0||syncEnd<0||autoStart<0||autoEnd<0||identityStart<0||identityEnd<0)throw new Error('Result sync integration helpers missing');
+ const day='2026-12-22';
+ const fixture={fixture:{id:700,date:'2026-12-22T18:00:00+03:30',status:{short:'FT',long:'Match Finished'}},teams:{home:{id:11,name:'Inter'},away:{id:22,name:'Lazio'}},goals:{home:0,away:2}};
+ const elements={
+  footballApiKey:{value:'test-key'},
+  resultsDate:{value:day},
+  resultsSyncStatus:{textContent:''}
+ };
+ const box={
+  games:[{enabled:true,voided:false,home:'Inter',away:'Lazio',fixtureDate:day,fixtureId:'699',homeTeamId:11,awayTeamId:22}],
+  actualResults:{0:'1'},
+  manualActualResults:{0:'1'},
+  apiSeq:0,
+  $:id=>elements[id]||null,
+  tehranDateOffset:()=>day,
+  apiCall:async path=>({response:path.includes('?date=')?[fixture]:[]}),
+  findFixture:(rows,home,away)=>rows.find(f=>f.teams.home.name===home&&f.teams.away.name===away)||null,
+  normTeam:s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''),
+  canonicalResult:v=>['1','X','2'].includes(v)?v:'',
+  valid:v=>['1','X','2'].includes(v),
+  resultFromGoals:(h,a)=>h>a?'1':h<a?'2':'X',
+  fa:String,
+  save:()=>{box.saved=true},
+  renderAnalytics:()=>{box.analyticsRendered=true},
+  renderGames:()=>{box.gamesRendered=true},
+  renderForms:()=>{box.formsRendered=true},
+  renderComplementaryBatch:()=>{box.complementaryRendered=true},
+  localStorage:{setItem:()=>{}},
+  Date
+ };
+ vm.createContext(box);
+ vm.runInContext(
+  source.slice(autoStart,autoEnd)+'\\n'+
+  source.slice(identityStart,identityEnd)+'\\n'+
+  source.slice(syncStart,syncEnd)+
+  ';this.runSync=syncFinishedResults;',
+  box
+ );
+ box.runSync(false).then(()=>{
+  if(box.actualResults[0]!=='2'||box.manualActualResults[0]!==undefined)throw new Error('Full result sync did not replace manual Inter win with official Lazio win.');
+  if(!box.saved||!box.analyticsRendered||!box.gamesRendered||!box.formsRendered||!box.complementaryRendered)throw new Error('Imported official result must save and refresh all result-dependent views.');
+  if(!elements.resultsSyncStatus.textContent.includes('ثبت شد: 1'))throw new Error('Result sync must report one imported/corrected result.');
+  console.log('PASS: end-to-end result sync replaces manual Inter win with official Lazio win, recovers stale fixture ID, and refreshes analytics/forms/complements.');
+ }).catch(error=>{console.error(error);process.exitCode=1;});
+}
+
 // Analytics UI regression: keep only the five requested counters in a compact panel.
 {
  const start=source.indexOf('function renderAnalytics(){');
