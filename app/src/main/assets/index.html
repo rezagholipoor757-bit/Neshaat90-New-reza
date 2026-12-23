@@ -1608,6 +1608,30 @@ function generateComplementaryBatch(){
      push(trial,source,sourceIndex,[u.index,v.index]);
     }
    }
+   // اگر بازیِ کم‌پوششِ مبدأ از قبل تک باشد، یک دابلِ دیگرِ همان فرم مادر را به تک تبدیل کن
+   // تا تیک آزادشده در یک مقصد کم‌پوشش خرج شود؛ این مسیر در دسته‌های واقعی لازم است.
+   if(sourcePicks.length===1){
+    for(const donor of ag){
+     const donorPicks=source.picks?.[donor.index]||[];
+     if(donor.index===sourceIndex||donor.locked||donor.voided||donorPicks.length!==2)continue;
+     const donorChoices=leastCoveredChoices(donor).filter(v=>!donorPicks.includes(v));
+     for(const donorSingle of donorChoices){
+      const base={};for(const g of ag)base[g.index]=[...(source.picks?.[g.index]||[])];
+      base[sourceIndex]=[single];base[donor.index]=[donorSingle];
+      for(const d of destinations){
+       if(d===sourceIndex||d===donor.index)continue;
+       const destination=ag.find(g=>g.index===d),old=base[d]||[];
+       if(!destination||destination.locked||destination.voided||old.length!==1)continue;
+       const additions=leastCoveredChoices(destination).filter(v=>!old.includes(v));
+       for(const extra of additions){
+        const trial=Object.fromEntries(Object.entries(base).map(([k,v])=>[k,[...v]]));
+        trial[d]=OUT.filter(v=>trial[d].includes(v)||v===extra);
+        push(trial,source,sourceIndex,[d],[sourceIndex,donor.index],'two-singles-reinvest');
+       }
+      }
+     }
+    }
+   }
   }
  };
  const push=(picks,source,sourceIndex,destinations,sourceIndices=[sourceIndex],pattern='single-plus-destination')=>{
