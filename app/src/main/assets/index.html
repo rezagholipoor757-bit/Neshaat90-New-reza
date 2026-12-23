@@ -1535,6 +1535,21 @@ function generateComplementaryBatch(){
  };
  if(!main.length){status.textContent='ابتدا فرم‌های اصلی Random را بساز.';return;}
  const ag=randomGenerationGames(),configuredCount=games.length,requested=Number($('complementaryCount').value)||30;
+ const mainSignature=[...ag.map(g=>`g:${g.index}:${g.home||''}:${g.away||''}:${g.locked?1:0}:${g.voided?1:0}`),...main.map(formKey).sort()].join('|');
+ let fingerprintHash=2166136261;for(let i=0;i<mainSignature.length;i++)fingerprintHash=Math.imul(fingerprintHash^mainSignature.charCodeAt(i),16777619);
+ const mainFingerprint=`${main.length}:${(fingerprintHash>>>0).toString(16)}`;
+ const previousFeedback=complementaryMeta?.feedback?.mainFingerprint===mainFingerprint?complementaryMeta.feedback:null;
+ const previousGapIndices=new Set((previousFeedback?.remainingGapIndices||[]).map(Number));
+ const feedbackBoost=f=>{
+  if(!previousFeedback)return 0;
+  const pattern=f.complementaryPattern||'single-plus-destination',metric=previousFeedback.patternEffectiveness?.[pattern];
+  const avg=metric&&Number(metric.count)>0?Number(metric.gapGain||0)/Number(metric.count):Number(previousFeedback.avgGapGain||0);
+  const overall=Number(previousFeedback.avgGapGain||0);
+  const patternBonus=Math.max(-1.25,Math.min(1.25,(avg-overall)*.15));
+  const affected=[...(f.complementarySourceGames||[]),...(f.complementaryDestinationGames||[])];
+  const gapBonus=affected.some(i=>previousGapIndices.has(Number(i)))?.35:0;
+  return patternBonus+gapBonus;
+ };
  let min=readNum('complementaryMin'),max=readNum('complementaryMax');
  if(!Number.isFinite(min))min=readNum('minForm');
  if(!Number.isFinite(max))max=readNum('maxForm');
@@ -1738,7 +1753,7 @@ function generateComplementaryBatch(){
     if(count<peak*.9)gameGain+=(peak-count)/(peak+1)+1/(1+count);
    }
    if(gameGain<=0)continue;
-   const score=complementaryScore(f,ag,coverage,pairSeen)+gameGain*8-(sourceUse.get(sourceId)||0)*3;
+   const score=complementaryScore(f,ag,coverage,pairSeen)+gameGain*8+feedbackBoost(f)-(sourceUse.get(sourceId)||0)*3;
    if(score>bestGameScore){bestGameScore=score;bestForGame=ci;}
   }
   if(bestForGame<0)continue;
@@ -1762,7 +1777,7 @@ function generateComplementaryBatch(){
    const f=remaining[i];if(f.complementaryPattern!==pattern)continue;
    const gain=complementaryScore(f,ag,coverage,pairSeen);if(gain<=-999)continue;
    const sourceId=f.complementarySourceId||'no-source';
-   const score=gain-(sourceUse.get(sourceId)||0)*2.5;
+   const score=gain+feedbackBoost(f)-(sourceUse.get(sourceId)||0)*2.5;
    if(score>bestScore){bestScore=score;best=i;}
   }
   if(best<0)return;
@@ -1788,7 +1803,7 @@ function generateComplementaryBatch(){
    const pattern=f.complementaryPattern||'single-plus-destination';
    // هیچ الگوی ثابتی در صف نیست؛ همه نامزدها با شکاف پوشش زنده امتیاز می‌گیرند.
    const sourcePenalty=(sourceUse.get(sourceId)||0)*2.5;
-   const s=complementaryScore(f,ag,coverage,pairSeen)-Math.max(0,similarity-.72)*18-sourcePenalty;
+   const s=complementaryScore(f,ag,coverage,pairSeen)+feedbackBoost(f)-Math.max(0,similarity-.72)*18-sourcePenalty;
    if(s>bestScore){bestScore=s;best=candidateIndex;}
   }
   if(best<0)break;
@@ -1811,9 +1826,8 @@ function generateComplementaryBatch(){
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},method:'dynamic-coverage-gap-optimization',appVersion:'11.36'};
+ complementaryMeta={generatedAt:new Date().toISOString(),requested,minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:chosen.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},feedbackUsed:!!previousFeedback,mainFingerprint,method:'dynamic-coverage-gap-optimization',appVersion:'11.36'};
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
- save();renderComplementaryBatch();
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
  for(const f of [...main,...chosen])for(const g of ag)for(const v of f.picks?.[g.index]||[])if(finalCoverage[g.index])finalCoverage[g.index][v]++;
@@ -1823,6 +1837,36 @@ function generateComplementaryBatch(){
   const vals=complementaryAllowed(g).map(v=>Number(row[v])||0);
   return vals.length>1&&Math.min(...vals)<Math.max(...vals)*.9;
  });
+ // بازخورد واقعی این دسته: شکاف‌های باقی‌مانده، تیک‌های افزوده و بازده هر الگوی مکمل.
+ // فقط وقتی فرم‌های مادر و هویت مسابقات یکسان باشند، این داده در تولید بعدی دوباره مصرف می‌شود.
+ const patternEffectiveness={};
+ for(const f of chosen){
+  const pattern=f.complementaryPattern||'single-plus-destination';
+  const metric=patternEffectiveness[pattern]||(patternEffectiveness[pattern]={count:0,gapGain:0,addedOutcomes:0});
+  metric.count++;
+  const base=f.complementarySourceSnapshot?.picks||{};
+  for(const g of ag){
+   if(g.voided||g.locked)continue;
+   const before=new Set(base[g.index]||[]),row=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
+   const allowed=complementaryAllowed(g),peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
+   for(const v of f.picks?.[g.index]||[]){
+    if(before.has(v))continue;
+    const count=Number(row[v])||0;
+    if(count>=peak*.9)continue;
+    metric.addedOutcomes++;
+    metric.gapGain+=(peak-count)/(peak+1)+1/(1+count);
+   }
+  }
+ }
+ const totalGapGain=Object.values(patternEffectiveness).reduce((sum,m)=>sum+m.gapGain,0);
+ for(const metric of Object.values(patternEffectiveness))metric.avgGapGain=metric.count?metric.gapGain/metric.count:0;
+ const perGameAdded=Object.fromEntries(ag.map(g=>[g.index,{
+  '1':Math.max(0,(finalCoverage[g.index]?.['1']||0)-(mainOutcomeCoverage[g.index]?.['1']||0)),
+  X:Math.max(0,(finalCoverage[g.index]?.X||0)-(mainOutcomeCoverage[g.index]?.X||0)),
+  '2':Math.max(0,(finalCoverage[g.index]?.['2']||0)-(mainOutcomeCoverage[g.index]?.['2']||0))
+ }]));
+ complementaryMeta.feedback={mainFingerprint,remainingGapIndices:stillGaps.map(g=>g.index),perGameAdded,patternEffectiveness,totalGapGain,avgGapGain:chosen.length?totalGapGain/chosen.length:0,selectedCount:chosen.length,createdAt:new Date().toISOString()};
+ save();renderComplementaryBatch();
  // گزارش قابل‌ممیزی: پوشش اصلی، افزایش حاصل از مکمل و پوشش نهایی برای تک‌تک مسابقات.
  const coverageAudit=ag.filter(g=>!g.voided).map(g=>{
   const before=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
