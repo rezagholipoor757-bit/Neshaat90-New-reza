@@ -2728,10 +2728,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۴۱ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.41.');
+if (!html.includes('نسخه ۱۱.۴۲ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+  throw new Error('Visible app header version does not match release 11.42.');
 }
-console.log('PASS: visible app header displays release 11.41 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.42 and contains no stale 11.37 label.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2792,3 +2792,15 @@ console.log('PASS: visible app header displays release 11.41 and contains no sta
  const bestMain=Math.min(...forms.map(errorCount)),bestComplement=Math.min(...generated.map(errorCount));
  console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+'.');
 }
+
+ // Cumulative complementary batches must progress 50, 50, 100, 100, 200
+ // and append only after preview approval; previously saved forms are deduplicated.
+ if (!source.includes('const stagePlan=[50,50,100,100,200]') ||
+     !source.includes('for(const prior of (complementaryForms||[]))seen.add(formKey(prior))') ||
+     !source.includes('pendingComplementaryForms=appended') ||
+     !source.includes('complementaryForms=[...(complementaryForms||[]),...fresh]') ||
+     !source.includes("method:'cumulative-staged-coverage-gap-optimization'") ||
+     !source.includes('if(errorAudit?.healthy?.length)')) {
+   throw new Error('Cumulative staged complementary generation / deduplication / zero-error stop is missing');
+ }
+ console.log('PASS: complementary stages are cumulative (50+50+100+100+200), deduplicated, preview-approved, and stop when a zero-error form exists.');
