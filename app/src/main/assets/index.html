@@ -296,7 +296,7 @@ function hasCountableActualResult(index){if(!valid(actualResults[index]))return 
 function setGameVoided(i,on){const g=games[i];if(!g)return;const label=`مسابقه ${i+1} (${g.home||'میزبان'} - ${g.away||'میهمان'})`;if(on&&!confirm(`${label} در تمام فرم‌های رندوم خنثی شود؟ این مسابقه از چرخش و ارزیابی خارج می‌شود و سایر مسابقات تغییر نمی‌کنند.`))return;g.voided=!!on;if(g.voided){delete actualResults[i];delete manualActualResults[i];}save();renderGames();renderAnalytics();renderForms()}
 function active(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled&&!g.voided)}
 function randomGenerationGames(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled).map(g=>{if(!g.voided)return g;const fixedPick=OUT.includes(g.fixedPick)?g.fixedPick:(g.allowed||[]).find(v=>OUT.includes(v))||'1';return {...g,voided:true,locked:true,fixedPick,allowed:[fixedPick],personalPicks:[]};})}
-function smartBaseFor(g){const own=g.smartBase||'';if(OUT.includes(own))return own;const saved=oddsData[g.index]?.programPick;if(OUT.includes(saved))return saved;const recommendation=smartRecommendation(g,g.index);return recommendation&&OUT.includes(recommendation.pick)?recommendation.pick:''}
+function smartBaseFor(g){const own=g.smartBase||'';if(OUT.includes(own))return own;const data=oddsData[g.index]||{};if(data.stale)return OUT.includes(g.smartBase)?g.smartBase:'';const saved=data.programPick;if(OUT.includes(saved))return saved;const recommendation=smartRecommendation(g,g.index);return recommendation&&OUT.includes(recommendation.pick)?recommendation.pick:''}
 function renderSmartGroups(){const el=$('smartGroupList');if(!el)return;el.innerHTML=smartGroups.length?smartGroups.map((g,i)=>`<div class="row"><span>مسابقات ${g.indices.map(x=>fa(x+1)).join('، ')} ← پایه ${g.base}</span><button type="button" class="danger" onclick="removeSmartGroup(${i})">حذف</button></div>`).join(''):'هنوز گروهی ثبت نشده است.'}
 function addSmartGroup(){const raw=String($('smartGroupGames')?.value||'').trim();const base=$('smartGroupBase')?.value||'1';const nums=[...new Set(raw.split(/[,،\s]+/).filter(Boolean).map(x=>Number(x.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))))];if(!nums.length||nums.some(n=>!Number.isInteger(n)||n<1||n>games.length))return alert(`شماره مسابقه‌ها باید بین ۱ تا ${games.length} باشد.`);smartGroups=smartGroups.filter(g=>!g.indices.some(i=>nums.includes(i)));smartGroups.push({indices:nums.map(n=>n-1),base});renderSmartGroups();saveSmartSettings();$('smartGroupGames').value='';}
 function removeSmartGroup(i){smartGroups.splice(i,1);renderSmartGroups();saveSmartSettings()}
@@ -470,7 +470,7 @@ function requiredPicksForRandom(g,smartConfig=null){
  const required=new Set(personalPicksForGame(g));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const configuredProgram=smartConfig?.baseByIndex?.[g.index];
- const programPick=OUT.includes(configuredProgram)?configuredProgram:(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
+ const programPick=OUT.includes(configuredProgram)?configuredProgram:((!market.stale?market.programPick:'')||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
  if(OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
@@ -497,7 +497,7 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
  const required=typeof requiredPicksForRandom==='function'?requiredPicksForRandom(g,smartConfig):[];
  const allowed=(g.allowed||[]).length===1||required.length>=2?OUT:OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
- const probability=market.prob&&typeof market.prob==='object'?market.prob:null;
+ const probability=!market.stale&&market.prob&&typeof market.prob==='object'?market.prob:null;
  const weights={};let sum=0;
  for(const v of OUT){const raw=allowed.includes(v)?Number(probability?.[v]??fallback?.[v]??0):0;weights[v]=Number.isFinite(raw)&&raw>0?raw:0;sum+=weights[v];}
  if(sum<=0){for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;return weights;}
@@ -661,7 +661,7 @@ function recordSelectedRotationCoverage(form,ag,state){
  } 
 }
 function smartRecommendation(g,index){
- const data=oddsData[index]||{},p=data.prob;if(!p)return null;
+ const data=oddsData[index]||{},p=data.prob;if(!p||data.stale)return null;
  const market={'1':Number(p['1']),X:Number(p.X),'2':Number(p['2'])};
  if(!OUT.every(v=>Number.isFinite(market[v])&&market[v]>=0))return null;
  const st=data.smartStats;let score={...market},detail='';
@@ -2080,8 +2080,9 @@ async function fetchSmartStatsForGame(i){
  const rows=requests.map(r=>r.status==='fulfilled'?(r.value?.response||[]):[]),errors=requests.filter(r=>r.status==='rejected').length;
  const home=summarizeTeamRecentFixtures(rows[0],homeId),away=summarizeTeamRecentFixtures(rows[1],awayId),h2h=summarizeHeadToHead(rows[2],homeId,awayId);
  if(!home.count&&!away.count&&!h2h.count)return {ok:false,partial:errors>0,message:errors?'درخواست‌های آمار تیمی ناموفق بود.':'برای این دو تیم داده آماری پایان‌یافته‌ای در API پیدا نشد.'};
- const old=oddsData[i]||{},marketUsable=!!old.prob&&!old.stale;
- oddsData[i]={...old,smartStats:{home,away,h2h,source:'api-football',updatedAt:new Date().toISOString(),partial:errors>0,failedRequests:errors},...(marketUsable?{programPickAt:null}:{})};
+ const old=oddsData[i]||{},marketUsable=!!old.prob&&!old.stale,cleanOld={...old};
+ if(old.stale){delete cleanOld.prob;delete cleanOld.odds;if(!old.programPickSaved)delete cleanOld.programPick;}
+ oddsData[i]={...cleanOld,smartStats:{home,away,h2h,source:'api-football',updatedAt:new Date().toISOString(),partial:errors>0,failedRequests:errors},...(marketUsable?{programPickAt:null}:{})};
  const recommendation=marketUsable?smartRecommendation(g,i):null;
  if(recommendation){oddsData[i].programPick=recommendation.pick;oddsData[i].programPickAt=new Date().toISOString();}
  else if(old.stale&&!old.programPickSaved)delete oddsData[i].programPick;
