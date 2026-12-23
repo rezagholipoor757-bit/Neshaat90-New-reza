@@ -2689,5 +2689,10 @@ console.log('PASS: visible app header displays release 11.38 and contains no sta
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('REAL EXPORT: parent 2x cap exceeded.');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('REAL EXPORT: main forms were mutated.');
  if(!addedByGame.some(x=>x.added>0))throw new Error('REAL EXPORT: no outcome was actually added to any destination game.');
- console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'.');
+ const actual={'0':'2','1':'1','2':'2','3':'X','4':'1','5':'X','6':'2','7':'X','8':'X','9':'X'};
+ const errorCount=f=>Object.entries(actual).reduce((n,[i,v])=>n+((f.picks?.[i]||[]).includes(v)?0:1),0);
+ const distribution=arr=>arr.reduce((m,f)=>(m[errorCount(f)]=(m[errorCount(f)]||0)+1,m),{});
+ const mainErrors=distribution(forms),complementErrors=distribution(generated);
+ const bestMain=Math.min(...forms.map(errorCount)),bestComplement=Math.min(...generated.map(errorCount));
+ console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+'.');
 }
