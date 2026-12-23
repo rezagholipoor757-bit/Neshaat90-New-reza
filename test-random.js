@@ -2221,7 +2221,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 // Stale odds for the same fixture ID must not be used to refresh a program prediction.
-{
+(async()=>{
  const start=source.indexOf('async function fetchSmartStatsForGame(');
  const end=source.indexOf('function marketRisk(',start);
  if(start<0||end<0)throw new Error('fetchSmartStatsForGame boundaries missing');
@@ -2254,7 +2254,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  await saved.fetchSmartStatsForGame(0);
  if(saved.oddsData[0].programPick!=='1')throw new Error('An explicitly saved program pick must survive stale market cleanup.');
  console.log('PASS: same-ID stale odds cannot generate a new prediction; fresh team stats remain stored and explicit saved picks survive.');
-}
+})().catch(error=>{console.error(error);process.exitCode=1;});
 
 // Recent-form aggregation must filter by team before taking the latest five; H2H must match the exact pair.
 {
