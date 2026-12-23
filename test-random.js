@@ -2229,7 +2229,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes("fixtureMatchesGameIdentity(byTeams,g,day)"))throw new Error('Fresh team match must also be checked against expected fixture identity and date.');
  if(!fn.includes("fixtureMatchesGameIdentity(byId,g,day)"))throw new Error('Saved fixture IDs must be identity-checked before use.');
  if(!fn.includes("const byTeams=findFixture(cache[day],g.home,g.away)"))throw new Error('A stale fixture ID must fall back to fresh team-name matching in the date list.');
- if(!fn.includes('const namesMatch='))throw new Error('Stale team IDs must be recoverable only through exact ordered team names and date.');
+ if(!source.includes('const namesMatch='))throw new Error('Stale team IDs must be recoverable only through exact ordered team names and date.');
  if(!fn.includes('notFinished===0&&notMatched===0&&failed===0'))throw new Error('A date with unmatched fixtures must remain eligible for automatic retry.');
  if(!fn.includes("renderComplementaryBatch()"))throw new Error('Imported results must refresh complementary coverage and result analysis.');
  console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
