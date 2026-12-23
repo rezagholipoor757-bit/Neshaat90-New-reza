@@ -1650,7 +1650,7 @@ function generateComplementaryBatch(){
     const makeBase=()=>{const z={};for(const g of ag)z[g.index]=[...(source.picks?.[g.index]||[])];return z;};
     for(const sa of singleA){
      const baseA=makeBase();baseA[ga.index]=[sa];
-     if(complementaryAllowed(gb).length===3)push({...baseA,[gb.index]:[...OUT]},source,ga.index,[gb.index],[ga.index,gb.index]);
+     if(complementaryAllowed(gb).length===3)push({...baseA,[gb.index]:[...OUT]},source,ga.index,[gb.index],[ga.index,gb.index],sa==='2'?'triple-to-away-single':'single-plus-destination');
     }
     for(const sb of singleB.filter(v=>v==='2')){
      const baseB=makeBase();baseB[gb.index]=[sb];
