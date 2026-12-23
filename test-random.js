@@ -2022,11 +2022,14 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('const autoMatch=findFixture(fetchedFixtures,g.home,g.away)')) {
   throw new Error('Bulk odds flow must auto-match uniquely identified home/away fixtures.');
  }
- if(!fn.includes('(autoMatch?String(autoMatch.fixture?.id||\'\')')) {
-  throw new Error('Auto-matched fixture ID must be used before stale saved IDs.');
+ if(!fn.includes("const selectedId=$(`fixture_\${i}`)?.value||''")) {
+  throw new Error('Explicitly selected or uniquely auto-matched fixture ID must be used.');
  }
- if(!fn.includes('autoMatch&&String(autoMatch.fixture?.id)===String(id)')) {
-  throw new Error('Team IDs must come from the exact auto-matched fixture.');
+ if(!fn.includes('const fx=fetchedFixtures.find(f=>String(f.fixture?.id)===String(id))||null')) {
+  throw new Error('Team IDs must come from the exact fixture in the current fetched date list.');
+ }
+ if(!fn.includes('if(!fx?.teams?.home?.id||!fx?.teams?.away?.id){missing++;continue;}')) {
+  throw new Error('Unverified fixtures must not be assigned team IDs.');
  }
  console.log('PASS: unique fixture matches are automatic; ambiguous fixtures remain for review.');
 }
