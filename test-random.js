@@ -2184,6 +2184,32 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: recent form, goals and H2H can lift a supported draw without overriding a clear favorite.');
 }
 
+// Manual odds changes must invalidate only an unscored cached program pick.
+{
+ const start=source.indexOf('function saveManualOdds(');
+ const end=source.indexOf('\nfunction openSofaScoreApp',start);
+ if(start<0||end<0)throw new Error('Manual odds function boundaries missing');
+ const box={oddsData:[{programPick:'1',programPickAt:'old',programPickSaved:true,history:[]}],actualResults:[],
+  parseOddsInput:id=>id.endsWith('_1')?2:id.endsWith('_X')?3:4,
+  valid:v=>['1','X','2'].includes(v),save(){this.saved=true;},
+  renderOdds(){this.rendered=true;},
+  $(id){return id==='oddsStatus'?{textContent:''}:{};},
+  Date,alert(){}};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.saveManualOdds=saveManualOdds;',box);
+ box.saveManualOdds(0);
+ if(box.oddsData[0].programPick!==undefined||box.oddsData[0].programPickAt!==undefined||box.oddsData[0].programPickSaved!==undefined)throw new Error('Changed manual odds must clear stale unscored program prediction.');
+ if(!box.saved||!box.rendered)throw new Error('Manual odds change must persist and refresh the prediction view.');
+ const scored={oddsData:[{programPick:'2',programPickAt:'original',programPickSaved:true,history:[]}],actualResults:['1'],
+  parseOddsInput:id=>id.endsWith('_1')?2:id.endsWith('_X')?3:4,valid:v=>['1','X','2'].includes(v),
+  save(){},renderOdds(){},$(id){return id==='oddsStatus'?{textContent:''}:{};},Date,alert(){}};
+ vm.createContext(scored);
+ vm.runInContext(source.slice(start,end)+';this.saveManualOdds=saveManualOdds;',scored);
+ scored.saveManualOdds(0);
+ if(scored.oddsData[0].programPick!=='2'||scored.oddsData[0].programPickAt!=='original')throw new Error('A scored match must preserve its original program prediction for evaluation.');
+ console.log('PASS: changed manual odds refresh an unscored program pick but preserve the original pick after a result is entered.');
+}
+
 // Head-to-head-only evidence must still be used when recent team form is unavailable.
 {
  const start=source.indexOf('function smartRecommendation(');
