@@ -2299,6 +2299,28 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: same-ID stale odds cannot generate a new prediction; fresh team stats remain stored and explicit saved picks survive.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
+// Export must include every generated main form and the separately stored complementary batch.
+{
+ const start=source.indexOf('function buildFormsExportPayload()'),exportEnd=source.indexOf('function exportForms()',start),weightsEnd=source.indexOf('function weights()',exportEnd);
+ if(start<0||exportEnd<0||weightsEnd<0)throw new Error('Forms export function boundaries missing.');
+ const OUT=['1','X','2'],fixture={index:0,home:'Home A',away:'Away B',enabled:true,allowed:OUT,personalPicks:['X'],smartBase:'1'};
+ const mainForms=Array.from({length:300},(_,i)=>({id:'main-'+i,method:'Random',picks:{0:['1','X']},activeIndices:[0]}));
+ const complements=Array.from({length:50},(_,i)=>({id:'comp-'+i,method:'Random مکمل',picks:{0:['1','X']},activeIndices:[0],complementary:true}));
+ const box={OUT,games:[fixture],forms:mainForms,archivedForms:[],complementaryForms:complements,complementaryMeta:{feedback:{remainingGapIndices:[0]}},oddsData:{0:{programPick:'1'}},actualResults:{0:'X'},formSnapshots:{},radikalBatches:[],
+  personalPicksForGame:g=>g.personalPicks||[],smartBaseFor:g=>g.smartBase||'',valid:v=>OUT.includes(v),indices:f=>f.activeIndices||[0],snapGames:()=>[fixture],price:()=>10,
+  download:(name,data)=>{box.downloadedName=name;box.downloadedData=data;}
+ };
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,weightsEnd)+';this.export=exportForms;',box);
+ box.export();
+ const payload=JSON.parse(box.downloadedData);
+ if(box.downloadedName!=='neshaat90-forms-analysis.json'||payload.forms.length!==300||payload.summary.formCount!==300||payload.complementaryForms.length!==50||payload.summary.complementaryFormCount!==50||!payload.summary.mandatoryPickAudit.passed) {
+  throw new Error('Export must include all 300 main forms, all complementary forms and a passing mandatory-pick audit.');
+ }
+ if(!source.includes('onclick="exportForms()"'))throw new Error('The forms export button must invoke exportForms.');
+ console.log('PASS: Android forms export includes all 300 main forms, the separate complementary batch, and the mandatory-pick audit.');
+}
+
 // Recent-form aggregation must filter by team before taking the latest five; H2H must match the exact pair.
 {
  const start=source.indexOf('function summarizeTeamRecentFixtures(');
