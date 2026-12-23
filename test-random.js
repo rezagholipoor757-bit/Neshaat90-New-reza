@@ -2038,6 +2038,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const end=source.indexOf('async function fetchSelectedOdds(',start);
  if(start<0||end<0)throw new Error('fetchOddsForGame boundaries missing for runtime stats regression.');
  const sandbox={
+  OUT:['1','X','2'],
   games:[{home:'Home A',away:'Away B',fixtureId:'old-id',homeTeamId:1,awayTeamId:2}],
   oddsData:{0:{fixtureId:'old-id',source:'api-football',smartStats:{home:{count:5},away:{count:5},h2h:{count:1}}}},
   fetchedFixtures:[{fixture:{id:123},teams:{home:{id:11,name:'Home A'},away:{id:22,name:'Away B'}}}],
@@ -2053,7 +2054,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   }
  };
  vm.createContext(sandbox);
- vm.runInContext(source.slice(start,end)+';this.fetchOddsForGame=fetchOddsForGame;',sandbox);
+ const helperStart=source.indexOf('function savedProgramPickSnapshot(');
+ vm.runInContext(source.slice(helperStart,end)+';this.fetchOddsForGame=fetchOddsForGame;',sandbox);
  const hasOdds=await sandbox.fetchOddsForGame(0,'123');
  if(hasOdds||sandbox.statsCalls!==1||sandbox.games[0].fixtureId!=='123'||sandbox.games[0].homeTeamId!==11||!sandbox.oddsData[0].smartStats?.partial) {
   throw new Error('Missing odds must still fetch stats and discard the previous fixture stats.');
@@ -2281,7 +2283,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!exportCode.includes('(!market.stale||market.programPickSaved)?market.programPick'))throw new Error('Export must preserve explicit saved picks but exclude unsaved stale predictions.');
 
  const preserveStart=source.indexOf('function savedProgramPickSnapshot('),preserveEnd=source.indexOf('async function fetchOddsForGame(',preserveStart);
- const preserveBox={OUT};vm.createContext(preserveBox);
+ const preserveBox={OUT:['1','X','2']};vm.createContext(preserveBox);
  vm.runInContext(source.slice(preserveStart,preserveEnd)+';this.preserve=savedProgramPickSnapshot;',preserveBox);
  const savedSnapshot={programPick:'2',programPickSaved:true,programPickAt:'2026-12-23T10:00:00Z',prob:{'1':70,X:15,'2':15},smartStats:{home:{count:5}}};
  const samePreserved=preserveBox.preserve(savedSnapshot,true),newCleared=preserveBox.preserve(savedSnapshot,false);
