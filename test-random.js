@@ -2534,8 +2534,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.formGamePickIndex=formGamePickIndex;',box);
  const form={method:'Random',activeIndices:[0,1],picks:{0:['1','X'],1:['2']},gameSnapshot:[
-  {index:0,home:'Inter',away:'Lazio',fixtureId:'fixture-77'},
-  {index:1,home:'Milan',away:'Roma',fixtureId:'fixture-88'}
+  {index:0,home:'Inter',away:'Lazio',fixtureId:'fixture-77',fixtureDate:'2026-12-23'},
+  {index:1,home:'Milan',away:'Roma',fixtureId:'fixture-88',fixtureDate:'2026-12-23'}
  ]};
  const moved=box.formGamePickIndex(form,{index:1,home:'Inter',away:'Lazio',fixtureId:'fixture-77'});
  if(moved!==0)throw new Error('A saved Random form must follow its fixture when the current match order changes.');
@@ -2543,9 +2543,17 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(replaced!==null)throw new Error('A different fixture at the same index must not inherit old Random form coverage.');
  const idMatch=box.formGamePickIndex(form,{index:1,home:'Renamed Home',away:'Renamed Away',fixtureId:'fixture-88'});
  if(idMatch!==1)throw new Error('A matching stable fixture ID must preserve form association despite renamed display labels.');
+ const dateMismatch=box.formGamePickIndex(form,{index:0,home:'Inter',away:'Lazio',fixtureId:'fixture-new',fixtureDate:'2026-12-30'});
+ if(dateMismatch!==null)throw new Error('The same teams on a different date must not inherit a prior fixture result or form coverage.');
+ const dateMatch=box.formGamePickIndex(form,{index:0,home:'Inter',away:'Lazio',fixtureId:'fixture-new',fixtureDate:'2026-12-23'});
+ if(dateMatch!==0)throw new Error('Exact ordered teams and fixture date should recover a missing/stale fixture ID.');
  const legacy={activeIndices:[1],picks:{1:['X']}};
  if(box.formGamePickIndex(legacy,{index:1})!==1)throw new Error('Legacy forms without snapshots must retain safe index-based association.');
- console.log('PASS: saved Random forms are matched by stable fixture ID or ordered team identity, not array index alone; unrelated fixtures cannot inherit coverage.');
+ const genStart=source.indexOf('function generateComplementaryBatch(){');
+ const genEnd=source.indexOf('function renderComplementaryBatch()',genStart);
+ const generator=source.slice(genStart,genEnd);
+ if(!generator.includes('const mappedMain=rawMain.map')||!generator.includes('formGamePickIndex(f,g)')||!generator.includes('const main=mappedMain.filter(f=>f._fixtureMappingComplete)'))throw new Error('Complementary coverage must normalize saved Random forms by fixture identity before counting or selecting parents.');
+ console.log('PASS: saved Random forms follow stable fixture IDs or exact ordered teams+date; different-date rematches cannot inherit coverage; complementary generator normalizes fixtures before coverage scoring.');
 }
 
 // Analytics UI regression: keep only the five requested counters in a compact panel.
