@@ -1843,6 +1843,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('const availableSourceCount=new Set(pool.map(f=>f.complementarySourceId||\'no-source\')).size')||!fn.includes('const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)))')||!fn.includes('sourceUse.set(selectedSourceId')) {
   throw new Error('Complementary batch must diversify source forms instead of reusing only one or two parents');
  }
+ if(!fn.includes('if(sourcePicks.length===1)')||!fn.includes("'two-singles-reinvest'")||!fn.includes('donorPicks.length!==2')) {
+  throw new Error('A single low-coverage source must be able to fund a destination by converting a separate donor double into a second single');
+ }
  if(!fn.includes('complementarySourceGames:sourceIndices')||
     !fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
   throw new Error('Complementary source matches must be the only matches allowed to relax mandatory program/personal picks');
