@@ -1324,13 +1324,14 @@ if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new E
  if(start<0||end<0)throw new Error('Analytics Random counter not found');
  const box={OUT:['1','X','2'],forms:[
   {method:'Random',locked:false,picks:{0:['1','X']}},
+  {method:'Random 300',locked:false,picks:{0:['2','X']}},
   {method:'Random مکمل',locked:false,picks:{0:['2']}},
   {method:'Manual',locked:true,picks:{0:['2']}}
  ],isGameVoided:()=>false};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.analyticsRandomCountsForGame=analyticsRandomCountsForGame;',box);
  const counts=box.analyticsRandomCountsForGame(0);
- if(counts.total!==1||counts.counts['1']!==1||counts.counts.X!==1)throw new Error('Analytics must count saved editable main Random forms only');
+ if(counts.total!==2||counts.counts['1']!==1||counts.counts.X!==2||counts.counts['2']!==1)throw new Error('Analytics must count all saved editable main Random labels, but exclude complementary and manual forms');
 }
 
 // Regression: a single allowed base outcome may be expanded to a double when the price plan requires it.
