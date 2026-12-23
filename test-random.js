@@ -2520,6 +2520,34 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }).catch(error=>{console.error(error);process.exitCode=1;});
 }
 
+// Saved Random forms must be associated with the same fixture, not merely the same array index.
+{
+ const start=source.indexOf('function formGamePickIndex(f,currentGame){');
+ const end=source.indexOf('\\nfunction product(',start);
+ if(start<0||end<0)throw new Error('Fixture-to-form association helper boundaries missing');
+ const box={
+  games:[],
+  indices:f=>f.activeIndices||[],
+  snapGames:f=>f.gameSnapshot||[],
+  formSnapshots:{}
+ };
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.formGamePickIndex=formGamePickIndex;',box);
+ const form={method:'Random',activeIndices:[0,1],picks:{0:['1','X'],1:['2']},gameSnapshot:[
+  {index:0,home:'Inter',away:'Lazio',fixtureId:'fixture-77'},
+  {index:1,home:'Milan',away:'Roma',fixtureId:'fixture-88'}
+ ]};
+ const moved=box.formGamePickIndex(form,{index:1,home:'Inter',away:'Lazio',fixtureId:'fixture-77'});
+ if(moved!==0)throw new Error('A saved Random form must follow its fixture when the current match order changes.');
+ const replaced=box.formGamePickIndex(form,{index:0,home:'Napoli',away:'Juventus',fixtureId:'fixture-99'});
+ if(replaced!==null)throw new Error('A different fixture at the same index must not inherit old Random form coverage.');
+ const idMatch=box.formGamePickIndex(form,{index:1,home:'Renamed Home',away:'Renamed Away',fixtureId:'fixture-88'});
+ if(idMatch!==1)throw new Error('A matching stable fixture ID must preserve form association despite renamed display labels.');
+ const legacy={activeIndices:[1],picks:{1:['X']}};
+ if(box.formGamePickIndex(legacy,{index:1})!==1)throw new Error('Legacy forms without snapshots must retain safe index-based association.');
+ console.log('PASS: saved Random forms are matched by stable fixture ID or ordered team identity, not array index alone; unrelated fixtures cannot inherit coverage.');
+}
+
 // Analytics UI regression: keep only the five requested counters in a compact panel.
 {
  const start=source.indexOf('function renderAnalytics(){');
