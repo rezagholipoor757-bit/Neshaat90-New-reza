@@ -1603,12 +1603,12 @@ function generateComplementaryBatch(){
   if(pool.length>=poolLimit||candidateAttempts>=50000)break;
   for(let a=0;a<ag.length&&candidateAttempts<50000&&pool.length<poolLimit;a++){
    const ga=ag[a],pa=source.picks?.[ga.index]||[];
-   if(ga.locked||ga.voided||pa.length<2)continue;
+   if(ga.locked||ga.voided||pa.length!==2)continue;
    const singleA=leastCoveredChoices(ga).filter(v=>!pa.includes(v));
    if(!singleA.length)continue;
    for(let b=a+1;b<ag.length&&candidateAttempts<50000&&pool.length<poolLimit;b++){
     const gb=ag[b],pb=source.picks?.[gb.index]||[];
-    if(gb.locked||gb.voided||pb.length<2)continue;
+    if(gb.locked||gb.voided||pb.length!==2)continue;
     const singleB=leastCoveredChoices(gb).filter(v=>!pb.includes(v));
     if(!singleB.length)continue;
     const destinations=destIds.filter(id=>id!==ga.index&&id!==gb.index);
