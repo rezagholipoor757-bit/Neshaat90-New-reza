@@ -2554,7 +2554,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const generated=box.complementaryForms||[];
  const patterns=box.complementaryMeta?.patternCounts||{};
  if(generated.length!==50)throw new Error('Price-constrained test returned '+generated.length+'/50: '+elements.complementaryStatus.textContent);
- if(generated.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('A destination complement escaped the requested 4099–4608 price band.');
+ if(generated.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('A destination complement escaped the requested 4099–4608 price band: '+generated.filter(f=>box.price(f)<4099||box.price(f)>4608).slice(0,8).map(f=>f.complementaryPattern+':'+box.price(f)).join(','));
  if(!(patterns['single-plus-destination']>0))throw new Error('No single-plus-destination forms were selected under the real price band.');
  if(!(patterns['two-singles-reinvest']>0))throw new Error('No two-singles-reinvestment forms were selected under the real price band.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('A complementary form exceeded its parent 2x cap.');
