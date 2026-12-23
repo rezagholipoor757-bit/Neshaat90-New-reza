@@ -2093,6 +2093,67 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: analytics shows only clean/one-error/two-error and program correct/wrong in compact cards.');
 }
 
+// Realistic price-constrained complement regression: destination patterns must actually be
+// generated and selected, not merely exist in a loose-price candidate pool.
+{
+ const start=source.indexOf('function generateComplementaryBatch(){');
+ const end=source.indexOf('\\nfunction renderComplementaryBatch()',start);
+ const generator=source.slice(start,end);
+ if(start<0||end<0)throw new Error('Price-constrained complement generator boundaries missing');
+ const games=Array.from({length:17},(_,index)=>({
+  index,home:'H'+index,away:'A'+index,enabled:true,voided:false,
+  locked:index===4||index===16,fixedPick:'1',allowed:['1','X','2'],required:['1']
+ }));
+ const active=games.filter(g=>!g.locked).map(g=>g.index);
+ const forms=Array.from({length:200},(_,n)=>{
+  const picks={};for(const g of games)picks[g.index]=['1'];
+  const order=active.map((_,i)=>active[(i+n)%active.length]);
+  for(const i of order.slice(0,9))picks[i]=['1',(n+i)%2?'X':'2'];
+  for(const i of order.slice(9,11))picks[i]=['1','X','2'];
+  return {id:'budget-main-'+n,method:'Random',picks,activeIndices:games.map(g=>g.index)};
+ });
+ let made=0;
+ const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},
+  complementaryCount:{value:'50'},complementaryMin:{value:'4099'},complementaryMax:{value:'4608'},minForm:{value:'4099'}};
+ const box={
+  OUT:['1','X','2'],forms,games,complementaryForms:[],pendingComplementaryForms:[],
+  pendingComplementaryMeta:null,complementaryMeta:{},
+  $:id=>elements[id]||{value:''},randomGenerationGames:()=>games,
+  requiredPicksForRandom:g=>g.required,valid:v=>['1','X','2'].includes(v),
+  readNum:id=>id==='complementaryMin'?4099:id==='complementaryMax'?4608:NaN,
+  randomMaxPrice:()=>4608,
+  formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
+  price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),1),
+  makeForm:(method,picks,ag,extra)=>({id:'budget-comp-'+(++made),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
+  complementaryAllowed:g=>g.allowed,
+  complementaryFormValid:(f,ag)=>{
+   const relaxed=new Set(f.complementarySourceGames||[]);
+   return ag.every(g=>{
+    const p=f.picks?.[g.index]||[];
+    return p.length>0&&p.every(v=>g.allowed.includes(v))&&
+     (g.locked?(p.length===1&&p[0]===g.fixedPick):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
+   });
+  },
+  save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
+ };
+ vm.createContext(box);
+ const helperStart=source.indexOf('function complementaryMask(p){');
+ const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
+ const productionHelpers=source.slice(helperStart,helperEnd);
+ vm.runInContext('const OUT=["1","X","2"];'+productionHelpers+generator+';this.run=generateComplementaryBatch;',box);
+ const before=JSON.stringify(forms.map(f=>f.picks));
+ box.run();
+ const generated=box.complementaryForms||[];
+ const patterns=box.complementaryMeta?.patternCounts||{};
+ if(generated.length!==50)throw new Error('Price-constrained test returned '+generated.length+'/50: '+elements.complementaryStatus.textContent);
+ if(generated.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('A destination complement escaped the requested 4099–4608 price band.');
+ if(!(patterns['single-plus-destination']>0))throw new Error('No single-plus-destination forms were selected under the real price band.');
+ if(!(patterns['two-singles-reinvest']>0))throw new Error('No two-singles-reinvestment forms were selected under the real price band.');
+ if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('A complementary form exceeded its parent 2x cap.');
+ if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Complementary generation mutated the 200 main forms.');
+ console.log('PASS: with 17 fixtures and a strict 4099–4608 price band, the real generator selects single+destination and two-singles-reinvest patterns while preserving the 2x parent cap.');
+}
+
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
  const start=source.indexOf('function generateComplementaryBatch(){');
