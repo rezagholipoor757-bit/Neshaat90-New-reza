@@ -1245,11 +1245,11 @@ if (!html.includes('.form.generated-green{background:#e2f6e9!important')) throw 
 if (!html.includes('.form.evaluated-wrong{background:#fff0ee!important')) throw new Error('Forms with wrong registered results must turn red');
 if (!html.includes('function formHasWrongResult(f)')) throw new Error('Form-level correctness evaluation helper is missing');
 if (!html.includes('class="form form-ticket ${formCardClass(f)} ${snapGames(f).length===13?')) throw new Error('Rendered form cards must use the evaluated green/red status and compact mobile layout');
-if (!source.includes("function pickVisualClass(f,g,v){if(!hasCountableActualResult(g.index))return ''")) throw new Error('Individual outcome color evaluation helper must ignore unconfirmed postponed results');
-const pickColorStart = source.indexOf('function pickVisualClass(f,g,v){');
+if (!source.includes("function pickVisualClass(f,g,v){\n const current=currentGameForFormSnapshot(f,g.index)")) throw new Error('Individual outcome color evaluation helper must resolve the saved fixture before reading results');
+const pickColorStart = source.indexOf('function currentGameForFormSnapshot(f,snapshotIndex){');
 const pickColorEnd = source.indexOf('\nfunction renderForms()', pickColorStart);
 if (pickColorStart < 0 || pickColorEnd < 0) throw new Error('Individual outcome color helper boundaries are missing');
-const pickColorSandbox = { actualResults: {0:'2',1:'X'}, games:[{fixtureStatus:'FT'},{fixtureStatus:'FT'}], manualActualResults:{}, hasCountableActualResult:index=>['1','X','2'].includes(pickColorSandbox.actualResults[index]), valid: value => ['1','X','2'].includes(value) };
+const pickColorSandbox = { actualResults: {0:'2',1:'X'}, games:[{index:0,fixtureStatus:'FT'},{index:1,fixtureStatus:'FT'}], manualActualResults:{}, hasCountableActualResult:index=>['1','X','2'].includes(pickColorSandbox.actualResults[index]), isGameVoided:()=>false, valid: value => ['1','X','2'].includes(value) };
 vm.createContext(pickColorSandbox);
 vm.runInContext(source.slice(pickColorStart,pickColorEnd)+';this.pickVisualClass=pickVisualClass;',pickColorSandbox);
 if (pickColorSandbox.pickVisualClass({picks:{0:['1','X']}},{index:0},'1') !== '' ||
