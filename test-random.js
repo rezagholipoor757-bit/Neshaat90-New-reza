@@ -2033,7 +2033,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  for(const old of ['گزارش پوشش و ساختار فرم‌های Random','ارزیابی نتایج','فرم‌های سالم</h3>','آمار تجمیعی خطاها']) {
   if(fn.includes(old)) throw new Error('Verbose analytics block must be removed: '+old);
  }
- if(!source.includes('.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important')) throw new Error('Compact analytics styling is missing.');
+ if(!html.includes('.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important')) throw new Error('Compact analytics styling is missing.');
  console.log('PASS: analytics shows only clean/one-error/two-error and program correct/wrong in compact cards.');
 }
 
