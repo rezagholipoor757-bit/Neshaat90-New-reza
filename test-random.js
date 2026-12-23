@@ -2099,6 +2099,11 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
    vm.runInContext(source.slice(start,end)+';this.syncFinishedResults=syncFinishedResults;',staleBox);
    await staleBox.syncFinishedResults(false);
    if(staleBox.actualResults[0]!=='2')throw new Error('A stale saved fixture ID must fall back to the correct team/date fixture and import its away win.');
+ // Even if both stored team IDs are stale, exact ordered team names plus date recover the fixture.
+   staleBox.games[0].fixtureId='99';staleBox.games[0].homeTeamId=901;staleBox.games[0].awayTeamId=902;
+   staleBox.actualResults[0]=undefined;
+   await staleBox.syncFinishedResults(false);
+   if(staleBox.actualResults[0]!=='2')throw new Error('Stale team IDs must fall back to exact ordered team names and fixture date.');
   }
   console.log('PASS: result sync replaces incorrect manual results with official FT scores and refreshes analysis/complementary views.');
  }
@@ -2224,6 +2229,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes("fixtureMatchesGameIdentity(byTeams,g,day)"))throw new Error('Fresh team match must also be checked against expected fixture identity and date.');
  if(!fn.includes("fixtureMatchesGameIdentity(byId,g,day)"))throw new Error('Saved fixture IDs must be identity-checked before use.');
  if(!fn.includes("const byTeams=findFixture(cache[day],g.home,g.away)"))throw new Error('A stale fixture ID must fall back to fresh team-name matching in the date list.');
+ if(!fn.includes('const namesMatch='))throw new Error('Stale team IDs must be recoverable only through exact ordered team names and date.');
  if(!fn.includes('notFinished===0&&notMatched===0&&failed===0'))throw new Error('A date with unmatched fixtures must remain eligible for automatic retry.');
  if(!fn.includes("renderComplementaryBatch()"))throw new Error('Imported results must refresh complementary coverage and result analysis.');
  console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
