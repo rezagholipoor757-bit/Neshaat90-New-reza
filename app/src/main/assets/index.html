@@ -1968,7 +1968,7 @@ async function fetchSelectedOdds(){
  for(const {g,i} of targets){
   if(!g.fixtureId||!g.homeTeamId||!g.awayTeamId)continue;
   $('oddsStatus').textContent='دریافت خودکار فرم اخیر و رودررو: '+fa(++statDone)+'…';
-  try{if(oddsData[i]?.smartStats){statsOk++;continue;}const r=await fetchSmartStatsForGame(i);if(r.ok){statsOk++;if(r.partial)statsPartial++;}else statsFailed++;}
+  try{if(oddsData[i]?.smartStats){statsOk++;if(oddsData[i].smartStats.partial)statsPartial++;continue;}const r=await fetchSmartStatsForGame(i);if(r.ok){statsOk++;if(r.partial)statsPartial++;}else statsFailed++;}
   catch(e){statsFailed++;}
  }
  save();renderOdds();
