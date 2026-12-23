@@ -514,7 +514,8 @@ function analyticsRandomCountsForGame(index){
  const counts={'1':0,X:0,'2':0};let total=0;
  if(typeof isGameVoided==='function'&&isGameVoided(index))return {counts,total};
  forms.forEach(f=>{
-  if(String(f.method||'')!=='Random')return;
+  const method=String(f.method||'');
+  if(!method.startsWith('Random')||method.includes('مکمل')||f.repair)return;
   const picks=f.picks?.[index]||[];
   if(!picks.length)return;
   total++;
