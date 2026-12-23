@@ -1847,7 +1847,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const validStart=source.indexOf('function complementaryFormValid(',allowedStart);
  const validEnd=source.indexOf('\nfunction complementaryMask(',validStart);
  if(allowedStart<0||validStart<0||validEnd<0)throw new Error('Complementary validator functions missing');
- const validatorSource=source.slice(allowedStart,validEnd);
+ const validatorSource='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(allowedStart,validEnd);
  const OUT=['1','X','2'];
  const games=Array.from({length:13},(_,index)=>({
   index,allowed:['1','X','2'],locked:false,voided:false,
@@ -2645,7 +2645,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  vm.createContext(box);
  const helperStart=source.indexOf('function complementaryMask(p){');
  const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
- const productionHelpers=source.slice(helperStart,helperEnd);
+ const productionHelpers='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(helperStart,helperEnd);
  vm.runInContext('const OUT=["1","X","2"];'+productionHelpers+generator+';this.run=generateComplementaryBatch;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
