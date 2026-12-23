@@ -1959,6 +1959,12 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
  if(!selectedPatterns.has('triple-to-away-single'))throw new Error('Actual complementary batch failed to select triple + away single; availability='+JSON.stringify(box.complementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.complementaryMeta.patternCounts));
  if(!selectedPatterns.has('two-singles-reinvest'))throw new Error('Actual complementary batch failed to select two-singles reinvestment; availability='+JSON.stringify(box.complementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.complementaryMeta.patternCounts));
+ const feedback=box.complementaryMeta.feedback;
+ if(!feedback||feedback.mainFingerprint!==box.complementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['triple-to-away-single'])throw new Error('Complementary batch did not persist its coverage gaps, added ticks and per-pattern effectiveness.');
+ const firstFingerprint=feedback.mainFingerprint;
+ box.complementaryForms=[];box.complementaryMeta={...box.complementaryMeta};
+ box.run();
+ if(!box.complementaryMeta.feedbackUsed||box.complementaryMeta.mainFingerprint!==firstFingerprint)throw new Error('The next complementary run must consume prior feedback only when the main-form fingerprint matches.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
  if(match13X.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 X override is not marked as a true complementary form');
