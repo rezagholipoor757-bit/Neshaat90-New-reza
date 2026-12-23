@@ -2115,6 +2115,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes("'/fixtures?date='")||!fn.includes("findFixture(cache[day],g.home,g.away)")) throw new Error('Result sync must match fixtures from a single date query first.');
  if(!fn.includes("'/fixtures?id='")||!fn.includes('if(!fx&&g.fixtureId)')) throw new Error('Result sync must retain fixture-ID fallback when date matching fails.');
  if(!fn.includes('uniqueErrors')||!fn.includes('علت گزارش‌شده از سرویس')) throw new Error('Result sync must show the actual service error instead of only a generic failure count.');
+ if(!fn.includes("fixtureMatchesGameIdentity(fx,g,day)"))throw new Error('Result sync must validate fixture identity and expected date before importing results.');
+ if(!fn.includes("renderComplementaryBatch()"))throw new Error('Imported results must refresh complementary coverage and result analysis.');
  console.log('PASS: result sync uses date-first matching, fixture-ID fallback, and reports API errors.');
 }
 
