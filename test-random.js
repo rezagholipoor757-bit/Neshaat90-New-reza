@@ -1974,7 +1974,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!flow.includes('g.homeTeamId=Number(fx.teams.home.id)')||!flow.includes('g.awayTeamId=Number(fx.teams.away.id)')) {
   throw new Error('Fixture selection must persist both team IDs before stats retrieval.');
  }
- if(!flow.includes('await fetchSmartStatsForGame(i)')) throw new Error('Recent form and H2H must be fetched automatically in the selected-odds flow.');
+ const oddsStart=source.indexOf('async function fetchOddsForGame(');const oddsEnd=source.indexOf('async function fetchSelectedOdds(',oddsStart);const oddsFlow=source.slice(oddsStart,oddsEnd);
+ if(!oddsFlow.includes('await fetchSmartStatsForGame(i)')&&!flow.includes('await fetchSmartStatsForGame(i)')) throw new Error('Recent form and H2H must be fetched automatically after fixture matching or bulk odds selection.');
  if(source.includes('onclick="fetchSmartStatsForSelected()"')) throw new Error('A redundant manual statistics button must not be shown.');
  if(!source.includes("['FT','AET','PEN']")) throw new Error('Recent form must ignore unfinished fixtures.');
  console.log('PASS: selected fixtures persist team IDs and automatically fetch recent form/H2H without another button.');
