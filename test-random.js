@@ -2031,6 +2031,25 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: unique fixture matches are automatic; ambiguous fixtures remain for review.');
 }
 
+// Draw calibration regression: market-supported draws must not be suppressed by an overly tight
+// 24% / 8-point gate, while clear favorites must remain the program pick.
+{
+ const start=source.indexOf('function smartRecommendation(');
+ const end=source.indexOf('\\nfunction setPersonalOpinion',start);
+ if(start<0||end<0)throw new Error('smartRecommendation boundaries missing for draw calibration test');
+ const box={OUT:['1','X','2'],oddsData:{
+  0:{prob:{'1':33,X:29,'2':38}},
+  1:{prob:{'1':61,X:22,'2':17}},
+  2:{prob:{'1':35,X:28,'2':37}}
+ }};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.pick=(i)=>smartRecommendation({},i)?.pick;',box);
+ if(box.pick(0)!=='X')throw new Error('A draw at 29% within 9 points of the strongest outcome must be selectable.');
+ if(box.pick(1)!=='1')throw new Error('A clear home favorite must not be replaced by a weak draw probability.');
+ if(box.pick(2)!=='X')throw new Error('A draw at 28% within 9 points of the strongest outcome must be selectable.');
+ console.log('PASS: draw selection uses a 22% probability floor and 10-point gap; clear favorites remain unchanged.');
+}
+
 // Head-to-head-only evidence must still be used when recent team form is unavailable.
 {
  const start=source.indexOf('function smartRecommendation(');
