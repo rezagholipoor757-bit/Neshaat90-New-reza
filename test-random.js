@@ -2553,7 +2553,15 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const genEnd=source.indexOf('function renderComplementaryBatch()',genStart);
  const generator=source.slice(genStart,genEnd);
  if(!generator.includes('const mappedMain=rawMain.map')||!generator.includes('formGamePickIndex(f,g)')||!generator.includes('const main=mappedMain.filter(f=>f._fixtureMappingComplete)'))throw new Error('Complementary coverage must normalize saved Random forms by fixture identity before counting or selecting parents.');
- console.log('PASS: saved Random forms follow stable fixture IDs or exact ordered teams+date; different-date rematches cannot inherit coverage; complementary generator normalizes fixtures before coverage scoring.');
+ const statsStart=source.indexOf('function complementaryStats(batch,ag){');
+ const statsEnd=source.indexOf('function complementaryScore(',statsStart);
+ const statsFn=source.slice(statsStart,statsEnd);
+ if(!statsFn.includes('formGamePickIndex(f,game)'))throw new Error('Complementary coverage report must map saved forms to the same fixture identity.');
+ const renderStart=source.indexOf('function renderComplementaryBatch(){');
+ const renderEnd=source.indexOf('function ',renderStart+10);
+ const renderFn=source.slice(renderStart,renderEnd);
+ if(!renderFn.includes('currentGame=games.find')||!renderFn.includes('actualResults[currentIndex]'))throw new Error('Complementary historical error evaluation must use the current fixture matched by identity, not stale array positions.');
+ console.log('PASS: saved Random forms follow stable fixture IDs or exact ordered teams+date; different-date rematches cannot inherit coverage; generator, coverage report and result evaluation all map by fixture identity.');
 }
 
 // Analytics UI regression: keep only the five requested counters in a compact panel.
