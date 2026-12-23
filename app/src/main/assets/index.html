@@ -666,18 +666,22 @@ function smartRecommendation(g,index){
  if(!OUT.every(v=>Number.isFinite(market[v])&&market[v]>=0))return null;
  const st=data.smartStats;let score={...market},detail='';
  if(st&&(st.home?.count||st.away?.count||st.h2h?.count)){
-  const h=st.home||{},a=st.away||{};
+  const h=st.home||{},a=st.away||{},homeVenue=st.homeVenue||{},awayVenue=st.awayVenue||{};
   const hForm=Number.isFinite(h.pointsRate)?h.pointsRate:null,aForm=Number.isFinite(a.pointsRate)?a.pointsRate:null;
-  if(hForm!==null&&aForm!==null){const formDiff=(hForm-aForm)*7+((Number(h.goalDiffRate)||0)-(Number(a.goalDiffRate)||0))*5;score['1']+=formDiff;score['2']-=formDiff;}
-  const recentRates=[h.drawRate,a.drawRate].filter(Number.isFinite);
+  if(h.count>=3&&a.count>=3&&hForm!==null&&aForm!==null){
+   const generalEdge=(hForm-aForm)*4+((Number(h.goalDiffRate)||0)-(Number(a.goalDiffRate)||0))*2;
+   const venueEdge=homeVenue.count>=2&&awayVenue.count>=2&&Number.isFinite(homeVenue.pointsRate)&&Number.isFinite(awayVenue.pointsRate)?(homeVenue.pointsRate-awayVenue.pointsRate)*3:0;
+   const formDiff=Math.max(-10,Math.min(10,generalEdge+venueEdge));score['1']+=formDiff;score['2']-=formDiff;
+  }
+  const recentRates=[h.count>=3?h.drawRate:null,a.count>=3?a.drawRate:null].filter(Number.isFinite);
   const recentDraw=recentRates.length?recentRates.reduce((x,y)=>x+y,0)/recentRates.length:null;
-  const h2hDraw=Number.isFinite(st.h2h?.drawRate)?st.h2h.drawRate:null;
-  const goalValues=[h.avgGoalsFor,h.avgGoalsAgainst,a.avgGoalsFor,a.avgGoalsAgainst].filter(Number.isFinite);
-  const lowGoals=goalValues.length?goalValues.reduce((x,y)=>x+y,0)/goalValues.length:null;
+  const h2hDraw=st.h2h?.count>=3&&Number.isFinite(st.h2h?.drawRate)?st.h2h.drawRate:null;
+  const goalValues=h.count>=3&&a.count>=3?[h.avgGoalsFor,h.avgGoalsAgainst,a.avgGoalsFor,a.avgGoalsAgainst].filter(Number.isFinite):[];
+  const lowGoals=goalValues.length===4?goalValues.reduce((x,y)=>x+y,0)/goalValues.length:null;
   const lowScoreFactor=lowGoals===null?null:Math.max(0,Math.min(1,(2.8-lowGoals)/1.3));
   const evidence=[];if(recentDraw!==null)evidence.push({v:recentDraw,w:.4});if(h2hDraw!==null)evidence.push({v:h2hDraw,w:.3});if(lowScoreFactor!==null)evidence.push({v:lowScoreFactor,w:.3});
   if(evidence.length){const weight=evidence.reduce((n,x)=>n+x.w,0),drawEvidence=evidence.reduce((n,x)=>n+x.v*x.w,0)/weight;const drawAdj=(drawEvidence-.26)*40;score.X+=drawAdj;score['1']-=drawAdj*.25;score['2']-=drawAdj*.25;}
-  const parts=[];if(h.count)parts.push(`فرم ${h.count} بازی میزبان: ${h.points} امتیاز`);if(a.count)parts.push(`فرم ${a.count} بازی مهمان: ${a.points} امتیاز`);if(lowGoals!==null)parts.push(`میانگین گل تیم‌ها ${lowGoals.toFixed(2)}`);if(st.h2h?.count)parts.push(`مساوی رودررو ${Math.round((h2hDraw||0)*100)}٪ از ${st.h2h.count} بازی`);detail=parts.join('؛ ')+'.';
+  const parts=[];if(h.count)parts.push(`فرم ${h.count} بازی میزبان: ${h.points} امتیاز`);if(a.count)parts.push(`فرم ${a.count} بازی مهمان: ${a.points} امتیاز`);if(homeVenue.count)parts.push(`میزبان در خانه: ${homeVenue.points} امتیاز از ${homeVenue.count}`);if(awayVenue.count)parts.push(`مهمان در خارج: ${awayVenue.points} امتیاز از ${awayVenue.count}`);if(lowGoals!==null)parts.push(`میانگین گل تیم‌ها ${lowGoals.toFixed(2)}`);if(st.h2h?.count)parts.push(`مساوی رودررو ${Math.round((Number.isFinite(h2hDraw)?h2hDraw:st.h2h.drawRate)*100)}٪ از ${st.h2h.count} بازی`);detail=parts.join('؛ ')+'.';
  }
  const floor=Math.min(...OUT.map(v=>score[v]));if(floor<0)for(const v of OUT)score[v]-=floor;
  const sum=OUT.reduce((n,v)=>n+score[v],0);if(!(sum>0))return null;
@@ -2123,12 +2127,13 @@ async function fetchSelectedOdds(){
  $('oddsStatus').textContent=`ضرایب ثبت‌شده: ${fa(matched)} | بدون ضریب: ${fa(missing)} | خطای ضریب: ${fa(failed)} | آمار ۵ بازی اخیر و رودررو: ${fa(statsOk)} کامل/قابل‌استفاده، ${fa(statsPartial)} ناقص جزئی، ${fa(statsFailed)} ناموفق. داده ناقص با برچسب مشخص می‌ماند.`;
 }
 
-function summarizeTeamRecentFixtures(rows,teamId){
+function summarizeTeamRecentFixtures(rows,teamId,venue='all'){
  const id=Number(teamId);
  const selected=(Array.isArray(rows)?rows:[]).filter(f=>{
   const status=String(f.fixture?.status?.short||'').toUpperCase();
   const homeId=Number(f.teams?.home?.id),awayId=Number(f.teams?.away?.id);
-  return ['FT','AET','PEN'].includes(status)&&(homeId===id||awayId===id)&&Number.isFinite(Number(f.goals?.home))&&Number.isFinite(Number(f.goals?.away));
+  const venueMatch=venue==='home'?homeId===id:venue==='away'?awayId===id:true;
+  return ['FT','AET','PEN'].includes(status)&&(homeId===id||awayId===id)&&venueMatch&&Number.isFinite(Number(f.goals?.home))&&Number.isFinite(Number(f.goals?.away));
  }).slice(0,5);
  let points=0,draws=0,gf=0,ga=0,diff=0,count=0;
  for(const f of selected){
@@ -2154,16 +2159,18 @@ async function fetchSmartStatsForGame(i){
  if(!key)return {ok:false,message:'ابتدا کلید API-Football را وارد کن.'};
  if(!homeId||!awayId||homeId===awayId)return {ok:false,message:'ابتدا مسابقه را از فهرست API تطبیق بده تا شناسه دو تیم ثبت شود.'};
  const requests=await Promise.allSettled([
-  apiCall('/fixtures?team='+encodeURIComponent(homeId)+'&last=5',key),
-  apiCall('/fixtures?team='+encodeURIComponent(awayId)+'&last=5',key),
+  apiCall('/fixtures?team='+encodeURIComponent(homeId)+'&last=10',key),
+  apiCall('/fixtures?team='+encodeURIComponent(awayId)+'&last=10',key),
   apiCall('/fixtures/headtohead?h2h='+encodeURIComponent(homeId+'-'+awayId)+'&last=5',key)
  ]);
  const rows=requests.map(r=>r.status==='fulfilled'?(r.value?.response||[]):[]),errors=requests.filter(r=>r.status==='rejected').length;
- const home=summarizeTeamRecentFixtures(rows[0],homeId),away=summarizeTeamRecentFixtures(rows[1],awayId),h2h=summarizeHeadToHead(rows[2],homeId,awayId);
- if(!home.count&&!away.count&&!h2h.count)return {ok:false,partial:errors>0,message:errors?'درخواست‌های آمار تیمی ناموفق بود.':'برای این دو تیم داده آماری پایان‌یافته‌ای در API پیدا نشد.'};
+ const home=summarizeTeamRecentFixtures(rows[0],homeId),away=summarizeTeamRecentFixtures(rows[1],awayId);
+ const homeVenue=summarizeTeamRecentFixtures(rows[0],homeId,'home'),awayVenue=summarizeTeamRecentFixtures(rows[1],awayId,'away');
+ const h2h=summarizeHeadToHead(rows[2],homeId,awayId);
+ if(!home.count&&!away.count&&!homeVenue.count&&!awayVenue.count&&!h2h.count)return {ok:false,partial:errors>0,message:errors?'درخواست‌های آمار تیمی ناموفق بود.':'برای این دو تیم داده آماری پایان‌یافته‌ای در API پیدا نشد.'};
  const old=oddsData[i]||{},marketUsable=!!old.prob&&!old.stale,cleanOld={...old};
  if(old.stale){delete cleanOld.prob;delete cleanOld.odds;if(!old.programPickSaved)delete cleanOld.programPick;}
- oddsData[i]={...cleanOld,smartStats:{home,away,h2h,source:'api-football',updatedAt:new Date().toISOString(),partial:errors>0,failedRequests:errors},...(marketUsable?{programPickAt:null}:{})};
+ oddsData[i]={...cleanOld,smartStats:{home,away,homeVenue,awayVenue,h2h,source:'api-football',updatedAt:new Date().toISOString(),partial:errors>0,failedRequests:errors},...(marketUsable?{programPickAt:null}:{})};
  const recommendation=marketUsable?smartRecommendation(g,i):null;
  if(recommendation){oddsData[i].programPick=recommendation.pick;oddsData[i].programPickAt=new Date().toISOString();}
  else if(old.stale&&!old.programPickSaved)delete oddsData[i].programPick;
