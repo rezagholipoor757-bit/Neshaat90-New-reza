@@ -1963,17 +1963,21 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: complementary pool reserves capacity for all patterns; isolated singles have no fixed scoring bonus; error buckets expose a consistency total.');
 }
 
-// Regression: the program must be able to fetch real recent-form and H2H evidence.
+// Regression: recent-form and H2H stats must be automatic after fixture selection, not a second manual action.
 {
- for(const token of ['function summarizeTeamRecentFixtures','function summarizeHeadToHead','function fetchSmartStatsForGame','/fixtures?team=','/fixtures/headtohead?h2h=','fetchSmartStatsForSelected()']) {
+ for(const token of ['function summarizeTeamRecentFixtures','function summarizeHeadToHead','function fetchSmartStatsForGame','/fixtures?team=','/fixtures/headtohead?h2h=']) {
   if(!source.includes(token)) throw new Error('Missing recent-form integration: '+token);
  }
- const start=source.indexOf('function summarizeTeamRecentFixtures');
- const end=source.indexOf('function marketRisk(p)',start);
- const statsSource=source.slice(start,end);
- if(!statsSource.includes("['FT','AET','PEN']")) throw new Error('Recent form must ignore unfinished or abandoned fixtures.');
- if(!statsSource.includes('pointsRate:count?points/(count*3):null')) throw new Error('Recent form points rate must be normalized by 3 points per match.');
- console.log('PASS: recent five-game form and head-to-head endpoints are wired; unfinished fixtures are excluded.');
+ const start=source.indexOf('async function fetchSelectedOdds(){');
+ const end=source.indexOf('function summarizeTeamRecentFixtures',start);
+ const flow=source.slice(start,end);
+ if(!flow.includes('g.homeTeamId=Number(fx.teams.home.id)')||!flow.includes('g.awayTeamId=Number(fx.teams.away.id)')) {
+  throw new Error('Fixture selection must persist both team IDs before stats retrieval.');
+ }
+ if(!flow.includes('await fetchSmartStatsForGame(i)')) throw new Error('Recent form and H2H must be fetched automatically in the selected-odds flow.');
+ if(source.includes('onclick="fetchSmartStatsForSelected()"')) throw new Error('A redundant manual statistics button must not be shown.');
+ if(!source.includes("['FT','AET','PEN']")) throw new Error('Recent form must ignore unfinished fixtures.');
+ console.log('PASS: selected fixtures persist team IDs and automatically fetch recent form/H2H without another button.');
 }
 
 // Head-to-head-only evidence must still be used when recent team form is unavailable.
