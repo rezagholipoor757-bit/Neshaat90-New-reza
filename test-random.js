@@ -2015,14 +2015,16 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
  if(!match13X.length)throw new Error('Actual complementary generator did not create match 13 as single X against mandatory program=1 + personal=2');
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
- if(!selectedPatterns.has('triple-to-away-single'))throw new Error('Actual complementary batch failed to select triple + away single; availability='+JSON.stringify(box.complementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.complementaryMeta.patternCounts));
- if(!selectedPatterns.has('two-singles-reinvest'))throw new Error('Actual complementary batch failed to select two-singles reinvestment; availability='+JSON.stringify(box.complementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.complementaryMeta.patternCounts));
- const feedback=box.complementaryMeta.feedback;
- if(!feedback||feedback.mainFingerprint!==box.complementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['triple-to-away-single'])throw new Error('Complementary batch did not persist its coverage gaps, added ticks and per-pattern effectiveness.');
+ if(!selectedPatterns.has('triple-to-away-single'))throw new Error('Actual complementary batch failed to select triple + away single; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
+ if(!selectedPatterns.has('two-singles-reinvest'))throw new Error('Actual complementary batch failed to select two-singles reinvestment; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
+ const feedback=box.pendingComplementaryMeta.feedback;
+ if(!feedback||feedback.mainFingerprint!==box.pendingComplementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['triple-to-away-single'])throw new Error('Complementary preview did not calculate its coverage gaps, added ticks and per-pattern effectiveness.');
  const firstFingerprint=feedback.mainFingerprint;
- box.complementaryForms=[];box.complementaryMeta={...box.complementaryMeta};
+ // Simulate user approval so the next run sees the saved stage and its feedback.
+ box.complementaryForms=[...generated];box.complementaryMeta=box.pendingComplementaryMeta;
+ box.pendingComplementaryForms=[];box.pendingComplementaryMeta=null;
  box.run();
- if(!box.complementaryMeta.feedbackUsed||box.complementaryMeta.mainFingerprint!==firstFingerprint)throw new Error('The next complementary run must consume prior feedback only when the main-form fingerprint matches.');
+ if(!box.pendingComplementaryMeta.feedbackUsed||box.pendingComplementaryMeta.mainFingerprint!==firstFingerprint)throw new Error('The next complementary stage must consume prior feedback only when the main-form fingerprint matches.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
  if(match13X.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 X override is not marked as a true complementary form');
@@ -2790,7 +2792,7 @@ console.log('PASS: visible app header displays release 11.42 and contains no sta
  const distribution=arr=>arr.reduce((m,f)=>(m[errorCount(f)]=(m[errorCount(f)]||0)+1,m),{});
  const mainErrors=distribution(forms),complementErrors=distribution(generated);
  const bestMain=Math.min(...forms.map(errorCount)),bestComplement=Math.min(...generated.map(errorCount));
- console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.complementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+'.');
+ console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+'.');
 }
 
  // Cumulative complementary batches must progress 50, 50, 100, 100, 200
