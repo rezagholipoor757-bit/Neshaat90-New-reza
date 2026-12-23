@@ -2062,6 +2062,18 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(box.pick(1)!=='1')throw new Error('A clear home favorite must not be replaced by a weak draw probability.');
  if(box.pick(2)!=='X')throw new Error('A draw at 28% within 9 points of the strongest outcome must be selectable.');
  console.log('PASS: draw selection uses a 22% probability floor and 10-point gap; clear favorites remain unchanged.');
+ const evidence={home:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},
+  away:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},h2h:{count:5,drawRate:.8}};
+ const statsBox={OUT:['1','X','2'],oddsData:{
+  0:{prob:{'1':45,X:24,'2':31},smartStats:evidence},
+  1:{prob:{'1':60,X:22,'2':18},smartStats:evidence}
+ }};
+ vm.createContext(statsBox);
+ vm.runInContext(source.slice(start,end)+';this.recommend=(i)=>smartRecommendation({},i);',statsBox);
+ if(statsBox.recommend(0)?.pick!=='X')throw new Error('Recent form, low-goal and H2H draw evidence must be able to lift a market-near draw.');
+ if(statsBox.recommend(1)?.pick!=='1')throw new Error('Even strong draw evidence must not override a clear market favorite.');
+ if(!statsBox.recommend(0)?.hasStats)throw new Error('Prediction must disclose that recent form/H2H evidence was used.');
+ console.log('PASS: recent form, goals and H2H can lift a supported draw without overriding a clear favorite.');
 }
 
 // Head-to-head-only evidence must still be used when recent team form is unavailable.
