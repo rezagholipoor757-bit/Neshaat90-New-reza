@@ -2266,6 +2266,20 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  vm.runInContext(fn+';this.fetchSmartStatsForGame=fetchSmartStatsForGame;',saved);
  await saved.fetchSmartStatsForGame(0);
  if(saved.oddsData[0].programPick!=='1')throw new Error('An explicitly saved program pick must survive stale market cleanup.');
+
+ const smartStart=source.indexOf('function smartBaseFor('),smartEnd=source.indexOf('function renderSmartGroups(',smartStart);
+ const requiredStart=source.indexOf('function requiredPicksForRandom('),requiredEnd=source.indexOf('function randomCandidateOutcomesForGame(',requiredStart);
+ const smartBox={OUT,oddsData:[{stale:true,programPick:'2',programPickSaved:true}],personalPicksForGame:()=>[],smartRecommendation:()=>({pick:'1'})};
+ vm.createContext(smartBox);
+ vm.runInContext(source.slice(smartStart,smartEnd)+source.slice(requiredStart,requiredEnd)+';this.base=smartBaseFor;this.required=requiredPicksForRandom;',smartBox);
+ const staleGame={index:0,personalPicks:[],smartBase:''};
+ if(smartBox.base(staleGame)!=='2'||!smartBox.required(staleGame).includes('2'))throw new Error('An explicitly saved program pick must remain mandatory even when its market odds are stale.');
+ smartBox.oddsData[0]={stale:true,programPick:'1'};
+ if(smartBox.base(staleGame)!=='')throw new Error('An unsaved program pick from stale odds must not be reused.');
+ const exportStart=source.indexOf('function buildFormsExportPayload('),exportEnd=source.indexOf('function exportForms(',exportStart);
+ const exportCode=source.slice(exportStart,exportEnd);
+ if(!exportCode.includes('(!market.stale||market.programPickSaved)?market.programPick'))throw new Error('Export must preserve explicit saved picks but exclude unsaved stale predictions.');
+ console.log('PASS: explicitly saved program picks survive stale odds in Random requirements and export; unsaved stale picks are excluded.');
  console.log('PASS: same-ID stale odds cannot generate a new prediction; fresh team stats remain stored and explicit saved picks survive.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
 
