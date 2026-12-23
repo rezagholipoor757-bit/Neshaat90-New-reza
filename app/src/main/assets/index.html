@@ -1297,7 +1297,7 @@ async function syncFinishedResults(showAlert=false){
    if(fx.teams?.away?.id)g.awayTeamId=Number(fx.teams.away.id);
   }catch(e){failed++;errors.push(String(e.message||e));}
  }
- save();renderAnalytics();renderGames();renderForms();
+ save();renderAnalytics();renderGames();renderForms();if(typeof renderComplementaryBatch==='function')renderComplementaryBatch();
  const uniqueErrors=[...new Set(errors)].slice(0,2);
  const msg=`ثبت شد: ${fa(imported)} نتیجه جدید/اصلاح‌شده | قبلاً ثبت‌شده یا بدون تغییر: ${fa(targets.length-imported-notFinished-notMatched-failed)} | هنوز نهایی نشده: ${fa(notFinished)} | تطبیق پیدا نشد: ${fa(notMatched)} | خطای سرویس: ${fa(failed)}.`+(uniqueErrors.length?' علت گزارش‌شده از سرویس: '+uniqueErrors.join('؛ '):'');
  $('resultsSyncStatus').textContent=msg;
