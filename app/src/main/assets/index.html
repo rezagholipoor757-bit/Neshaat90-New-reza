@@ -1259,18 +1259,22 @@ async function syncFinishedResults(showAlert=false){
 }
 function saveFootballApiKeyPreference(){const keep=$('rememberFootballApiKey')?.checked,key=$('footballApiKey')?.value.trim()||'';try{if(keep&&key)localStorage.setItem('neshaat90_saved_api_key',key);else localStorage.removeItem('neshaat90_saved_api_key');}catch(e){} }
 function formErrorReport(){
- const report={healthy:[],one:[],pending:[],counts:{},max:0,completed:0};
- // فرم‌های اصلی هرگز با مکمل جایگزین نمی‌شوند؛ ارزیابی باید هر دو مجموعه را کنار هم بسنجد.
- // بنابراین اضافه‌کردن فرم مکمل نمی‌تواند بهترین نتیجه اصلی را بدتر نشان دهد.
+ const report={healthy:[],one:[],pending:[],counts:{},max:0,completed:0,total:0};
+ // هر فرم کامل دقیقاً یک‌بار در یک سطل خطا قرار می‌گیرد؛ اصلی و مکمل در گزارش کنار هم‌اند.
  const evaluatedForms=[...forms,...(Array.isArray(complementaryForms)?complementaryForms:[])];
+ report.total=evaluatedForms.length;
+ const completedErrorCounts=[];
  evaluatedForms.forEach((f,index)=>{
   const ids=indices(f).length?indices(f):snapGames(f).map(g=>g.index);
   let errors=0,missing=false;
   ids.filter(i=>!isGameVoided(i)).forEach(i=>{if(!hasCountableActualResult(i)){missing=true;return}const result=actualResults[i];if(!(f.picks?.[i]||[]).includes(result))errors++});
   if(missing){report.pending.push(index);return}
-  report.completed++;report.counts[errors]=(report.counts[errors]||0)+1;report.max=Math.max(report.max,errors);
+  completedErrorCounts.push(errors);report.max=Math.max(report.max,errors);
   if(errors===0)report.healthy.push(index);else if(errors===1)report.one.push(index);
  });
+ for(const errors of completedErrorCounts)report.counts[errors]=(report.counts[errors]||0)+1;
+ report.completed=completedErrorCounts.length;
+ report.countTotal=Object.values(report.counts).reduce((sum,count)=>sum+count,0);
  return report;
 }
 function toggleErrorStats(){const el=$('errorStatsDetails');if(!el)return;el.open=!el.open;}
@@ -1440,10 +1444,9 @@ function complementaryScore(f,ag,coverage,pairSeen){
  }
  // اگر هیچ شکاف واقعی را کم نکند، این فرم دیگر مکمل پوششی نیست.
  if(!addedCount)return -1000;
- // امتیاز بر اساس کیفیت متوسطِ شکاف‌های تازه است؛ افزودن چند تیک مقصد نباید صرفاً به‌خاطر تعداد تیک‌ها، تکِ کم‌پوشش را کنار بزند.
- score=score/Math.sqrt(addedCount);
- // در تساوی کیفیت پوشش، مکمل تکِ نتیجه جاافتاده را بر فرم‌های دارای تیک مقصد ترجیح بده؛ مقصد نباید تکمیل شکاف اصلی را بپوشاند.
- if(f.complementaryPattern==='single-outcome-coverage')score+=12;
+ // امتیاز جمعی شکاف‌های واقعی را نگه می‌داریم تا تکِ کم‌پوشش همراه با تیک‌های مقصدِ مفید رقابت کند.
+ // پاداش ثابت تک مستقل حذف شد؛ در غیر این صورت الگوی تکِ تنها بر سایر مکمل‌ها غالب می‌شود.
+ score=score;
  const pairKeys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
  let newPairs=0;for(const key of pairKeys)if(!pairSeen.has(key))newPairs++;
  return score+newPairs*.001;
@@ -1549,9 +1552,11 @@ function generateComplementaryBatch(){
  const sourceStride=Math.max(1,Math.ceil(main.length/60));
  const sampledSources=[];
  for(let sourcePos=0;sourcePos<main.length;sourcePos+=sourceStride)sampledSources.push(main[sourcePos]);
+ // فاز اول فقط بخشی از ظرفیت نامزدها را مصرف می‌کند؛ ظرفیت باقی‌مانده برای الگوهای مقصددار و دو تک محفوظ می‌ماند.
+ const firstPhasePoolLimit=Math.min(poolLimit,Math.max(600,requested*12));
  // فاز اول: به‌ازای هر مسابقه و هر نتیجه کم‌پوشش، مادرهایی پیدا کن که آن نتیجه را ندارند.
  for(const g of ag){
-  if(pool.length>=Math.min(poolLimit,3000)||candidateAttempts>=30000)break;
+  if(pool.length>=firstPhasePoolLimit||candidateAttempts>=30000)break;
   const gaps=leastCoveredChoices(g).filter(v=>!g.locked&&!g.voided);
   const parents=new Map();
   for(const outcome of gaps){
@@ -1560,7 +1565,7 @@ function generateComplementaryBatch(){
    for(let i=0;i<missing.length&&parents.size<8;i+=stride)parents.set(missing[i],true);
   }
   for(const source of parents.keys()){
-   if(pool.length>=Math.min(poolLimit,3000)||candidateAttempts>=30000)break;
+   if(pool.length>=firstPhasePoolLimit||candidateAttempts>=30000)break;
    addCandidate(source,g.index,destIds);
   }
  }
@@ -1875,7 +1880,7 @@ function renderAnalytics(){
  const resultGames=games.map((g,i)=>({g,i,p:oddsData[i]?.programPick,r:actualResults[i]})).filter(x=>!x.g.voided&&valid(x.r));
  const scored=resultGames.filter(x=>valid(x.p));
  const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appMissing=resultGames.length-scored.length,appPct=scored.length?Math.round(appCorrect/scored.length*100):0;
- rotationContainer.innerHTML=randomStructureReport()+`<div class="notice"><b>ارزیابی نتایج</b><br>نتایج ثبت‌شده: ${fa(currentResultCount())} مسابقه از ${fa(games.length)} | فرم‌های کامل ارزیابی‌شده: ${fa(completed)} از ${fa(forms.length)} | منتظر نتیجه: ${fa(report.pending.length)} فرم</div><div class="grid3"><div class="stat">نظر نشاط ۹۰ درست<b>${fa(appCorrect)}</b></div><div class="stat">نظر نشاط ۹۰ غلط<b>${fa(appWrong)}</b></div><div class="stat">بدون پیش‌بینی<b>${fa(appMissing)}</b></div></div><small>از ${fa(resultGames.length)} مسابقه نتیجه‌دار؛ دقت نظر برنامه در ${fa(scored.length)} مسابقه دارای پیش‌بینی: ${fa(appPct)}٪</small><div class="grid2"><div class="stat">فرم سالم<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div></div><h3>فرم‌های سالم</h3>${listForms(report.healthy)}<h3>فرم‌های تک‌خطا</h3>${listForms(report.one)}<details class="condition" id="errorStatsDetails"><summary><b>📊 آمار تجمیعی خطاها</b></summary><div class="grid3"><div class="stat">۳ خطا<b>${fa(three)}</b></div><div class="stat">۴ خطا<b>${fa(four)}</b></div><div class="stat">۵ خطا به بالا<b>${fa(fivePlus)}</b></div></div><p class="notice">بیشترین خطا در یک فرم: <b>${fa(report.max)}</b> | فرم‌های کامل دارای ۲ خطا: ${fa(countAt(2))}</p><small>فرم‌های دارای دو خطا یا بیشتر در فهرست نمایش داده نمی‌شوند.</small></details><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
+ rotationContainer.innerHTML=randomStructureReport()+`<div class="notice"><b>ارزیابی نتایج</b><br>نتایج ثبت‌شده: ${fa(currentResultCount())} مسابقه از ${fa(games.length)} | فرم‌های کامل ارزیابی‌شده: ${fa(completed)} از ${fa(report.total)} (اصلی + مکمل) | منتظر نتیجه: ${fa(report.pending.length)} فرم | جمع سطل‌های خطا: ${fa(report.countTotal)}</div><div class="grid3"><div class="stat">نظر نشاط ۹۰ درست<b>${fa(appCorrect)}</b></div><div class="stat">نظر نشاط ۹۰ غلط<b>${fa(appWrong)}</b></div><div class="stat">بدون پیش‌بینی<b>${fa(appMissing)}</b></div></div><small>از ${fa(resultGames.length)} مسابقه نتیجه‌دار؛ دقت نظر برنامه در ${fa(scored.length)} مسابقه دارای پیش‌بینی: ${fa(appPct)}٪</small><div class="grid2"><div class="stat">فرم سالم<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div></div><h3>فرم‌های سالم</h3>${listForms(report.healthy)}<h3>فرم‌های تک‌خطا</h3>${listForms(report.one)}<details class="condition" id="errorStatsDetails"><summary><b>📊 آمار تجمیعی خطاها</b></summary><div class="grid3"><div class="stat">۳ خطا<b>${fa(three)}</b></div><div class="stat">۴ خطا<b>${fa(four)}</b></div><div class="stat">۵ خطا به بالا<b>${fa(fivePlus)}</b></div></div><p class="notice">بیشترین خطا در یک فرم: <b>${fa(report.max)}</b> | فرم‌های کامل دارای ۲ خطا: ${fa(countAt(2))}</p><small>فرم‌های دارای دو خطا یا بیشتر در فهرست نمایش داده نمی‌شوند.</small></details><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
  const refreshedRotationHelp=rotationContainer.querySelector('details.help-tip');
  if(refreshedRotationHelp)refreshedRotationHelp.open=rotationHelpWasOpen;
 }
