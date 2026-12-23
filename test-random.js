@@ -1959,7 +1959,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  vm.runInContext(code+';this.run=generateComplementaryBatch;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
- const generated=box.complementaryForms||[];
+ const generated=box.pendingComplementaryForms||[];
  if(!generated.length)throw new Error('All-single main forms produced zero complementary forms: '+elements.complementaryStatus.textContent);
  if(!generated.some(f=>Object.values(f.picks).some(p=>p.length===1&&p[0]!=='1')&&Object.values(f.picks).some(p=>p.length>1)))throw new Error('All-single main forms did not gain an undercovered single outcome paired with reinvested destination coverage; count='+generated.length+' patterns='+JSON.stringify(generated.map(f=>f.complementaryPattern))+' picks='+JSON.stringify(generated.slice(0,3).map(f=>f.picks))+' status='+elements.complementaryStatus.textContent);
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('All-single complementary generation mutated main forms');
@@ -2010,7 +2010,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  vm.runInContext(code+';this.run=generateComplementaryBatch;this.allowed=complementaryAllowed;this.check=complementaryFormValid;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
- const generated=box.complementaryForms||[];
+ const generated=box.pendingComplementaryForms||[];
  const match13X=generated.filter(f=>JSON.stringify(f.picks[12])==='["X"]');
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
  if(!match13X.length)throw new Error('Actual complementary generator did not create match 13 as single X against mandatory program=1 + personal=2');
@@ -2647,7 +2647,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  vm.runInContext('const OUT=["1","X","2"];'+productionHelpers+generator+';this.run=generateComplementaryBatch;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
- const generated=box.complementaryForms||[];
+ const generated=box.pendingComplementaryForms||[];
  const patterns=box.complementaryMeta?.patternCounts||{};
  if(generated.length!==50)throw new Error('Price-constrained test returned '+generated.length+'/50: '+elements.complementaryStatus.textContent);
  const pricedDestinationForms=generated.filter(f=>f.complementaryPattern!=='single-outcome-coverage');
@@ -2704,7 +2704,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   vm.runInContext(helpers,box);
   const before=JSON.stringify(forms.map(f=>f.picks));
   box.run();
-  const generated=box.complementaryForms||[];
+  const generated=box.pendingComplementaryForms||[];
   if(generated.length!==30)throw new Error(count+'-match generator returned '+generated.length+'/30: '+elements.complementaryStatus.textContent);
   if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error(count+'-match complement exceeded its parent 2x price cap');
   if(!generated.some(f=>Object.entries(f.picks).some(([i,p])=>p.length===1&&p[0]!=='1'&&!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[i]||[]).includes(p[0]))))throw new Error(count+'-match complements did not add a genuinely missing single outcome');
@@ -2776,7 +2776,7 @@ console.log('PASS: visible app header displays release 11.42 and contains no sta
  vm.runInContext(productionHelpers+source.slice(genStart,genEnd)+';this.run=generateComplementaryBatch;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
- const generated=box.complementaryForms||[],patterns=box.complementaryMeta?.patternCounts||{};
+ const generated=box.pendingComplementaryForms||[],patterns=box.pendingComplementaryMeta?.patternCounts||{};
  const destination=generated.filter(f=>['single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
  const addedByGame=games.map(g=>({index:g.index,added:generated.reduce((n,f)=>n+(f.picks?.[g.index]||[]).filter(v=>!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[g.index]||[]).includes(v)).length,0)}));
  if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.complementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
