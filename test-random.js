@@ -2878,3 +2878,24 @@ console.log('PASS: visible app header displays release 11.45 and contains no sta
    throw new Error('Cumulative staged complementary generation / deduplication / zero-error stop is missing');
  }
  console.log('PASS: complementary stages are cumulative (50+50+100+100+200), deduplicated, preview-approved, and stop when a zero-error form exists.');
+
+
+// Actual-result rescue must expose auditable counters and every silent rejection reason.
+{
+ const required=[
+  'const rescueAudit={sources:0,zeroErrorSources:0,eligibleSources:0,overTwoErrorSources:0,blockedResult:0,attempted:0,accepted:0,rejected:{}}',
+  "rescueAudit.confirmedGames=confirmedGames.length",
+  "rescueAudit.eligibleSources++",
+  "rescueAudit.blockedResult++",
+  "rescueAudit.attempted++",
+  "rescueAudit.accepted++",
+  "rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}}",
+  "reject('over-double-source-price')",
+  "reject('duplicate')",
+  "reject('form-validation')",
+  "reject('make-form-exception')"
+ ];
+ for(const item of required)if(!source.includes(item))throw new Error('Actual-result rescue audit missing: '+item);
+ if(!source.includes("OUT.includes(actualResults[g.index])"))throw new Error('Rescue must only score normalized, valid final results.');
+ console.log('PASS: actual-result rescue records eligible sources, blocked outcomes, accepted candidates, and all rejection causes.');
+}
