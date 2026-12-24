@@ -1,6 +1,6 @@
 
 name: Neshaat90 v11.49 - Signed Release APK
-# Re-run full validation including 300-form mandatory-pick stress coverage.
+# Validate compact analytics, complementary form numbers, Arabic OCR bridge and 300-form generation.
 # Build includes the corrected in-app 11.49 version label.
 # Rebuild after correcting the home-screen version text for v11.49.
 
