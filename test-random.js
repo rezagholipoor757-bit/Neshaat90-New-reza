@@ -686,7 +686,7 @@ if (voidRotationSandbox.rotationCountsForGame(1).total !== 0 ||
   throw new Error('Voided match must be excluded from Random rotation statistics');
 }
 
-const voidReportStart = source.indexOf('function formErrorReport()');
+const voidReportStart = source.indexOf('function formErrorReport(sourceForms=null)');
 const voidReportEnd = source.indexOf('\nfunction toggleErrorStats()', voidReportStart);
 if (voidReportStart < 0 || voidReportEnd < 0) throw new Error('Form result evaluator not found');
 const voidReportSandbox = {
@@ -707,6 +707,10 @@ vm.runInContext(
   voidReportSandbox
 );
 const voidReport = voidReportSandbox.formErrorReport();
+const mainOnlyReport = voidReportSandbox.formErrorReport(voidReportSandbox.forms);
+if (mainOnlyReport.completed !== 1 || mainOnlyReport.healthy.length !== 1) {
+  throw new Error('Main-only form error report must accept an explicit form list');
+}
 if (voidReport.completed !== 1 || voidReport.healthy.length !== 1 ||
     voidReport.one.length !== 0 || voidReport.counts[0] !== 1) {
   throw new Error('Voided match must not create an error or affect form evaluation');
