@@ -45,6 +45,19 @@ public class MainActivity extends Activity {
             Executors.newFixedThreadPool(4);
 
     public class AndroidBridge {
+        @JavascriptInterface
+        public void openFixtureImagePicker() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.setType("image/*");
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(
+                    Intent.createChooser(intent, "انتخاب عکس مسابقات"),
+                    REQUEST_FIXTURE_IMAGE
+                );
+            });
+        }
+
 
         @JavascriptInterface
         public void saveTextFile(String name, String data) {
