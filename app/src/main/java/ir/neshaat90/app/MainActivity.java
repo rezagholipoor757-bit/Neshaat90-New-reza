@@ -326,6 +326,35 @@ public class MainActivity extends Activity {
     ) {
         super.onActivityResult(requestCode, resultCode, data);
 
+        if (requestCode == REQUEST_FIXTURE_IMAGE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                try {
+                    InputImage image = InputImage.fromFilePath(this, data.getData());
+                    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+                        .process(image)
+                        .addOnSuccessListener(result -> {
+                            if (webView != null) {
+                                String js = "window.onFixtureImageOcrResult(" +
+                                    JSONObject.quote(result.getText()) + ");";
+                                webView.evaluateJavascript(js, null);
+                            }
+                        })
+                        .addOnFailureListener(error -> Toast.makeText(
+                            this,
+                            "خواندن عکس ناموفق بود: " + error.getMessage(),
+                            Toast.LENGTH_LONG
+                        ).show());
+                } catch (Exception error) {
+                    Toast.makeText(
+                        this,
+                        "بازکردن عکس ناموفق بود: " + error.getMessage(),
+                        Toast.LENGTH_LONG
+                    ).show();
+                }
+            }
+            return;
+        }
+
         if (requestCode != REQUEST_SAVE_TEXT_FILE) {
             return;
         }
