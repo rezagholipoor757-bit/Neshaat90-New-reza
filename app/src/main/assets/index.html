@@ -1609,12 +1609,8 @@ function generateComplementaryBatch(){
   const ranked=allowed.map(v=>({v,n:Number(row[v])||0})).sort((a,b)=>a.n-b.n);
   const cutoff=ranked[Math.min(1,ranked.length-1)].n;
   const choices=ranked.filter(x=>x.n<=cutoff).map(x=>x.v);
-  // نتیجه قطعیِ ثبت‌شده، حتی اگر در فرم‌های اصلی پرپوشش باشد، باید نامزد مکمل بماند.
-  // وگرنه امتیازدهی خطا هرگز نمی‌تواند آن نتیجه را وارد فرم کند.
-  if(typeof hasCountableActualResult==='function'&&hasCountableActualResult(g.index)&&typeof actualResults!=='undefined'){
-   const actual=actualResults[g.index];
-   if(allowed.includes(actual)&&!choices.includes(actual))choices.unshift(actual);
-  }
+  // نتیجه واقعی از مسیر نجات هدفمند وارد می‌شود؛ واردکردن آن برای تمام مسابقات
+  // استخر نامزدها را بی‌جهت چندبرابر می‌کند و سرعت تولید را پایین می‌آورد.
   return choices;
  };
  if(!rawMain.length){status.textContent='ابتدا فرم‌های اصلی Random را بساز.';return;}
@@ -1767,14 +1763,18 @@ function generateComplementaryBatch(){
  if(confirmedGames.length){
   for(const source of rescueSources){
    const wrong=confirmedGames.filter(g=>!(source.picks?.[g.index]||[]).includes(actualResults[g.index]));
-   if(wrong.length!==1)continue;
-   const target=wrong[0],actual=actualResults[target.index];
-   if(!complementaryAllowed(target).includes(actual)||complementaryLocked(target))continue;
+   if(!wrong.length||wrong.length>2)continue;
    const corrected={};for(const g of ag)corrected[g.index]=[...(source.picks?.[g.index]||[])];
-   corrected[target.index]=[actual];
    const relaxed=new Set(source.complementarySourceGames||[]);
-   relaxed.add(target.index);
-   push(corrected,source,target.index,[],[...relaxed],'actual-result-rescue');
+   let rescueValid=true;
+   for(const target of wrong){
+    const actual=actualResults[target.index];
+    if(!complementaryAllowed(target).includes(actual)||complementaryLocked(target)){rescueValid=false;break;}
+    corrected[target.index]=[actual];
+    relaxed.add(target.index);
+   }
+   if(!rescueValid)continue;
+   push(corrected,source,wrong[0].index,[],[...relaxed],'actual-result-rescue');
   }
  }
 
