@@ -2797,7 +2797,7 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
  const ctx={OUT:['1','X','2'],rescueAudit:{sources:0,zeroErrorSources:0,eligibleSources:0,overTwoErrorSources:0,blockedResult:0,attempted:0,accepted:0,rejected:{}},ag,main:[one,two,three],complementaryForms:[],actualResults,
   hasCountableActualResult:i=>Object.prototype.hasOwnProperty.call(actualResults,String(i)),
   complementaryAllowed:g=>g.allowed,complementaryLocked:g=>!!g.complementLocked,
-  push:(picks,source,sourceIndex,destinations,sourceIndices,pattern)=>candidates.push({picks,source:source.id,sourceIndex,sourceIndices,pattern})};
+  push:(picks,source,sourceIndex,destinations,sourceIndices,pattern)=>{candidates.push({picks,source:source.id,sourceIndex,sourceIndices,pattern});if(pattern==='actual-result-rescue')ctx.rescueAudit.accepted++;return true;}};
  vm.createContext(ctx);
  vm.runInContext(snippet,ctx);
  const oneFix=candidates.find(x=>x.source==='one-error');
