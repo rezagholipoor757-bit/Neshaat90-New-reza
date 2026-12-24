@@ -2774,10 +2774,10 @@ if (!source.includes("const confirmedGames=ag.filter") ||
 console.log('PASS: confirmed one/two-error forms receive a targeted actual-result rescue candidate before general coverage rotation.');
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۴۴ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.44.');
+if (!html.includes('نسخه ۱۱.۴۵ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+  throw new Error('Visible app header version does not match release 11.45.');
 }
-console.log('PASS: visible app header displays release 11.44 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.45 and contains no stale 11.37 label.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
