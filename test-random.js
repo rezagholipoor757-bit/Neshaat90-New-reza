@@ -2604,19 +2604,21 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: saved Random forms follow stable fixture IDs or exact ordered teams+date; different-date rematches cannot inherit coverage; generator, coverage report and result evaluation all map by fixture identity.');
 }
 
-// Analytics UI regression: keep only the five requested counters in a compact panel.
+// Analytics UI regression: compact counters and explicit form numbers for zero/one errors.
 {
  const start=source.indexOf('function renderAnalytics(){');
  const end=source.indexOf('function saveOddsSettings()',start);
  const fn=source.slice(start,end);
- for(const label of ['فرم بدون خطا','فرم تک‌خطا','فرم دوخطا','نظر برنامه درست','نظر برنامه غلط']) {
-  if(!fn.includes(label)) throw new Error('Missing requested analytics counter: '+label);
+ for(const token of ['analytics-compact','formNumbers(report.healthy)','formNumbers(report.one)','شماره فرم‌های بدون خطا و تک‌خطا','بدون خطا (','تک‌خطا (']) {
+  if(!fn.includes(token)) throw new Error('Missing compact analytics feature: '+token);
  }
- for(const old of ['گزارش پوشش و ساختار فرم‌های Random','ارزیابی نتایج','فرم‌های سالم</h3>','آمار تجمیعی خطاها']) {
-  if(fn.includes(old)) throw new Error('Verbose analytics block must be removed: '+old);
- }
- if(!html.includes('.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important')) throw new Error('Compact analytics styling is missing.');
- console.log('PASS: analytics shows only clean/one-error/two-error and program correct/wrong in compact cards.');
+ if(!html.includes('.analytics-compact-counts')) throw new Error('Compact analytics styling is missing.');
+ console.log('PASS: analytics uses compact counters and lists the exact zero-error and one-error form numbers.');
+}
+{
+ if(!source.includes('zeroFormNumbers')||!source.includes('شماره مکمل‌های بدون خطا')) throw new Error('Complementary zero-error form numbers are missing.');
+ if(!source.includes('function onFixtureImageOcrResult')||!source.includes('confirmFixtureOcrImport')||!source.includes('openFixtureImagePicker')) throw new Error('Fixture photo OCR import flow is incomplete.');
+ console.log('PASS: complementary zero-error numbers and photo fixture import review flow are present.');
 }
 
 // Realistic price-constrained complement regression: destination patterns must actually be
