@@ -2609,7 +2609,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const start=source.indexOf('function renderAnalytics(){');
  const end=source.indexOf('function saveOddsSettings()',start);
  const fn=source.slice(start,end);
- for(const token of ['analytics-compact','formNumbers(report.healthy)','formNumbers(report.one)','شماره فرم‌های بدون خطا و تک‌خطا','بدون خطا (','تک‌خطا (']) {
+ for(const token of ['analytics-compact','mainRandomForms=forms.filter','formErrorReport(mainRandomForms)','formNumbers(report.healthy)','formNumbers(report.one)','شماره فرم‌های بدون خطا (','شماره فرم‌های تک‌خطا (']) {
   if(!fn.includes(token)) throw new Error('Missing compact analytics feature: '+token);
  }
  if(!html.includes('.analytics-compact-counts')) throw new Error('Compact analytics styling is missing.');
