@@ -2800,10 +2800,10 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۴۶ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.46.');
+if (!html.includes('نسخه ۱۱.۴۷ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+  throw new Error('Visible app header version does not match release 11.47.');
 }
-console.log('PASS: visible app header displays release 11.46 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.47 and contains no stale 11.37 label.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
