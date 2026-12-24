@@ -344,24 +344,26 @@ public class MainActivity extends Activity {
                 File root = new File(getFilesDir(), "tesseract");
                 File dataDir = new File(root, "tessdata");
                 if (!dataDir.exists() && !dataDir.mkdirs()) throw new Exception("ساخت پوشه OCR ناموفق بود");
-                File trained = new File(dataDir, "ara.traineddata");
-                if (!trained.exists() || trained.length() < 500000) {
-                    URL modelUrl = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata");
-                    HttpURLConnection connection = (HttpURLConnection) modelUrl.openConnection();
-                    connection.setConnectTimeout(20000);
-                    connection.setReadTimeout(60000);
-                    try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(trained)) {
-                        byte[] buffer = new byte[16384];
-                        int count;
-                        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
-                    } finally { connection.disconnect(); }
+                for (String language : new String[]{"fas", "ara", "eng"}) {
+                    File trained = new File(dataDir, language + ".traineddata");
+                    if (!trained.exists() || trained.length() < 500000) {
+                        URL modelUrl = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/" + language + ".traineddata");
+                        HttpURLConnection connection = (HttpURLConnection) modelUrl.openConnection();
+                        connection.setConnectTimeout(20000);
+                        connection.setReadTimeout(60000);
+                        try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(trained)) {
+                            byte[] buffer = new byte[16384];
+                            int count;
+                            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                        } finally { connection.disconnect(); }
+                    }
                 }
                 try (InputStream input = getContentResolver().openInputStream(imageUri)) {
                     bitmap = BitmapFactory.decodeStream(input);
                 }
                 if (bitmap == null) throw new Exception("تصویر قابل خواندن نیست");
                 tess = new TessBaseAPI();
-                if (!tess.init(root.getAbsolutePath() + File.separator, "ara+eng", TessBaseAPI.OEM_LSTM_ONLY))
+                if (!tess.init(root.getAbsolutePath() + File.separator, "fas+ara+eng", TessBaseAPI.OEM_LSTM_ONLY))
                     throw new Exception("راه‌اندازی مدل OCR فارسی/عربی ناموفق بود");
                 tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO);
                 tess.setImage(bitmap);
