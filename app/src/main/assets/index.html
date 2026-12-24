@@ -2503,33 +2503,39 @@ function openFixtureImagePicker(){
  else $('fixtureOcrStatus').textContent='انتخاب عکس فقط در نسخه اندروید نشاط ۹۰ فعال است.';
 }
 function onFixtureImageOcrResult(raw){
- const lines=String(raw||'').split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean),parsed=[];
- const oddRe=/(?<![\d])(?:[1-9]\d?)[.,]\d{1,2}(?![\d])/g;
- const getOdds=line=>[...(line.matchAll(oddRe))].map(m=>m[0].replace(',','.'));
- const splitTeams=line=>{
-  let namePart=line.replace(/^\s*(?:#?\d{1,2}[.)、:-]?\s*)/,'').trim();
-  const odds=getOdds(namePart);if(odds.length>=3)namePart=namePart.slice(0,namePart.indexOf(odds[0]));
-  const parts=namePart.split(/\s+(?:-|–|—|vs\.?|v\.?|@)\s+/i).map(x=>x.trim()).filter(Boolean);
-  return parts.length>=2&&parts[0].length>=2&&parts[1].length>=2?parts:null;
- };
- for(let i=0;i<lines.length;i++){
-  const parts=splitTeams(lines[i]);if(!parts)continue;
-  let odds=getOdds(lines[i]);
-  if(odds.length<3){
-   const nearby=[];
-   for(let j=i+1;j<Math.min(lines.length,i+5)&&!splitTeams(lines[j]);j++)nearby.push(...getOdds(lines[j]));
-   if(nearby.length>=3)odds=nearby.slice(0,3);
+ let payload;try{payload=JSON.parse(String(raw||'{}'));}catch(e){payload={text:String(raw||''),lines:[]};}
+ const lines=Array.isArray(payload.lines)?payload.lines:[],usable=lines.filter(x=>Number.isFinite(x.top)&&Number.isFinite(x.left)&&String(x.text||'').trim());
+ if(usable.length){
+  const heights=usable.map(x=>Math.max(1,(x.bottom||x.top+12)-x.top)).sort((a,b)=>a-b);
+  const tolerance=Math.max(9,(heights[Math.floor(heights.length/2)]||12)*1.25);
+  const sorted=[...usable].sort((a,b)=>((a.top+a.bottom)/2)-((b.top+b.bottom)/2));
+  const rows=[];
+  for(const item of sorted){
+   const cy=(item.top+item.bottom)/2;
+   let row=rows.find(r=>Math.abs(r.cy-cy)<=tolerance);
+   if(!row){row={cy,items:[]};rows.push(row);}
+   row.items.push(item);row.cy=row.items.reduce((n,x)=>n+(x.top+x.bottom)/2,0)/row.items.length;
   }
-  parsed.push({home:parts[0],away:parts.slice(1).join(' - '),odds:odds.length>=3?{1:odds[0],X:odds[1],2:odds[2]}:null,raw:lines[i]});
- }
- pendingOcrFixtures=parsed.slice(0,20);
- if(parsed.length<13){
+  const maxRight=Math.max(...usable.map(x=>x.right||0));
+  const rowCandidates=rows.map(row=>{
+   const cells=row.items.map(x=>({...x,cx:(x.left+x.right)/2,txt:String(x.text||'').trim()}));
+   const numeric=cells.filter(x=>/^[0-9۰-۹٠-٩]+[.,٫][0-9۰-۹٠-٩]{1,2}$/.test(x.txt)).sort((a,b)=>a.cx-b.cx);
+   const normalize=n=>String(n).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(',','.');
+   const host=cells.filter(x=>x.cx>maxRight*.76&&!/^[0-9]/.test(x.txt)).sort((a,b)=>b.cx-a.cx).map(x=>x.txt).join(' ').trim();
+   const guest=cells.filter(x=>x.cx>maxRight*.34&&x.cx<maxRight*.57&&!/^[0-9]/.test(x.txt)).map(x=>x.txt).join(' ').trim();
+   const nums=numeric.map(x=>normalize(x.txt));
+   return {home:host,away:guest,odds:nums.length>=3?{1:nums[nums.length-1],X:nums[Math.floor(nums.length/2)],2:nums[0]}:null,cy:row.cy,raw:row.items.map(x=>x.text).join(' | ')};
+  }).filter(x=>x.home||x.away||x.odds);
+  pendingOcrFixtures=rowCandidates.slice(0,20);
+ }else{
   pendingOcrFixtures=[];
-  $('fixtureOcrStatus').textContent=parsed.length? `فقط ${fa(parsed.length)} مسابقه خوانده شد؛ برای ثبت خودکار، عکس باید حداقل ۱۳ مسابقه واضح داشته باشد.`:'مسابقه‌ای با الگوی قابل‌اعتماد پیدا نشد؛ عکس واضح‌تر یا برش جدول را انتخاب کن.';
+ }
+ if(pendingOcrFixtures.length<13){
+  $('fixtureOcrStatus').textContent='ردیف‌ها از روی مختصات تصویر بررسی شدند، اما کمتر از ۱۳ ردیف قابل‌اعتماد تشخیص داده شد. موتور فعلی متن فارسی/عربی را کامل نمی‌خواند؛ برای جلوگیری از جابه‌جایی، ثبت خودکار انجام نشد.';
   $('fixtureOcrPreview').innerHTML='';return;
  }
- $('fixtureOcrStatus').textContent=`از عکس ${fa(pendingOcrFixtures.length)} مسابقه خوانده شد. موارد و ضرایب را بررسی و سپس ثبت کن.`;
- $('fixtureOcrPreview').innerHTML='<div class="condition"><b>پیش‌نمایش خواندن عکس</b><div class="compact-rotation-table"><table><thead><tr><th>ردیف</th><th>میزبان</th><th>مهمان</th><th>ضریب ۱ / X / ۲</th></tr></thead><tbody>'+pendingOcrFixtures.map((g,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(g.home)}</td><td>${esc(g.away)}</td><td>${g.odds?`${g.odds['1']} / ${g.odds.X} / ${g.odds['2']}`:'در عکس خوانده نشد'}</td></tr>`).join('')+'</tbody></table></div><button onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات و ضرایب</button></div>';
+ $('fixtureOcrStatus').textContent=`از تصویر ${fa(pendingOcrFixtures.length)} ردیف پیدا شد. ترتیب ستون‌ها: میزبان سمت راست، میهمان سمت چپ؛ ضریب ۱ راست، X وسط، ۲ چپ. موارد نیازمند اصلاح را قبل از ثبت بررسی کن.`;
+ $('fixtureOcrPreview').innerHTML='<div class="condition"><b>پیش‌نمایش خواندن عکس</b><div class="compact-rotation-table"><table><thead><tr><th>ردیف</th><th>میزبان (راست)</th><th>میهمان (چپ)</th><th>ضریب ۱ / X / ۲</th></tr></thead><tbody>'+pendingOcrFixtures.map((g,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(g.home||'نیازمند بازبینی')}</td><td>${esc(g.away||'نیازمند بازبینی')}</td><td>${g.odds?`${g.odds['1']} / ${g.odds.X} / ${g.odds['2']}`:'نیازمند بازبینی'}</td></tr>`).join('')+'</tbody></table></div><button onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات و ضرایب</button></div>';
 }
 function confirmFixtureOcrImport(){
  if(pendingOcrFixtures.length<13)return;
