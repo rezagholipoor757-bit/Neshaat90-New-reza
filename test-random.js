@@ -2785,7 +2785,7 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
  const two={id:'two-error',picks:{0:['1'],1:['1'],2:['2']},activeIndices:[0,1,2]};
  const three={id:'three-error',picks:{0:['1'],1:['1'],2:['1']},activeIndices:[0,1,2]};
  const candidates=[];
- const ctx={ag,main:[one,two,three],complementaryForms:[],actualResults,
+ const ctx={OUT:['1','X','2'],rescueAudit:{sources:0,zeroErrorSources:0,eligibleSources:0,overTwoErrorSources:0,blockedResult:0,attempted:0,accepted:0,rejected:{}},ag,main:[one,two,three],complementaryForms:[],actualResults,
   hasCountableActualResult:i=>Object.prototype.hasOwnProperty.call(actualResults,String(i)),
   complementaryAllowed:g=>g.allowed,complementaryLocked:g=>!!g.complementLocked,
   push:(picks,source,sourceIndex,destinations,sourceIndices,pattern)=>candidates.push({picks,source:source.id,sourceIndex,sourceIndices,pattern})};
