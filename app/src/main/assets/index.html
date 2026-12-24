@@ -1740,7 +1740,7 @@ function generateComplementaryBatch(){
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f);
   const sourceCost=price(source);
-  const independentSingle=pattern==='single-outcome-coverage';
+  const independentSingle=pattern==='single-outcome-coverage'||pattern==='actual-result-rescue';
   // تکِ مستقل ممکن است با حذف دابل/تریپل از فرم مادر ارزان‌تر از کف قیمت شود؛
   // برای اینکه پوشش نتیجه جاافتاده قربانی کف قیمت نشود، کف فقط برای این الگو برداشته می‌شود.
   // سقف انتخاب‌شده و محدودیت حداکثر دوبرابر قیمت فرم مادر همچنان قطعی است.
@@ -1748,6 +1748,36 @@ function generateComplementaryBatch(){
   prepareComplementaryCandidate(f,ag);
   seen.add(key);pool.push(f);
  };
+
+ // اگر نتایج قطعی ثبت شده‌اند، یک فرم مادر که فقط در یک مسابقه خطا دارد
+ // باید یک نامزد نجات مستقیم بسازد: فقط همان مسابقه به نتیجه واقعی تغییر کند.
+ // این مسیر به پوشش کم/زیاد وابسته نیست؛ چون در این مرحله هدف رفع همان خطای باقی‌مانده است.
+ const rescueSources=[...main];
+ for(const prior of (complementaryForms||[])){
+  const mappedPicks={},matched=[];
+  for(const g of ag){
+   const oldIndex=typeof formGamePickIndex==='function'?formGamePickIndex(prior,g):
+    (Array.isArray(prior.activeIndices)&&prior.activeIndices.includes(g.index)?g.index:null);
+   if(oldIndex===null||oldIndex===undefined){matched.push(false);mappedPicks[g.index]=[];}
+   else{matched.push(true);mappedPicks[g.index]=[...(prior.picks?.[oldIndex]||[])];}
+  }
+  if(matched.every(Boolean))rescueSources.push({...prior,picks:mappedPicks,activeIndices:ag.map(g=>g.index)});
+ }
+ const confirmedGames=ag.filter(g=>!g.voided&&typeof hasCountableActualResult==='function'&&hasCountableActualResult(g.index));
+ if(confirmedGames.length){
+  for(const source of rescueSources){
+   const wrong=confirmedGames.filter(g=>!(source.picks?.[g.index]||[]).includes(actualResults[g.index]));
+   if(wrong.length!==1)continue;
+   const target=wrong[0],actual=actualResults[target.index];
+   if(!complementaryAllowed(target).includes(actual)||complementaryLocked(target))continue;
+   const corrected={};for(const g of ag)corrected[g.index]=[...(source.picks?.[g.index]||[])];
+   corrected[target.index]=[actual];
+   const relaxed=new Set(source.complementarySourceGames||[]);
+   relaxed.add(target.index);
+   push(corrected,source,target.index,[],[...relaxed],'actual-result-rescue');
+  }
+ }
+
  const destIds=ag.filter(g=>!complementaryLocked(g)&&!g.voided).map(g=>g.index);
  // برای هر مسابقه، فرم‌های مادر بر اساس نتیجه کم‌پوشش انتخاب می‌شوند؛
  // نمونه‌گیری عمومی ممکن بود فرم‌هایی را بردارد که همان نتیجه کم‌پوشش را از قبل داشتند
@@ -1854,7 +1884,7 @@ function generateComplementaryBatch(){
  // در آزمون/دسته‌های کاملاً یکسان، سقف ثابت ۳ نباید تولید مکمل را بی‌دلیل متوقف کند.
  const availableSourceCount=new Set(pool.map(f=>f.complementarySourceId||'no-source')).size;
  const maxPerSource=Math.max(3,Math.ceil(requested/Math.max(1,availableSourceCount)));
- const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0};
+ const stageCounts={'single-outcome-coverage':0,'single-plus-destination':0,'triple-to-away-single':0,'two-singles-reinvest':0,'actual-result-rescue':0};
  const stageAvailable={};for(const f of pool){const k=f.complementaryPattern||'single-plus-destination';stageAvailable[k]=(stageAvailable[k]||0)+1;}
  // هیچ سهمیه عددی یا درصدی برای الگوی تک/دابل/تریپل تعیین نمی‌شود.
  // نیاز هر نتیجه از شکاف پوشش واقعی همان مسابقه محاسبه می‌شود و بعد از هر انتخاب به‌روز می‌گردد.
@@ -1917,7 +1947,7 @@ function generateComplementaryBatch(){
   const keys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
   for(const key of keys)pairSeen.add(key);
  };
- for(const pattern of ['triple-to-away-single','two-singles-reinvest','single-plus-destination'])reservePattern(pattern);
+ for(const pattern of ['actual-result-rescue','triple-to-away-single','two-singles-reinvest','single-plus-destination'])reservePattern(pattern);
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
