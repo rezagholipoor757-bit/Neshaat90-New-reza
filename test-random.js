@@ -2891,6 +2891,7 @@ console.log('PASS: complementary engine metadata reports release 11.49.');
 // Complementary metadata version and visible rescue diagnostics.
 {
  if(!source.includes("appVersion:'11.49'"))throw new Error('Complementary metadata must report release 11.49.');
+ if(source.includes("appVersion:'11.44'"))throw new Error('Stale opinion audit metadata version remains.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale complementary metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.49 and actual-result rescue diagnostics are visible.');
