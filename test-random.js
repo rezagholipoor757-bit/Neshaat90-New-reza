@@ -2754,11 +2754,23 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: configured and active match counts are shown; disabled fixtures are explicitly identified before interpreting 12/13 or 19/20 match batches.');
 }
 
-// Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۴۳ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.43.');
+// Regression: confirmed real outcomes must remain eligible even when they are not among the two least-covered outcomes.
+{
+ const start=source.indexOf('const leastCoveredChoices=g=>');
+ const end=source.indexOf("if(!rawMain.length)",start);
+ if(start<0||end<0)throw new Error('Actual-result candidate selection block is missing.');
+ const block=source.slice(start,end);
+ if(!block.includes('hasCountableActualResult(g.index)') || !block.includes('choices.unshift(actual)') || !block.includes('allowed.includes(actual)')) {
+  throw new Error('Confirmed actual result is not explicitly retained as a complementary candidate.');
+ }
+ console.log('PASS: confirmed actual outcomes are eligible for complementary candidates even when they are not among the two least-covered outcomes.');
 }
-console.log('PASS: visible app header displays release 11.43 and contains no stale 11.37 label.');
+
+// Visible release version must match the packaged release version.
+if (!html.includes('نسخه ۱۱.۴۴ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+  throw new Error('Visible app header version does not match release 11.44.');
+}
+console.log('PASS: visible app header displays release 11.44 and contains no stale 11.37 label.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
