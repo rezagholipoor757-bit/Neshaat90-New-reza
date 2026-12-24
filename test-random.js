@@ -2810,6 +2810,8 @@ if (!html.includes('نسخه ۱۱.۴۹ | فهرست جمع‌وجور مسابق
   throw new Error('Visible app header version does not match release 11.49.');
 }
 console.log('PASS: visible app header displays release 11.49 and contains no stale 11.37 label.');
+if (!source.includes("appVersion:'11.49'")) throw new Error('Complementary engine metadata version does not match release 11.49.');
+console.log('PASS: complementary engine metadata reports release 11.49.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
