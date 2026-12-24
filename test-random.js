@@ -2766,6 +2766,15 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: confirmed actual outcomes are eligible for complementary candidates even when they are not among the two least-covered outcomes.');
 }
 
+// Regression: with one confirmed wrong match, a direct actual-result rescue candidate must be generated.
+if (!source.includes("const confirmedGames=ag.filter") ||
+    !source.includes("wrong.length!==1") ||
+    !source.includes("'actual-result-rescue'") ||
+    !source.includes("reservePattern('actual-result-rescue')") && !source.includes("['actual-result-rescue','triple-to-away-single'")) {
+ throw new Error('Direct one-error actual-result rescue path is missing.');
+}
+console.log('PASS: confirmed one-error forms receive a targeted actual-result rescue candidate before general coverage rotation.');
+
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۴۴ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
   throw new Error('Visible app header version does not match release 11.44.');
