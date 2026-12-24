@@ -347,9 +347,26 @@ public class MainActivity extends Activity {
                         .process(image)
                         .addOnSuccessListener(result -> {
                             if (webView != null) {
-                                String js = "window.onFixtureImageOcrResult(" +
-                                    JSONObject.quote(result.getText()) + ");";
-                                webView.evaluateJavascript(js, null);
+                                org.json.JSONArray lines = new org.json.JSONArray();
+                            for (com.google.mlkit.vision.text.Text.TextBlock block : result.getTextBlocks()) {
+                                for (com.google.mlkit.vision.text.Text.Line line : block.getLines()) {
+                                    android.graphics.Rect box = line.getBoundingBox();
+                                    if (box == null) continue;
+                                    org.json.JSONObject item = new org.json.JSONObject();
+                                    item.put("text", line.getText());
+                                    item.put("left", box.left);
+                                    item.put("top", box.top);
+                                    item.put("right", box.right);
+                                    item.put("bottom", box.bottom);
+                                    lines.put(item);
+                                }
+                            }
+                            org.json.JSONObject payload = new org.json.JSONObject();
+                            payload.put("text", result.getText());
+                            payload.put("lines", lines);
+                            String js = "window.onFixtureImageOcrResult(" +
+                                    JSONObject.quote(payload.toString()) + ");";
+                            webView.evaluateJavascript(js, null);
                             }
                         })
                         .addOnFailureListener(error -> Toast.makeText(
