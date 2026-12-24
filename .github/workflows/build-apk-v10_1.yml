@@ -102,3 +102,4 @@ jobs:
           if-no-files-found: error
 
 # Trigger CI after adding low-odds away-win supplemental quotas: 80 draws and 50 home outcomes.
+# CI rerun for actual-result rescue regression harness fix.
