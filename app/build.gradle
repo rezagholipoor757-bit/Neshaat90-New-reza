@@ -41,4 +41,7 @@ android {
         }
     }
 }
-\ndependencies {\n    implementation 'com.google.mlkit:text-recognition:16.0.1'\n}\n
+
+dependencies {
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}
