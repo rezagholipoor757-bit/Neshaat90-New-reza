@@ -1366,10 +1366,10 @@ async function syncFinishedResults(showAlert=false){
  if(showAlert)alert(msg);
 }
 function saveFootballApiKeyPreference(){const keep=$('rememberFootballApiKey')?.checked,key=$('footballApiKey')?.value.trim()||'';try{if(keep&&key)localStorage.setItem('neshaat90_saved_api_key',key);else localStorage.removeItem('neshaat90_saved_api_key');}catch(e){} }
-function formErrorReport(){
+function formErrorReport(sourceForms=null){
  const report={healthy:[],one:[],pending:[],counts:{},max:0,completed:0,total:0};
  // هر فرم کامل دقیقاً یک‌بار در یک سطل خطا قرار می‌گیرد؛ اصلی و مکمل در گزارش کنار هم‌اند.
- const evaluatedForms=[...forms,...(Array.isArray(complementaryForms)?complementaryForms:[])];
+ const evaluatedForms=Array.isArray(sourceForms)?sourceForms:[...forms,...(Array.isArray(complementaryForms)?complementaryForms:[])];
  report.total=evaluatedForms.length;
  const completedErrorCounts=[];
  evaluatedForms.forEach((f,index)=>{
@@ -2207,7 +2207,8 @@ function randomStructureReport(){
 function renderAnalytics(){
  const rotationContainer=$('rotationStats');
  const rotationHelpWasOpen=!!rotationContainer?.querySelector('details.help-tip')?.open;
- const report=formErrorReport();
+ const mainRandomForms=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
+ const report=formErrorReport(mainRandomForms);
  const rows=games.map((g,i)=>{
   const {counts,total}=analyticsRandomCountsForGame(i),target=baseWeightsForGame(g,{'1':45,X:30,'2':25});
   const pct=v=>total?Math.round(counts[v]/total*100):0;
@@ -2223,7 +2224,7 @@ function renderAnalytics(){
  const resultGames=games.map((g,i)=>({g,i,p:oddsData[i]?.programPick,r:actualResults[i]})).filter(x=>!x.g.voided&&hasCountableActualResult(x.i));
  const scored=resultGames.filter(x=>valid(x.p));
  const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appMissing=resultGames.length-scored.length,appPct=scored.length?Math.round(appCorrect/scored.length*100):0;
- rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(healthy)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط</b></span></div><div class="analytics-number-lists"><div><b>شماره فرم‌های بدون خطا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>تک‌خطا (${fa(one)}):</b> ${formNumbers(report.one)}</div></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
+ rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(healthy)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط</b></span></div><div class="analytics-number-lists"><div><b>شماره فرم‌های بدون خطا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>شماره فرم‌های تک‌خطا (${fa(one)}):</b> ${formNumbers(report.one)}</div></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
  const refreshedRotationHelp=rotationContainer.querySelector('details.help-tip');
  if(refreshedRotationHelp)refreshedRotationHelp.open=rotationHelpWasOpen;
 }
