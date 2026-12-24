@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 72
-        versionName '11.47'
+        versionCode 73
+        versionName '11.48'
     }
 
     signingConfigs {
@@ -41,3 +41,4 @@ android {
         }
     }
 }
+\ndependencies {\n    implementation 'com.google.mlkit:text-recognition:16.0.1'\n}\n
