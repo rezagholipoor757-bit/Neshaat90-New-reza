@@ -12,7 +12,11 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
-import android.widget.Toast;\n\nimport com.google.mlkit.vision.common.InputImage;\nimport com.google.mlkit.vision.text.TextRecognition;\nimport com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import android.widget.Toast;
+
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 
 import org.json.JSONObject;
 
@@ -28,7 +32,8 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity {
 
-    private static final int REQUEST_SAVE_TEXT_FILE = 9107;\n    private static final int REQUEST_FIXTURE_IMAGE = 9108;
+    private static final int REQUEST_SAVE_TEXT_FILE = 9107;
+    private static final int REQUEST_FIXTURE_IMAGE = 9108;
 
     private WebView webView;
     private String pendingFileName;
