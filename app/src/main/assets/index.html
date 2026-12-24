@@ -2505,30 +2505,45 @@ function openFixtureImagePicker(){
 function onFixtureImageOcrResult(raw){
  const lines=String(raw||'').split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean),parsed=[];
  const oddRe=/(?<![\d])(?:[1-9]\d?)[.,]\d{1,2}(?![\d])/g;
- for(const line of lines){
-  const odds=[...(line.matchAll(oddRe))].map(m=>m[0].replace(',','.'));
-  let namePart=line;
-  if(odds.length>=3)namePart=line.slice(0,line.indexOf(odds[0]));
-  namePart=namePart.replace(/^\s*(?:#?\d{1,2}[.)、:-]?\s*)/,'').trim();
+ const getOdds=line=>[...(line.matchAll(oddRe))].map(m=>m[0].replace(',','.'));
+ const splitTeams=line=>{
+  let namePart=line.replace(/^\s*(?:#?\d{1,2}[.)、:-]?\s*)/,'').trim();
+  const odds=getOdds(namePart);if(odds.length>=3)namePart=namePart.slice(0,namePart.indexOf(odds[0]));
   const parts=namePart.split(/\s+(?:-|–|—|vs\.?|v\.?|@)\s+/i).map(x=>x.trim()).filter(Boolean);
-  if(parts.length<2||parts[0].length<2||parts[1].length<2)continue;
-  parsed.push({home:parts[0],away:parts.slice(1).join(' - '),odds:odds.length>=3?{1:odds[0],X:odds[1],2:odds[2]}:null,raw:line});
+  return parts.length>=2&&parts[0].length>=2&&parts[1].length>=2?parts:null;
+ };
+ for(let i=0;i<lines.length;i++){
+  const parts=splitTeams(lines[i]);if(!parts)continue;
+  let odds=getOdds(lines[i]);
+  if(odds.length<3){
+   const nearby=[];
+   for(let j=i+1;j<Math.min(lines.length,i+5)&&!splitTeams(lines[j]);j++)nearby.push(...getOdds(lines[j]));
+   if(nearby.length>=3)odds=nearby.slice(0,3);
+  }
+  parsed.push({home:parts[0],away:parts.slice(1).join(' - '),odds:odds.length>=3?{1:odds[0],X:odds[1],2:odds[2]}:null,raw:lines[i]});
  }
  pendingOcrFixtures=parsed.slice(0,20);
- $('fixtureOcrStatus').textContent=parsed.length? `از عکس ${fa(parsed.length)} مسابقه خوانده شد. موارد و ضرایب را بررسی و سپس ثبت کن.`:'مسابقه‌ای با الگوی قابل‌اعتماد پیدا نشد؛ عکس واضح‌تر یا برش جدول را انتخاب کن.';
- $('fixtureOcrPreview').innerHTML=parsed.length?'<div class="condition"><b>پیش‌نمایش خواندن عکس</b><div class="compact-rotation-table"><table><thead><tr><th>ردیف</th><th>میزبان</th><th>مهمان</th><th>ضریب ۱ / X / ۲</th></tr></thead><tbody>'+pendingOcrFixtures.map((g,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(g.home)}</td><td>${esc(g.away)}</td><td>${g.odds?`${g.odds['1']} / ${g.odds.X} / ${g.odds['2']}`:'در عکس خوانده نشد'}</td></tr>`).join('')+'</tbody></table></div><button onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات و ضرایب</button></div>':'';
+ if(parsed.length<13){
+  pendingOcrFixtures=[];
+  $('fixtureOcrStatus').textContent=parsed.length? `فقط ${fa(parsed.length)} مسابقه خوانده شد؛ برای ثبت خودکار، عکس باید حداقل ۱۳ مسابقه واضح داشته باشد.`:'مسابقه‌ای با الگوی قابل‌اعتماد پیدا نشد؛ عکس واضح‌تر یا برش جدول را انتخاب کن.';
+  $('fixtureOcrPreview').innerHTML='';return;
+ }
+ $('fixtureOcrStatus').textContent=`از عکس ${fa(pendingOcrFixtures.length)} مسابقه خوانده شد. موارد و ضرایب را بررسی و سپس ثبت کن.`;
+ $('fixtureOcrPreview').innerHTML='<div class="condition"><b>پیش‌نمایش خواندن عکس</b><div class="compact-rotation-table"><table><thead><tr><th>ردیف</th><th>میزبان</th><th>مهمان</th><th>ضریب ۱ / X / ۲</th></tr></thead><tbody>'+pendingOcrFixtures.map((g,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(g.home)}</td><td>${esc(g.away)}</td><td>${g.odds?`${g.odds['1']} / ${g.odds.X} / ${g.odds['2']}`:'در عکس خوانده نشد'}</td></tr>`).join('')+'</tbody></table></div><button onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات و ضرایب</button></div>';
 }
 function confirmFixtureOcrImport(){
- if(!pendingOcrFixtures.length)return;
- const count=Math.min(20,pendingOcrFixtures.length);
- while(games.length<count)games.push(normalizeGame({}));
- pendingOcrFixtures.slice(0,count).forEach((item,i)=>{
-  games[i].home=item.home;games[i].away=item.away;
-  if(item.odds)oddsData[i]={...(oddsData[i]||{}),odds:{...item.odds},source:'manual'};
- });
- $('gameCount').value=String(Math.max(13,count));
+ if(pendingOcrFixtures.length<13)return;
+ if(forms.length&&!confirm('مسابقات فعلی و فرم‌های ساخته‌شده با فهرست عکس جایگزین شوند؟'))return;
+ const imported=pendingOcrFixtures.slice(0,20);
+ games.splice(0,games.length,...imported.map(item=>normalizeGame({home:item.home,away:item.away,allowed:['1','X','2']})));
+ Object.keys(oddsData).forEach(key=>delete oddsData[key]);
+ imported.forEach((item,i)=>{if(item.odds)oddsData[i]={odds:{...item.odds},source:'manual'};});
+ if(forms.length){forms=[];complementaryForms=[];pendingComplementaryForms=[];complementaryMeta=null;pendingComplementaryMeta=null;}
+ $('gameCount').value=String(imported.length);
  save();renderGames();renderOdds();
- $('fixtureOcrStatus').textContent=`${fa(count)} مسابقه ثبت شد؛ ضرایب خوانده‌شده هم در بخش ضرایب درج شدند. مواردی که ضریب نداشتند خالی مانده‌اند.`;
+ if(typeof renderForms==='function')renderForms();
+ if(typeof renderComplementaryBatch==='function')renderComplementaryBatch();
+ $('fixtureOcrStatus').textContent=`${fa(imported.length)} مسابقه ثبت شد؛ ضرایب خوانده‌شده هم در بخش ضرایب درج شدند. مواردی که ضریب نداشتند خالی مانده‌اند.`;
  $('fixtureOcrPreview').innerHTML='';pendingOcrFixtures=[];
 }
 function initHelpTips(){
