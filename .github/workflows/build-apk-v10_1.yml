@@ -1,8 +1,8 @@
 
-name: Neshaat90 v11.47 - Signed Release APK
+name: Neshaat90 v11.48 - Signed Release APK
 # Re-run full validation including 300-form mandatory-pick stress coverage.
-# Build includes the corrected in-app 11.47 version label.
-# Rebuild after correcting the home-screen version text for v11.47.
+# Build includes the corrected in-app 11.48 version label.
+# Rebuild after correcting the home-screen version text for v11.48.
 
 on:
   workflow_dispatch:
@@ -97,7 +97,7 @@ jobs:
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v11.47-Signed-Release
+          name: Neshaat90-v11.48-Signed-Release
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
 
