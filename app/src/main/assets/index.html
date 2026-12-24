@@ -209,14 +209,14 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 .analytics-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important;margin:0!important;border-radius:12px;font-size:.76rem;line-height:1.35;text-align:center}.analytics-mini-grid .stat b{display:block;font-size:1.08rem;margin-top:3px}.analytics-mini-grid .stat:nth-child(4),.analytics-mini-grid .stat:nth-child(5){grid-column:span 1}@media(max-width:380px){.analytics-mini-grid{gap:4px}.analytics-mini-grid .stat{font-size:.68rem;padding:6px 2px!important}.analytics-mini-grid .stat b{font-size:.98rem}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۴۶ | فهرست جمع‌وجور مسابقات</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۴۸ | فهرست جمع‌وجور مسابقات</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
 <div class="field"><label for="gameCount">تعداد مسابقات (۱۳ تا ۲۰)</label><input id="gameCount" type="number" inputmode="numeric" min="13" max="20" step="1" value="15" style="width:110px"></div><button type="button" onclick="applyGameCount()">اعمال تعداد</button><button type="button" class="danger" onclick="clearAllMatches()">حذف همه مسابقات</button>
 </div>
-<div class="row"><button class="secondary" onclick="downloadFixtures()">خروجی مسابقات</button><button class="secondary" onclick="exportBackup()">پشتیبان کامل</button><button class="secondary" onclick="clearGames()">پاک‌کردن اسامی</button></div>
-<p class="muted">برای هر مسابقه نام میزبان، مهمان و انتخاب‌های مجاز ۱، X و ۲ را تعیین کن.</p><datalist id="teamOptions"></datalist>
+<div class="row"><button class="secondary" onclick="openFixtureImagePicker()">خواندن عکس مسابقات و ضرایب</button><button class="secondary" onclick="downloadFixtures()">خروجی مسابقات</button><button class="secondary" onclick="exportBackup()">پشتیبان کامل</button><button class="secondary" onclick="clearGames()">پاک‌کردن اسامی</button></div>
+<p class="muted">برای هر مسابقه نام میزبان، مهمان و انتخاب‌های مجاز ۱، X و ۲ را تعیین کن.</p><div id="fixtureOcrStatus" class="muted">عکس جدول مسابقات را بده تا نام تیم‌ها و ضرایب ۱، X و ۲ استخراج شوند؛ قبل از ثبت، نتیجه را بازبینی می‌کنی.</div><div id="fixtureOcrPreview"></div><datalist id="teamOptions"></datalist>
 <div class="condition" id="freeFixturesPanel"><b>فهرست مسابقات جهانی رایگان (بدون کلید API)</b><p class="muted">منبع open-matchday؛ ۷۵ رقابت در کشورهای مختلف. ابتدا کشور، سپس لیگ و تاریخ را انتخاب کن. اطلاعات روزانه به‌روزرسانی می‌شود و زنده نیست.</p><div class="grid2"><div><label>کشور</label><select id="freeCountry" onchange="updateFreeLeagueOptions()"><option value="">انتخاب کشور…</option></select></div><div><label>لیگ</label><select id="freeLeague" onchange="loadFreeFixtures()" disabled><option value="">ابتدا کشور را انتخاب کن</option></select></div><div><label>تاریخ</label><input id="freeDate" type="date"></div><div><label>جست‌وجوی تیم</label><input id="freeSearch" type="search" placeholder="بخشی از نام تیم…" oninput="renderFreeFixtures()"></div></div><div class="row"><button onclick="loadFreeFixtures()">دریافت مسابقات لیگ</button><button class="secondary" onclick="loadFreeFixtures(1)">فردا</button><button class="secondary" onclick="loadAllFreeFixtures(0)">امروز</button><button class="secondary" onclick="loadAllFreeFixtures(1)">همه مسابقات فردا (رایگان)</button></div><div id="freeFixtureStatus" class="muted">برای دریافت مسابقات، کشور و لیگ را انتخاب کن.</div><div id="freeFixtureList"></div><button onclick="addFreeSelectedFixtures()">افزودن مسابقات انتخاب‌شده به فرم</button><p class="muted">منبع داده: open-matchday (اطلاعات غیرزنده و با پوشش متغیر). زمان مسابقه مطابق فایل منبع است و ممکن است با ساعت محلی اختلاف داشته باشد.</p></div><div class="condition" id="quickFixtures"><b>پیدا کردن سریع مسابقات امروز و فردا</b><p class="muted">این بخش قدیمی و اختیاری است؛ برای مسابقات رایگان بدون کلید از فهرست جهانی بالاتر استفاده کن.</p><div class="row"><button onclick="quickLoadFixtures(0)">تمام مسابقات امروز</button><button class="secondary" onclick="quickLoadFixtures(1)">تمام مسابقات فردا</button></div><div class="grid2"><div><label>جست‌وجوی تیم، لیگ یا کشور</label><input id="quickFixtureSearch" type="search" placeholder="مثلاً Flamengo، Brazil، Premier League" oninput="renderQuickFixtures()"></div><div><label>فیلتر کشور</label><input id="quickCountrySearch" type="search" placeholder="نام کشور یا بخشی از آن" oninput="renderQuickFixtures()"></div><div><label>نوع مسابقات</label><select id="quickGenderFilter" onchange="renderQuickFixtures()"><option value="all">همه مسابقات</option><option value="women">فقط مسابقات زنان</option><option value="men">فقط مسابقات مردان</option></select></div></div><div id="quickFixtureStatus" class="muted">برای شروع، امروز یا فردا را انتخاب کن.</div><div id="quickFixtureList"></div><button onclick="addQuickSelectedFixtures()">افزودن مسابقات انتخاب‌شده به فرم</button></div><div id="games"></div></div></section>
 <section id="generator"><div class="card"><h2>تولید فرم‌ها</h2>
 <div class="notice">تعداد فرم و بازه قیمت را مشخص کن؛ برای شروع لازم نیست تنظیمات پیشرفته را تغییر بدهی.</div>
@@ -2497,6 +2497,40 @@ async function addFreeSelectedFixtures(){
  }catch(e){$('freeFixtureStatus').textContent=`مسابقات اضافه شدند، اما دریافت خودکار ضرایب ناموفق بود: ${String(e.message||e)}. از بخش «ضرایب آنلاین» وضعیت کلید و اتصال را بررسی کن.`;}
 }
 
+let pendingOcrFixtures=[];
+function openFixtureImagePicker(){
+ if(window.Android&&typeof Android.openFixtureImagePicker==='function'){Android.openFixtureImagePicker();}
+ else $('fixtureOcrStatus').textContent='انتخاب عکس فقط در نسخه اندروید نشاط ۹۰ فعال است.';
+}
+function onFixtureImageOcrResult(raw){
+ const lines=String(raw||'').split(/[\\r\\n]+/).map(x=>x.trim()).filter(Boolean),parsed=[];
+ const oddRe=/(?<![\\d])(?:[1-9]\\d?)[.,]\\d{1,2}(?![\\d])/g;
+ for(const line of lines){
+  const odds=[...(line.matchAll(oddRe))].map(m=>m[0].replace(',','.'));
+  let namePart=line;
+  if(odds.length>=3)namePart=line.slice(0,line.indexOf(odds[0]));
+  namePart=namePart.replace(/^\\s*(?:#?\\d{1,2}[.)、:-]?\\s*)/,'').trim();
+  const parts=namePart.split(/\\s+(?:-|–|—|vs\\.?|v\\.?|@)\\s+/i).map(x=>x.trim()).filter(Boolean);
+  if(parts.length<2||parts[0].length<2||parts[1].length<2)continue;
+  parsed.push({home:parts[0],away:parts.slice(1).join(' - '),odds:odds.length>=3?{1:odds[0],X:odds[1],2:odds[2]}:null,raw:line});
+ }
+ pendingOcrFixtures=parsed.slice(0,20);
+ $('fixtureOcrStatus').textContent=parsed.length? `از عکس ${fa(parsed.length)} مسابقه خوانده شد. موارد و ضرایب را بررسی و سپس ثبت کن.`:'مسابقه‌ای با الگوی قابل‌اعتماد پیدا نشد؛ عکس واضح‌تر یا برش جدول را انتخاب کن.';
+ $('fixtureOcrPreview').innerHTML=parsed.length?'<div class="condition"><b>پیش‌نمایش خواندن عکس</b><div class="compact-rotation-table"><table><thead><tr><th>ردیف</th><th>میزبان</th><th>مهمان</th><th>ضریب ۱ / X / ۲</th></tr></thead><tbody>'+pendingOcrFixtures.map((g,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(g.home)}</td><td>${esc(g.away)}</td><td>${g.odds?`${g.odds['1']} / ${g.odds.X} / ${g.odds['2']}`:'در عکس خوانده نشد'}</td></tr>`).join('')+'</tbody></table></div><button onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات و ضرایب</button></div>':'';
+}
+function confirmFixtureOcrImport(){
+ if(!pendingOcrFixtures.length)return;
+ const count=Math.min(20,pendingOcrFixtures.length);
+ while(games.length<count)games.push(normalizeGame({}));
+ pendingOcrFixtures.slice(0,count).forEach((item,i)=>{
+  games[i].home=item.home;games[i].away=item.away;
+  if(item.odds)oddsData[i]={...(oddsData[i]||{}),odds:{...item.odds},source:'manual'};
+ });
+ $('gameCount').value=String(Math.max(13,count));
+ save();renderGames();renderOdds();
+ $('fixtureOcrStatus').textContent=`${fa(count)} مسابقه ثبت شد؛ ضرایب خوانده‌شده هم در بخش ضرایب درج شدند. مواردی که ضریب نداشتند خالی مانده‌اند.`;
+ $('fixtureOcrPreview').innerHTML='';pendingOcrFixtures=[];
+}
 function initHelpTips(){
  const candidates=[...document.querySelectorAll('p.muted:not([id]),.notice:not([id])')];
  for(const el of candidates){
