@@ -2805,7 +2805,8 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
  if(!oneFix||oneFix.picks[0][0]!=='2'||oneFix.picks[1][0]!=='X'||oneFix.picks[2][0]!=='2')throw new Error('One-error rescue did not correct only the actual wrong pick.');
  if(!twoFix||twoFix.picks[0][0]!=='2'||twoFix.picks[1][0]!=='X'||twoFix.picks[2][0]!=='2')throw new Error('Two-error rescue did not correct both actual wrong picks.');
  if(candidates.some(x=>x.source==='three-error'))throw new Error('Rescue unexpectedly rewrote a parent with more than two errors.');
- console.log('PASS: targeted rescue fixes one or two confirmed wrong outcomes only, preserves all other picks, and skips parents with more than two errors.');
+ if(ctx.rescueAudit.confirmedGames!==3||ctx.rescueAudit.sources!==3||ctx.rescueAudit.eligibleSources!==2||ctx.rescueAudit.overTwoErrorSources!==1||ctx.rescueAudit.attempted!==2||ctx.rescueAudit.accepted!==2)throw new Error('Rescue audit counters do not match one-, two-, and three-error parents: '+JSON.stringify(ctx.rescueAudit));
+ console.log('PASS: targeted rescue fixes one/two confirmed wrong outcomes, preserves other picks, skips >2 errors, and reports exact audit counters.');
 }
 
 // Visible release version must match the packaged release version.
