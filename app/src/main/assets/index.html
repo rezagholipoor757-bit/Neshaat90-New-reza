@@ -2503,14 +2503,14 @@ function openFixtureImagePicker(){
  else $('fixtureOcrStatus').textContent='انتخاب عکس فقط در نسخه اندروید نشاط ۹۰ فعال است.';
 }
 function onFixtureImageOcrResult(raw){
- const lines=String(raw||'').split(/[\\r\\n]+/).map(x=>x.trim()).filter(Boolean),parsed=[];
- const oddRe=/(?<![\\d])(?:[1-9]\\d?)[.,]\\d{1,2}(?![\\d])/g;
+ const lines=String(raw||'').split(/[\r\n]+/).map(x=>x.trim()).filter(Boolean),parsed=[];
+ const oddRe=/(?<![\d])(?:[1-9]\d?)[.,]\d{1,2}(?![\d])/g;
  for(const line of lines){
   const odds=[...(line.matchAll(oddRe))].map(m=>m[0].replace(',','.'));
   let namePart=line;
   if(odds.length>=3)namePart=line.slice(0,line.indexOf(odds[0]));
-  namePart=namePart.replace(/^\\s*(?:#?\\d{1,2}[.)、:-]?\\s*)/,'').trim();
-  const parts=namePart.split(/\\s+(?:-|–|—|vs\\.?|v\\.?|@)\\s+/i).map(x=>x.trim()).filter(Boolean);
+  namePart=namePart.replace(/^\s*(?:#?\d{1,2}[.)、:-]?\s*)/,'').trim();
+  const parts=namePart.split(/\s+(?:-|–|—|vs\.?|v\.?|@)\s+/i).map(x=>x.trim()).filter(Boolean);
   if(parts.length<2||parts[0].length<2||parts[1].length<2)continue;
   parsed.push({home:parts[0],away:parts.slice(1).join(' - '),odds:odds.length>=3?{1:odds[0],X:odds[1],2:odds[2]}:null,raw:line});
  }
