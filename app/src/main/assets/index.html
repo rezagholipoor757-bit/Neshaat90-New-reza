@@ -53,6 +53,7 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
 details>summary{cursor:pointer;padding:3px 0;color:var(--dark)}
 @media(max-width:520px){main{padding:8px}.card,.game,.form{padding:11px;border-radius:14px}.stat b{font-size:15px}header{padding:21px 12px}}
 @media(max-width:520px){main{padding:7px}.stat b{font-size:15px}}
+.analytics-compact{border:1px solid #dce8e0;border-radius:10px;background:#f8fbf9;padding:7px;margin:7px 0}.analytics-compact-counts{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:11px;color:#42554a}.analytics-compact-counts span{white-space:nowrap}.analytics-compact-counts b{color:#103c30;font-size:13px}.analytics-number-lists{margin-top:5px;font-size:11px}.analytics-number-lists summary{cursor:pointer;color:#176b45;font-weight:700}.analytics-number-lists>div{padding:5px 2px;line-height:1.9;overflow-wrap:anywhere}.complement-number-list{font-size:11px;line-height:1.9;overflow-wrap:anywhere;color:#315541}
 /* final visual polish */
 :root{--green:#16734b;--dark:#103c30;--mint:#eaf6ef;--bg:#f3f7f4;--line:#dce8e0;--gold:#d5a13b;--ink:#17251e}
 header{position:relative;overflow:hidden}
@@ -208,7 +209,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 .analytics-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important;margin:0!important;border-radius:12px;font-size:.76rem;line-height:1.35;text-align:center}.analytics-mini-grid .stat b{display:block;font-size:1.08rem;margin-top:3px}.analytics-mini-grid .stat:nth-child(4),.analytics-mini-grid .stat:nth-child(5){grid-column:span 1}@media(max-width:380px){.analytics-mini-grid{gap:4px}.analytics-mini-grid .stat{font-size:.68rem;padding:6px 2px!important}.analytics-mini-grid .stat b{font-size:.98rem}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۴۵ | فهرست جمع‌وجور مسابقات</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۴۶ | فهرست جمع‌وجور مسابقات</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -2106,7 +2107,7 @@ function renderComplementaryBatch(){
  const total=batch.reduce((n,f)=>n+price(f),0);
  const shownMeta=isPreview?(pendingComplementaryMeta||{}):(complementaryMeta||{});
  const resultSummary=(()=>{
-  let completed=0,waiting=0,zero=0,one=0,multi=0,best=null;
+  let completed=0,waiting=0,zero=0,one=0,multi=0,best=null;const zeroFormNumbers=[];
   for(const f of batch){
    let errors=0,known=0;
    const snapshots=snapGames(f);
@@ -2120,12 +2121,12 @@ function renderComplementaryBatch(){
     known++;if(!(f.picks?.[g.index]||[]).includes(actualResults[currentIndex]))errors++;
    }
    if(known===snapshots.length&&known>0){
-    completed++;if(errors===0)zero++;else if(errors===1)one++;else multi++;
+    completed++;if(errors===0){zero++;zeroFormNumbers.push(batch.indexOf(f)+1)}else if(errors===1)one++;else multi++;
     if(best===null||errors<best)best=errors;
    }
   }
   const fullyKnown=completed===batch.length&&batch.length>0;
-  return `<div class="condition"><b>ارزیابی نتیجه فرم‌های مکمل</b><div class="grid3"><div class="stat">بدون خطا<b>${fa(zero)}</b></div><div class="stat">یک خطا<b>${fa(one)}</b></div><div class="stat">دو خطا و بیشتر<b>${fa(multi)}</b></div></div><p class="muted">${completed? `فرم ارزیابی‌شده: ${fa(completed)} از ${fa(batch.length)}؛ کمترین خطا: ${best===0?'بدون خطا':fa(best)+' خطا'}.`:'هنوز نتیجه کافی برای ارزیابی کامل ثبت نشده است.'} ${fullyKnown?'نتیجه همه مسابقات برای همه فرم‌ها ثبت شده است.':'تا ثبت نتیجه همه مسابقات، آمار نهایی قطعی نیست.'}</p></div>`;
+  return `<div class="condition"><b>ارزیابی نتیجه فرم‌های مکمل</b><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(zero)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(multi)}</b></span></div><div class="complement-number-list"><b>شماره مکمل‌های بدون خطا:</b> ${zeroFormNumbers.length?zeroFormNumbers.map(fa).join("، "):"—"}</div><p class="muted">${completed? `فرم ارزیابی‌شده: ${fa(completed)} از ${fa(batch.length)}؛ کمترین خطا: ${best===0?'بدون خطا':fa(best)+' خطا'}.`:'هنوز نتیجه کافی برای ارزیابی کامل ثبت نشده است.'} ${fullyKnown?'نتیجه همه مسابقات برای همه فرم‌ها ثبت شده است.':'تا ثبت نتیجه همه مسابقات، آمار نهایی قطعی نیست.'}</p></div>`;
  })();
  stats.innerHTML=`<div class="grid3"><div class="stat">فرم مکمل<b>${fa(batch.length)}</b></div><div class="stat">هزینه کل<b>${fa(total)} تومان</b></div><div class="stat">نامزد بررسی‌شده<b>${fa(shownMeta.candidateCount||0)}</b></div></div>`+resultSummary+
  `<div class="condition"><b>پوشش هر مسابقه: قبل / افزوده / بعد</b><div class="compact-rotation-table"><table><thead><tr><th>مسابقه</th><th>نتیجه</th><th>قبل</th><th>افزوده</th><th>بعد</th><th>وضعیت</th></tr></thead><tbody>${rows.map((r,i)=>{const allowed=complementaryAllowed(ag[i]),peak=Math.max(1,...allowed.map(x=>combinedRows[i].counts[x]||0));return ['1','X','2'].map(v=>{const low=allowed.includes(v)&&(combinedRows[i].counts[v]||0)<peak*.9;return `<tr><td>${v==='1'?`${r.index+1}. ${esc(r.home||'')} - ${esc(r.away||'')}`:''}</td><td>${v==='1'?'۱':v==='2'?'۲':'X'}</td><td>${fa(mainRows[i].counts[v])}</td><td>${fa(r.counts[v])}</td><td>${fa(combinedRows[i].counts[v])}</td><td>${allowed.includes(v)?(low?'کم‌پوشش':'مناسب'):'غیرمجاز'}</td></tr>`}).join('')}).join('')}</tbody></table></div></div>`;
@@ -2218,10 +2219,11 @@ function renderAnalytics(){
  const completed=report.completed,healthy=report.healthy.length,one=report.one.length;
  const countAt=n=>report.counts[n]||0,three=countAt(3),four=countAt(4),fivePlus=Object.entries(report.counts).reduce((n,[k,v])=>n+(Number(k)>=5?v:0),0);
  const listForms=(items)=>items.length?items.map(i=>`<span class="tag">فرم ${fa(i+1)}</span>`).join(' '):'<small>موردی وجود ندارد.</small>';
+ const formNumbers=(items)=>items.length?items.map(i=>fa(i+1)).join('، '):'—';
  const resultGames=games.map((g,i)=>({g,i,p:oddsData[i]?.programPick,r:actualResults[i]})).filter(x=>!x.g.voided&&hasCountableActualResult(x.i));
  const scored=resultGames.filter(x=>valid(x.p));
  const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appMissing=resultGames.length-scored.length,appPct=scored.length?Math.round(appCorrect/scored.length*100):0;
- rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-mini-grid"><div class="stat">فرم بدون خطا<b>${fa(healthy)}</b></div><div class="stat">فرم تک‌خطا<b>${fa(one)}</b></div><div class="stat">فرم دوخطا<b>${fa(countAt(2))}</b></div><div class="stat">نظر برنامه درست<b>${fa(appCorrect)}</b></div><div class="stat">نظر برنامه غلط<b>${fa(appWrong)}</b></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
+ rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(healthy)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط</b></span></div><details class="analytics-number-lists"><summary>شماره فرم‌های بدون خطا و تک‌خطا</summary><div><b>بدون خطا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>تک‌خطا (${fa(one)}):</b> ${formNumbers(report.one)}</div></details></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
  const refreshedRotationHelp=rotationContainer.querySelector('details.help-tip');
  if(refreshedRotationHelp)refreshedRotationHelp.open=rotationHelpWasOpen;
 }
