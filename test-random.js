@@ -2771,6 +2771,9 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 console.log('PASS: confirmed results use targeted rescue instead of expanding the full candidate pool.');
 
  // Regression: with one or two confirmed wrong matches, direct actual-result rescue candidates must be generated.
+const rescuePriority=source.indexOf("for(const pattern of ['actual-result-rescue','triple-to-away-single'");
+const rescueReserve=source.indexOf('const reservePattern=');
+if(rescuePriority<0||rescueReserve<0||rescuePriority<rescueReserve)throw new Error('Actual-result rescue must be reserved before general complementary patterns.');
 if (!source.includes("const confirmedGames=ag.filter") ||
     !source.includes("wrong.length>2") ||
     !source.includes("'actual-result-rescue'") ||
@@ -2891,8 +2894,7 @@ console.log('PASS: complementary engine metadata reports release 11.49.');
 // Complementary metadata version and visible rescue diagnostics.
 {
  if(!source.includes("appVersion:'11.49'"))throw new Error('Complementary metadata must report release 11.49.');
- if(source.includes("appVersion:'11.44'"))throw new Error('Stale opinion audit metadata version remains.');
- if(source.includes("appVersion:'11.44'"))throw new Error('Stale complementary metadata version remains.');
+ if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.49 and actual-result rescue diagnostics are visible.');
 }
