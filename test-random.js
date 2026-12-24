@@ -2649,7 +2649,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},
   complementaryCount:{value:'50'},complementaryMin:{value:'4099'},complementaryMax:{value:'4608'},minForm:{value:'4099'}};
  const box={
-  OUT:['1','X','2'],forms,games,complementaryForms:[],pendingComplementaryForms:[],
+  OUT:['1','X','2'],forms,games,actualResults:actual,hasCountableActualResult:i=>Object.prototype.hasOwnProperty.call(actual,String(i)),complementaryForms:[],pendingComplementaryForms:[],
   pendingComplementaryMeta:null,complementaryMeta:{},
   $:id=>elements[id]||{value:''},randomGenerationGames:()=>games,
   requiredPicksForRandom:g=>g.required,valid:v=>['1','X','2'].includes(v),
@@ -2869,13 +2869,16 @@ console.log('PASS: complementary engine metadata reports release 11.49.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('REAL EXPORT: parent 2x cap exceeded.');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('REAL EXPORT: main forms were mutated.');
  if(!addedByGame.some(x=>x.added>0))throw new Error('REAL EXPORT: no outcome was actually added to any destination game.');
- const actual={'0':'2','1':'1','2':'2','3':'X','4':'1','5':'X','6':'2','7':'X','8':'X','9':'X'};
  const errorCount=f=>Object.entries(actual).reduce((n,[i,v])=>n+((f.picks?.[i]||[]).includes(v)?0:1),0);
  const distribution=arr=>arr.reduce((m,f)=>(m[errorCount(f)]=(m[errorCount(f)]||0)+1,m),{});
  const mainErrors=distribution(forms),complementErrors=distribution(generated);
  const bestMain=Math.min(...forms.map(errorCount)),bestComplement=Math.min(...generated.map(errorCount));
+ const rescueCount=Number(box.pendingComplementaryMeta?.patternCounts?.['actual-result-rescue']||0);
+ const rescueAudit=box.pendingComplementaryMeta?.rescueAudit||{};
+ if(Number(rescueAudit.confirmedGames)!==10)throw new Error('REAL EXPORT: actual-result rescue did not receive all 10 confirmed match results: '+JSON.stringify(rescueAudit));
+ if(bestMain<=2&&(rescueCount<1||bestComplement!==0))throw new Error('REAL EXPORT: one/two-error parent was not rescued to zero errors; bestMain='+bestMain+', bestComplement='+bestComplement+', rescueCount='+rescueCount+', audit='+JSON.stringify(rescueAudit));
 
- console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+'.');
+ console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+' actual-result-rescue='+rescueCount+' audit='+JSON.stringify(rescueAudit)+'.');
 }
 
  // Cumulative complementary batches must progress 50, 50, 100, 100, 200
