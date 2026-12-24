@@ -2828,7 +2828,7 @@ console.log('PASS: complementary engine metadata reports release 11.49.');
  const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},
   complementaryCount:{value:'50'},complementaryMin:{value:'4099'},complementaryMax:{value:'4608'},minForm:{value:'4099'}};
  const box={
-  OUT:['1','X','2'],forms,games,complementaryForms:[],pendingComplementaryForms:[],
+  OUT:['1','X','2'],forms,games,actualResults:actual,hasCountableActualResult:i=>Object.prototype.hasOwnProperty.call(actual,String(i)),complementaryForms:[],pendingComplementaryForms:[],
   pendingComplementaryMeta:null,complementaryMeta:{},
   $:id=>elements[id]||{value:''},randomGenerationGames:()=>games,
   requiredPicksForRandom:g=>g.required||[],valid:v=>['1','X','2'].includes(v),
