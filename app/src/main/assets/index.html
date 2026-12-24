@@ -2539,6 +2539,8 @@ function onFixtureImageOcrResult(raw){
 }
 function confirmFixtureOcrImport(){
  if(pendingOcrFixtures.length<13)return;
+ const incomplete=pendingOcrFixtures.filter(g=>!String(g.home||'').trim()||!String(g.away||'').trim());
+ if(incomplete.length){$('fixtureOcrStatus').textContent=`ثبت متوقف شد: نام میزبان یا میهمان در ${fa(incomplete.length)} ردیف خوانده نشده است. ابتدا باید OCR فارسی/عربی تکمیل شود تا تیم‌ها اشتباه ثبت نشوند.`;return;}
  if(forms.length&&!confirm('مسابقات فعلی و فرم‌های ساخته‌شده با فهرست عکس جایگزین شوند؟'))return;
  const imported=pendingOcrFixtures.slice(0,20);
  games.splice(0,games.length,...imported.map(item=>normalizeGame({home:item.home,away:item.away,allowed:['1','X','2']})));
