@@ -2888,6 +2888,14 @@ console.log('PASS: complementary engine metadata reports release 11.49.');
  console.log('PASS: complementary stages are cumulative (50+50+100+100+200), deduplicated, preview-approved, and stop when a zero-error form exists.');
 
 
+// Complementary metadata version and visible rescue diagnostics.
+{
+ if(!source.includes("appVersion:'11.49'"))throw new Error('Complementary metadata must report release 11.49.');
+ if(source.includes("appVersion:'11.44'"))throw new Error('Stale complementary metadata version remains.');
+ if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
+ console.log('PASS: complementary metadata version matches 11.49 and actual-result rescue diagnostics are visible.');
+}
+
 // Actual-result rescue must expose auditable counters and every silent rejection reason.
 {
  const required=[
