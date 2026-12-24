@@ -1729,20 +1729,26 @@ function generateComplementaryBatch(){
    }
   }
  };
+ const rescueAudit={sources:0,zeroErrorSources:0,eligibleSources:0,overTwoErrorSources:0,blockedResult:0,attempted:0,accepted:0,rejected:{}};
  const push=(picks,source,sourceIndex,destinations,sourceIndices=[sourceIndex],pattern='single-plus-destination')=>{
-  if(pool.length>=poolLimit||candidateAttempts>=50000)return;
+  const isRescue=pattern==='actual-result-rescue';
+  const reject=reason=>{if(isRescue)rescueAudit.rejected[reason]=(rescueAudit.rejected[reason]||0)+1;return false;};
+  if(pool.length>=poolLimit||candidateAttempts>=50000)return reject('candidate-cap');
   candidateAttempts++;
-  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:(source.id||('main-'+main.indexOf(source))),complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return;}
+  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:(source.id||('main-'+main.indexOf(source))),complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return reject('make-form-exception');}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
-  const cost=price(f),key=formKey(f);
-  const sourceCost=price(source);
-  const independentSingle=pattern==='single-outcome-coverage'||pattern==='actual-result-rescue';
-  // تکِ مستقل ممکن است با حذف دابل/تریپل از فرم مادر ارزان‌تر از کف قیمت شود؛
-  // برای اینکه پوشش نتیجه جاافتاده قربانی کف قیمت نشود، کف فقط برای این الگو برداشته می‌شود.
-  // سقف انتخاب‌شده و محدودیت حداکثر دوبرابر قیمت فرم مادر همچنان قطعی است.
-  if(!Number.isFinite(cost)||!Number.isFinite(sourceCost)||cost>sourceCost*2||(!independentSingle&&cost<min)||cost>max||seen.has(key)||!complementaryFormValid(f,ag))return;
+  const cost=price(f),key=formKey(f),sourceCost=price(source);
+  const independentSingle=pattern==='single-outcome-coverage'||isRescue;
+  if(!Number.isFinite(cost)||!Number.isFinite(sourceCost))return reject('invalid-price');
+  if(cost>sourceCost*2)return reject('over-double-source-price');
+  if(!independentSingle&&cost<min)return reject('below-min-price');
+  if(cost>max)return reject('above-max-price');
+  if(seen.has(key))return reject('duplicate');
+  if(!complementaryFormValid(f,ag))return reject('form-validation');
   prepareComplementaryCandidate(f,ag);
   seen.add(key);pool.push(f);
+  if(isRescue)rescueAudit.accepted++;
+  return true;
  };
 
  // اگر نتایج قطعی ثبت شده‌اند، یک فرم مادر که فقط در یک مسابقه خطا دارد
@@ -1759,21 +1765,28 @@ function generateComplementaryBatch(){
   }
   if(matched.every(Boolean))rescueSources.push({...prior,picks:mappedPicks,activeIndices:ag.map(g=>g.index)});
  }
- const confirmedGames=ag.filter(g=>!g.voided&&typeof hasCountableActualResult==='function'&&hasCountableActualResult(g.index));
+ const confirmedGames=ag.filter(g=>!g.voided&&typeof hasCountableActualResult==='function'&&hasCountableActualResult(g.index)&&OUT.includes(actualResults[g.index]));
+ rescueAudit.confirmedGames=confirmedGames.length;
+ rescueAudit.sources=rescueSources.length;
  if(confirmedGames.length){
   for(const source of rescueSources){
    const wrong=confirmedGames.filter(g=>!(source.picks?.[g.index]||[]).includes(actualResults[g.index]));
-   if(!wrong.length||wrong.length>2)continue;
+   if(!wrong.length){rescueAudit.zeroErrorSources++;continue;}
+   if(wrong.length>2){rescueAudit.overTwoErrorSources++;continue;}
+   rescueAudit.eligibleSources++;
    const corrected={};for(const g of ag)corrected[g.index]=[...(source.picks?.[g.index]||[])];
    const relaxed=new Set(source.complementarySourceGames||[]);
    let rescueValid=true;
    for(const target of wrong){
     const actual=actualResults[target.index];
-    if(!complementaryAllowed(target).includes(actual)||complementaryLocked(target)){rescueValid=false;break;}
+    if(complementaryLocked(target)||!complementaryAllowed(target).includes(actual)){
+     rescueAudit.blockedResult++;rescueValid=false;break;
+    }
     corrected[target.index]=[actual];
     relaxed.add(target.index);
    }
    if(!rescueValid)continue;
+   rescueAudit.attempted++;
    push(corrected,source,wrong[0].index,[],[...relaxed],'actual-result-rescue');
   }
  }
@@ -2018,7 +2031,7 @@ function generateComplementaryBatch(){
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.44'};
+ pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.44'};
  pendingComplementaryMeta=pendingComplementaryMeta||{};
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
