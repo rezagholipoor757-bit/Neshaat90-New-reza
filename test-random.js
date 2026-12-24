@@ -2644,7 +2644,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   complementaryCount:{value:'50'},complementaryMin:{value:'4099'},complementaryMax:{value:'4608'},minForm:{value:'4099'}};
  const box={
   OUT:['1','X','2'],forms,games,complementaryForms:[],pendingComplementaryForms:[],
-  pendingComplementaryMeta:null,complementaryMeta:{},
+  pendingComplementaryMeta:null,complementaryMeta:{},actualResults:actual,
+  hasCountableActualResult:i=>Object.prototype.hasOwnProperty.call(actual,String(i)),
   $:id=>elements[id]||{value:''},randomGenerationGames:()=>games,
   requiredPicksForRandom:g=>g.required,valid:v=>['1','X','2'].includes(v),
   readNum:id=>id==='complementaryMin'?4099:id==='complementaryMax'?4608:NaN,
@@ -2838,6 +2839,10 @@ console.log('PASS: visible app header displays release 11.44 and contains no sta
  const distribution=arr=>arr.reduce((m,f)=>(m[errorCount(f)]=(m[errorCount(f)]||0)+1,m),{});
  const mainErrors=distribution(forms),complementErrors=distribution(generated);
  const bestMain=Math.min(...forms.map(errorCount)),bestComplement=Math.min(...generated.map(errorCount));
+ const rescueForms=generated.filter(f=>f.complementaryPattern==='actual-result-rescue');
+ if(bestMain===1&&bestComplement!==0)throw new Error('REAL EXPORT: a one-error parent had a confirmed result available, but targeted complements did not reach zero errors; best='+bestComplement+', rescueForms='+rescueForms.length);
+ if(bestMain===1&&rescueForms.length===0)throw new Error('REAL EXPORT: one-error replay did not produce any actual-result-rescue form.');
+
  console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+'.');
 }
 
