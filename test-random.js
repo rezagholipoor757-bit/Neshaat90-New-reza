@@ -2754,26 +2754,24 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: configured and active match counts are shown; disabled fixtures are explicitly identified before interpreting 12/13 or 19/20 match batches.');
 }
 
-// Regression: confirmed real outcomes must remain eligible even when they are not among the two least-covered outcomes.
+// Regression: actual outcomes are handled by a focused rescue path, not injected into every coverage candidate.
 {
  const start=source.indexOf('const leastCoveredChoices=g=>');
  const end=source.indexOf("if(!rawMain.length)",start);
- if(start<0||end<0)throw new Error('Actual-result candidate selection block is missing.');
+ if(start<0||end<0)throw new Error('Least-covered choice selection block is missing.');
  const block=source.slice(start,end);
- if(!block.includes('hasCountableActualResult(g.index)') || !block.includes('choices.unshift(actual)') || !block.includes('allowed.includes(actual)')) {
-  throw new Error('Confirmed actual result is not explicitly retained as a complementary candidate.');
- }
- console.log('PASS: confirmed actual outcomes are eligible for complementary candidates even when they are not among the two least-covered outcomes.');
+ if(block.includes('choices.unshift(actual)'))throw new Error('Confirmed results are still expanding every match candidate list.');
 }
+console.log('PASS: confirmed results use targeted rescue instead of expanding the full candidate pool.');
 
-// Regression: with one confirmed wrong match, a direct actual-result rescue candidate must be generated.
+ // Regression: with one or two confirmed wrong matches, direct actual-result rescue candidates must be generated.
 if (!source.includes("const confirmedGames=ag.filter") ||
-    !source.includes("wrong.length!==1") ||
+    !source.includes("wrong.length>2") ||
     !source.includes("'actual-result-rescue'") ||
-    !source.includes("reservePattern('actual-result-rescue')") && !source.includes("['actual-result-rescue','triple-to-away-single'")) {
- throw new Error('Direct one-error actual-result rescue path is missing.');
+    !source.includes("['actual-result-rescue','triple-to-away-single'")) {
+ throw new Error('Direct actual-result rescue path for one/two errors is missing.');
 }
-console.log('PASS: confirmed one-error forms receive a targeted actual-result rescue candidate before general coverage rotation.');
+console.log('PASS: confirmed one/two-error forms receive a targeted actual-result rescue candidate before general coverage rotation.');
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۴۴ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
