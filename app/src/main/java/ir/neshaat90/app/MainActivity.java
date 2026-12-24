@@ -3,6 +3,9 @@ package ir.neshaat90.app;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -14,13 +17,14 @@ import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.widget.Toast;
 
-import com.google.mlkit.vision.common.InputImage;
-import com.google.mlkit.vision.text.TextRecognition;
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
+import com.googlecode.tesseract.android.TessBaseAPI;
+import com.googlecode.tesseract.android.ResultIterator;
 
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -331,6 +335,71 @@ public class MainActivity extends Activity {
         webView.loadUrl("file:///android_asset/index.html");
     }
 
+
+    private void runArabicFixtureOcr(Uri imageUri) {
+        apiExecutor.execute(() -> {
+            TessBaseAPI tess = null;
+            Bitmap bitmap = null;
+            try {
+                File root = new File(getFilesDir(), "tesseract");
+                File dataDir = new File(root, "tessdata");
+                if (!dataDir.exists() && !dataDir.mkdirs()) throw new Exception("ساخت پوشه OCR ناموفق بود");
+                File trained = new File(dataDir, "ara.traineddata");
+                if (!trained.exists() || trained.length() < 500000) {
+                    URL modelUrl = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/ara.traineddata");
+                    HttpURLConnection connection = (HttpURLConnection) modelUrl.openConnection();
+                    connection.setConnectTimeout(20000);
+                    connection.setReadTimeout(60000);
+                    try (InputStream input = connection.getInputStream(); FileOutputStream output = new FileOutputStream(trained)) {
+                        byte[] buffer = new byte[16384];
+                        int count;
+                        while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    } finally { connection.disconnect(); }
+                }
+                try (InputStream input = getContentResolver().openInputStream(imageUri)) {
+                    bitmap = BitmapFactory.decodeStream(input);
+                }
+                if (bitmap == null) throw new Exception("تصویر قابل خواندن نیست");
+                tess = new TessBaseAPI();
+                if (!tess.init(root.getAbsolutePath() + File.separator, "ara+eng", TessBaseAPI.OEM_LSTM_ONLY))
+                    throw new Exception("راه‌اندازی مدل OCR فارسی/عربی ناموفق بود");
+                tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO);
+                tess.setImage(bitmap);
+                String allText = tess.getUTF8Text();
+                ResultIterator iterator = tess.getResultIterator();
+                org.json.JSONArray lines = new org.json.JSONArray();
+                if (iterator != null) {
+                    iterator.begin();
+                    do {
+                        String line = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE);
+                        Rect box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE);
+                        if (line != null && !line.trim().isEmpty() && box != null) {
+                            org.json.JSONObject item = new org.json.JSONObject();
+                            item.put("text", line.trim());
+                            item.put("left", box.left);
+                            item.put("top", box.top);
+                            item.put("right", box.right);
+                            item.put("bottom", box.bottom);
+                            lines.put(item);
+                        }
+                    } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE));
+                    iterator.delete();
+                }
+                org.json.JSONObject payload = new org.json.JSONObject();
+                payload.put("text", allText == null ? "" : allText);
+                payload.put("lines", lines);
+                String js = "window.onFixtureImageOcrResult(" + JSONObject.quote(payload.toString()) + ");";
+                runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
+            } catch (Exception error) {
+                String message = "خواندن عکس ناموفق بود: " + String.valueOf(error.getMessage());
+                runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
+            } finally {
+                if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+                if (tess != null) tess.recycle();
+            }
+        });
+    }
+
     @Override
     protected void onActivityResult(
             int requestCode,
@@ -341,46 +410,7 @@ public class MainActivity extends Activity {
 
         if (requestCode == REQUEST_FIXTURE_IMAGE) {
             if (resultCode == RESULT_OK && data != null && data.getData() != null) {
-                try {
-                    InputImage image = InputImage.fromFilePath(this, data.getData());
-                    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-                        .process(image)
-                        .addOnSuccessListener(result -> {
-                            if (webView != null) {
-                                org.json.JSONArray lines = new org.json.JSONArray();
-                            for (com.google.mlkit.vision.text.Text.TextBlock block : result.getTextBlocks()) {
-                                for (com.google.mlkit.vision.text.Text.Line line : block.getLines()) {
-                                    android.graphics.Rect box = line.getBoundingBox();
-                                    if (box == null) continue;
-                                    org.json.JSONObject item = new org.json.JSONObject();
-                                    item.put("text", line.getText());
-                                    item.put("left", box.left);
-                                    item.put("top", box.top);
-                                    item.put("right", box.right);
-                                    item.put("bottom", box.bottom);
-                                    lines.put(item);
-                                }
-                            }
-                            org.json.JSONObject payload = new org.json.JSONObject();
-                            payload.put("text", result.getText());
-                            payload.put("lines", lines);
-                            String js = "window.onFixtureImageOcrResult(" +
-                                    JSONObject.quote(payload.toString()) + ");";
-                            webView.evaluateJavascript(js, null);
-                            }
-                        })
-                        .addOnFailureListener(error -> Toast.makeText(
-                            this,
-                            "خواندن عکس ناموفق بود: " + error.getMessage(),
-                            Toast.LENGTH_LONG
-                        ).show());
-                } catch (Exception error) {
-                    Toast.makeText(
-                        this,
-                        "بازکردن عکس ناموفق بود: " + error.getMessage(),
-                        Toast.LENGTH_LONG
-                    ).show();
-                }
+                runArabicFixtureOcr(data.getData());
             }
             return;
         }
