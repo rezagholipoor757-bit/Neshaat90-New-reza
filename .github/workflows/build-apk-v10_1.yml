@@ -1,8 +1,8 @@
 
-name: Neshaat90 v11.49 - Signed Release APK
+name: Neshaat90 v11.50 - Signed Release APK
 # Validate compact analytics, complementary form numbers, Arabic OCR bridge and 300-form generation.
 # Build includes Persian/Arabic/English OCR models and corrected main-form numbering.
-# Rebuild after correcting the home-screen version text for v11.49.
+# Rebuild after correcting the home-screen version text for v11.50.
 
 on:
   workflow_dispatch:
@@ -97,11 +97,11 @@ jobs:
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v11.49-Signed-Release
+          name: Neshaat90-v11.50-Signed-Release
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
 
 # Trigger CI after adding low-odds away-win supplemental quotas: 80 draws and 50 home outcomes.
 # CI rerun for actual-result rescue regression harness fix.
 
-# Revalidate release 11.49 after header test alignment.
+# Revalidate release 11.50 after header test alignment.
