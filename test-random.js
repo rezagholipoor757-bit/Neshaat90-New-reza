@@ -2818,7 +2818,7 @@ console.log('PASS: visible app header displays release 11.52 and contains no sta
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
  if(!manual.includes("source:'manual',stale:false")) throw new Error('Manual odds must clear stale API state.');
- if(!recommendation.includes("data.stale&&data.source!=='manual'")) throw new Error('Manual odds must remain eligible for the program recommendation.');
+ if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
 if (!source.includes("appVersion:'11.52'")) throw new Error('Complementary engine metadata version does not match release 11.52.');
