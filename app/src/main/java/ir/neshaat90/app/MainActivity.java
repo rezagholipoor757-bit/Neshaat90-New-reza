@@ -373,8 +373,8 @@ public class MainActivity extends Activity {
                 if (iterator != null) {
                     iterator.begin();
                     do {
-                        String line = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE);
-                        Rect box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE);
+                        String line = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD);
+                        Rect box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_WORD);
                         if (line != null && !line.trim().isEmpty() && box != null) {
                             org.json.JSONObject item = new org.json.JSONObject();
                             item.put("text", line.trim());
@@ -384,7 +384,7 @@ public class MainActivity extends Activity {
                             item.put("bottom", box.bottom);
                             lines.put(item);
                         }
-                    } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE));
+                    } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_WORD));
                     iterator.delete();
                 }
                 org.json.JSONObject payload = new org.json.JSONObject();
