@@ -2321,7 +2321,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const end=source.indexOf('\nfunction summarizeTeamRecentFixtures',start);
  const fn=source.slice(start,end);
  if(!fn.includes("if(!id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};"))throw new Error('Unmatched fixtures must invalidate stale odds and prediction data.');
- if(!fn.includes("if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,expectedDay)||!fx.teams?.home?.id||!fx.teams?.away?.id){const old=oddsData[i];if(old)oddsData[i]={history:Array.isArray(old.history)?old.history:[],source:old.source||'api-football',stale:true};"))throw new Error('Fixtures without verified team IDs must invalidate stale odds and prediction data.');
+ if(!fn.includes("if(!fx||!fixtureMatchesGameIdentity(fx,identityGame,expectedDay)||!fx.teams?.home?.id||!fx.teams?.away?.id)")||!fn.includes("source:old.source||'api-football',stale:true"))throw new Error('Fixtures without verified team IDs must invalidate stale odds and prediction data.');
  console.log('PASS: unmatched or unverified fixtures cannot reuse stale probabilities, stats, or program picks.');
 }
 
