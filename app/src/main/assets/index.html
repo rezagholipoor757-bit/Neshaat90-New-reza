@@ -2506,58 +2506,60 @@ function openFixtureImagePicker(){
  if(window.Android&&typeof Android.openFixtureImagePicker==='function'){Android.openFixtureImagePicker();}
  else $('fixtureOcrStatus').textContent='انتخاب عکس فقط در نسخه اندروید نشاط ۹۰ فعال است.';
 }
-function onFixtureImageOcrResult(raw){
- let payload;try{payload=JSON.parse(String(raw||'{}'));}catch(e){payload={text:String(raw||''),lines:[]};}
- const lines=Array.isArray(payload.lines)?payload.lines:[],usable=lines.filter(x=>Number.isFinite(x.top)&&Number.isFinite(x.left)&&String(x.text||'').trim());
- if(usable.length){
-  const heights=usable.map(x=>Math.max(1,(x.bottom||x.top+12)-x.top)).sort((a,b)=>a-b);
-  const tolerance=Math.max(9,(heights[Math.floor(heights.length/2)]||12)*1.25);
-  const sorted=[...usable].sort((a,b)=>((a.top+a.bottom)/2)-((b.top+b.bottom)/2));
-  const rows=[];
-  for(const item of sorted){
-   const cy=(item.top+item.bottom)/2;
-   let row=rows.find(r=>Math.abs(r.cy-cy)<=tolerance);
-   if(!row){row={cy,items:[]};rows.push(row);}
-   row.items.push(item);row.cy=row.items.reduce((n,x)=>n+(x.top+x.bottom)/2,0)/row.items.length;
-  }
-  const maxRight=Math.max(...usable.map(x=>x.right||0));
-  const rowCandidates=rows.map(row=>{
-   const cells=row.items.map(x=>({...x,cx:(x.left+x.right)/2,txt:String(x.text||'').trim()}));
-   const numeric=cells.filter(x=>/^[0-9۰-۹٠-٩]+[.,٫][0-9۰-۹٠-٩]{1,2}$/.test(x.txt)).sort((a,b)=>a.cx-b.cx);
-   const normalize=n=>String(n).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(',','.');
-   const host=cells.filter(x=>x.cx>maxRight*.76&&!/^[0-9]/.test(x.txt)).sort((a,b)=>b.cx-a.cx).map(x=>x.txt).join(' ').trim();
-   const guest=cells.filter(x=>x.cx>maxRight*.34&&x.cx<maxRight*.57&&!/^[0-9]/.test(x.txt)).map(x=>x.txt).join(' ').trim();
-   const nums=numeric.map(x=>normalize(x.txt));
-   return {home:host,away:guest,odds:nums.length>=3?{1:nums[nums.length-1],X:nums[Math.floor(nums.length/2)],2:nums[0]}:null,cy:row.cy,raw:row.items.map(x=>x.text).join(' | ')};
-  }).filter(x=>x.home||x.away||x.odds);
-  pendingOcrFixtures=rowCandidates.slice(0,20);
- }else{
-  pendingOcrFixtures=[];
- }
- if(pendingOcrFixtures.length<13){
-  $('fixtureOcrStatus').textContent='ردیف‌ها از روی مختصات تصویر بررسی شدند، اما کمتر از ۱۳ ردیف قابل‌اعتماد تشخیص داده شد. موتور فعلی متن فارسی/عربی را کامل نمی‌خواند؛ برای جلوگیری از جابه‌جایی، ثبت خودکار انجام نشد.';
-  $('fixtureOcrPreview').innerHTML='';return;
- }
- $('fixtureOcrStatus').textContent=`از تصویر ${fa(pendingOcrFixtures.length)} ردیف پیدا شد. ترتیب ستون‌ها: میزبان سمت راست، میهمان سمت چپ؛ ضریب ۱ راست، X وسط، ۲ چپ. موارد نیازمند اصلاح را قبل از ثبت بررسی کن.`;
- $('fixtureOcrPreview').innerHTML='<div class="condition"><b>پیش‌نمایش خواندن عکس</b><div class="compact-rotation-table"><table><thead><tr><th>ردیف</th><th>میزبان (راست)</th><th>میهمان (چپ)</th><th>ضریب ۱ / X / ۲</th></tr></thead><tbody>'+pendingOcrFixtures.map((g,i)=>`<tr><td>${fa(i+1)}</td><td>${esc(g.home||'نیازمند بازبینی')}</td><td>${esc(g.away||'نیازمند بازبینی')}</td><td>${g.odds?`${g.odds['1']} / ${g.odds.X} / ${g.odds['2']}`:'نیازمند بازبینی'}</td></tr>`).join('')+'</tbody></table></div><button onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات و ضرایب</button></div>';
-}
-function confirmFixtureOcrImport(){
- if(pendingOcrFixtures.length<13)return;
- const incomplete=pendingOcrFixtures.filter(g=>!String(g.home||'').trim()||!String(g.away||'').trim());
- if(incomplete.length){$('fixtureOcrStatus').textContent=`ثبت متوقف شد: نام میزبان یا میهمان در ${fa(incomplete.length)} ردیف خوانده نشده است. ابتدا باید OCR فارسی/عربی تکمیل شود تا تیم‌ها اشتباه ثبت نشوند.`;return;}
- if(forms.length&&!confirm('مسابقات فعلی و فرم‌های ساخته‌شده با فهرست عکس جایگزین شوند؟'))return;
- const imported=pendingOcrFixtures.slice(0,20);
+function importDetectedFixtureRows(rows){
+ const imported=rows.slice(0,20);
+ if(imported.length<13){$('fixtureOcrStatus').textContent='کمتر از ۱۳ مسابقهٔ کامل از عکس خوانده شد؛ لطفاً عکس واضح‌تر و کامل‌تری انتخاب کن.';return false;}
+ const incomplete=imported.filter(g=>!String(g.home||'').trim()||!String(g.away||'').trim());
+ if(incomplete.length){$('fixtureOcrStatus').textContent='نام میزبان یا میهمان در بعضی ردیف‌ها کامل خوانده نشد؛ برای جلوگیری از ثبت اشتباه، چیزی جایگزین نشد.';return false;}
+ if(forms.length&&!confirm('مسابقات فعلی و فرم‌های ساخته‌شده با فهرست خوانده‌شده از عکس جایگزین شوند؟'))return false;
  games.splice(0,games.length,...imported.map(item=>normalizeGame({home:item.home,away:item.away,allowed:['1','X','2']})));
  Object.keys(oddsData).forEach(key=>delete oddsData[key]);
- imported.forEach((item,i)=>{if(item.odds)oddsData[i]={odds:{...item.odds},source:'manual'};});
+ imported.forEach((item,i)=>{if(item.odds)oddsData[i]={odds:{...item.odds},source:'image-ocr'};});
  if(forms.length){forms=[];complementaryForms=[];pendingComplementaryForms=[];complementaryMeta=null;pendingComplementaryMeta=null;}
  $('gameCount').value=String(imported.length);
  save();renderGames();renderOdds();
  if(typeof renderForms==='function')renderForms();
  if(typeof renderComplementaryBatch==='function')renderComplementaryBatch();
- $('fixtureOcrStatus').textContent=`${fa(imported.length)} مسابقه ثبت شد؛ ضرایب خوانده‌شده هم در بخش ضرایب درج شدند. مواردی که ضریب نداشتند خالی مانده‌اند.`;
+ $('fixtureOcrStatus').textContent=`${fa(imported.length)} مسابقه مستقیماً از عکس در فهرست مسابقات ثبت شد؛ ضرایب خوانده‌شده هم درج شدند.`;
  $('fixtureOcrPreview').innerHTML='';pendingOcrFixtures=[];
+ return true;
 }
+function onFixtureImageOcrResult(raw){
+ let payload;try{payload=JSON.parse(String(raw||'{}'));}catch(e){payload={text:String(raw||''),lines:[]};}
+ const words=Array.isArray(payload.lines)?payload.lines:[],usable=words.filter(x=>Number.isFinite(x.top)&&Number.isFinite(x.left)&&String(x.text||'').trim());
+ if(!usable.length){$('fixtureOcrStatus').textContent='از عکس کلمه‌ای با مختصات قابل‌استفاده استخراج نشد؛ عکس واضح‌تر یا برش جدول مسابقات را انتخاب کن.';$('fixtureOcrPreview').innerHTML='';return;}
+ const heights=usable.map(x=>Math.max(1,(x.bottom||x.top+12)-x.top)).sort((a,b)=>a-b);
+ const tolerance=Math.max(7,(heights[Math.floor(heights.length/2)]||12)*.85);
+ const sorted=[...usable].sort((a,b)=>((a.top+a.bottom)/2)-((b.top+b.bottom)/2));
+ const rows=[];
+ for(const item of sorted){
+  const cy=(item.top+item.bottom)/2;
+  let row=rows.find(r=>Math.abs(r.cy-cy)<=tolerance);
+  if(!row){row={cy,items:[]};rows.push(row);}
+  row.items.push(item);row.cy=row.items.reduce((n,x)=>n+(x.top+x.bottom)/2,0)/row.items.length;
+ }
+ const maxRight=Math.max(...usable.map(x=>x.right||0));
+ const normalize=n=>String(n).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(',','.');
+ const candidates=rows.map(row=>{
+  const cells=row.items.map(x=>({...x,cx:(x.left+x.right)/2,txt:String(x.text||'').trim()}));
+  const numeric=cells.filter(x=>/^[0-9۰-۹٠-٩]+[.,٫][0-9۰-۹٠-٩]{1,2}$/.test(x.txt)).sort((a,b)=>a.cx-b.cx);
+  const names=cells.filter(x=>!/^[0-9۰-۹٠-٩]+([.,٫][0-9۰-۹٠-٩]+)?$/.test(x.txt)&&/[A-Za-z\u0600-\u06FF]/.test(x.txt));
+  const host=names.filter(x=>x.cx>maxRight*.52).sort((a,b)=>b.cx-a.cx).map(x=>x.txt).join(' ').trim();
+  const guest=names.filter(x=>x.cx<=maxRight*.52).sort((a,b)=>b.cx-a.cx).map(x=>x.txt).join(' ').trim();
+  const nums=numeric.map(x=>normalize(x.txt));
+  return {home:host,away:guest,odds:nums.length>=3?{1:nums[nums.length-1],X:nums[Math.floor(nums.length/2)],2:nums[0]}:null,cy:row.cy,raw:row.items.map(x=>x.text).join(' ')};
+ }).filter(x=>x.home&&x.away);
+ const unique=[];
+ for(const row of candidates){if(!unique.some(x=>x.home===row.home&&x.away===row.away))unique.push(row);}
+ pendingOcrFixtures=unique.slice(0,20);
+ if(pendingOcrFixtures.length>=13){
+  importDetectedFixtureRows(pendingOcrFixtures);
+ }else{
+  $('fixtureOcrStatus').textContent=`از عکس ${fa(pendingOcrFixtures.length)} ردیف کامل تشخیص داده شد؛ برای ثبت خودکار حداقل ۱۳ ردیف لازم است. عکس را طوری بگیر که تمام ردیف‌ها و دو ستون تیم‌ها واضح باشند.`;
+  $('fixtureOcrPreview').innerHTML=pendingOcrFixtures.length?'<div class="condition"><b>ردیف‌های قابل‌خواندن</b><div class="compact-rotation-table"><table><thead><tr><th>میزبان</th><th>میهمان</th></tr></thead><tbody>'+pendingOcrFixtures.map(g=>'<tr><td>'+esc(g.home)+'</td><td>'+esc(g.away)+'</td></tr>').join('')+'</tbody></table></div></div>':'';
+ }
+}
+function confirmFixtureOcrImport(){return importDetectedFixtureRows(pendingOcrFixtures);}
 function initHelpTips(){
  const candidates=[...document.querySelectorAll('p.muted:not([id]),.notice:not([id])')];
  for(const el of candidates){
