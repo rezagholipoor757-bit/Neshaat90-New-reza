@@ -2923,3 +2923,17 @@ console.log('PASS: complementary engine metadata reports release 11.50.');
  if(!source.includes("OUT.includes(actualResults[g.index])"))throw new Error('Rescue must only score normalized, valid final results.');
  console.log('PASS: actual-result rescue records eligible sources, blocked outcomes, accepted candidates, and all rejection causes.');
 }
+
+// Odds diagnostics must separate fixture matching, empty odds responses, and missing 1X2 markets.
+{
+ const required=[
+  'fixtureNotMatched=0,oddsRows=0,emptyOdds=0,noMarket1x2=0',
+  'پاسخ ضریب دریافت‌شده:',
+  'بدون پاسخ ضریب:',
+  'پاسخ بدون بازار ۱X۲:',
+  'مسابقه تطبیق‌نیافته:',
+  'خطای درخواست:'
+ ];
+ for(const item of required)if(!source.includes(item))throw new Error('Odds diagnostics missing: '+item);
+ console.log('PASS: odds report distinguishes unmatched fixtures, empty odds responses, missing 1X2 markets, and request errors.');
+}
