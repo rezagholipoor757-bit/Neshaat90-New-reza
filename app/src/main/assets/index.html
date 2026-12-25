@@ -2363,7 +2363,7 @@ async function fetchSelectedOdds(){
   catch(e){statsFailed++;}
  }
  save();renderOdds();
- $('oddsStatus').textContent=`تاریخ: ${selectedDate||'نامشخص'} | مسابقه تطبیق‌نیافته: ${fa(fixtureNotMatched)} | پاسخ ضریب دریافت‌شده: ${fa(oddsRows)} | بدون پاسخ ضریب: ${fa(emptyOdds)} | پاسخ بدون بازار ۱X۲: ${fa(noMarket1x2)} | ضریب ثبت‌شده: ${fa(matched)} | خطای درخواست: ${fa(failed)} | آمار تیمی: ${fa(statsOk)} کامل، ${fa(statsPartial)} ناقص، ${fa(statsFailed)} ناموفق.`;
+ $('oddsStatus').textContent=`تاریخ: ${selectedDate||'نامشخص'} | مسابقه تطبیق‌نیافته: ${fa(fixtureNotMatched)} | پاسخ ضریب دریافت‌شده: ${fa(oddsRows)} | بدون پاسخ ضریب: ${fa(emptyOdds)} | پاسخ بدون بازار ۱X۲: ${fa(noMarket1x2)} | ضریب ثبت‌شده: ${fa(matched)} | خطای درخواست: ${fa(failed)} | آمار تیمی: ${fa(statsOk)} کامل، ${fa(statsPartial)} ناقص جزئی، ${fa(statsFailed)} ناموفق.`;
 }
 function summarizeTeamRecentFixtures(rows,teamId,venue='all'){
  const id=Number(teamId);
