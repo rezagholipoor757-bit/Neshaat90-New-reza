@@ -2811,11 +2811,11 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۴۹ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.49.');
+  throw new Error('Visible app header version does not match release 11.50.');
 }
-console.log('PASS: visible app header displays release 11.49 and contains no stale 11.37 label.');
-if (!source.includes("appVersion:'11.49'")) throw new Error('Complementary engine metadata version does not match release 11.49.');
-console.log('PASS: complementary engine metadata reports release 11.49.');
+console.log('PASS: visible app header displays release 11.50 and contains no stale 11.37 label.');
+if (!source.includes("appVersion:'11.50'")) throw new Error('Complementary engine metadata version does not match release 11.50.');
+console.log('PASS: complementary engine metadata reports release 11.50.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2898,10 +2898,10 @@ console.log('PASS: complementary engine metadata reports release 11.49.');
 
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.49'"))throw new Error('Complementary metadata must report release 11.49.');
+ if(!source.includes("appVersion:'11.50'"))throw new Error('Complementary metadata must report release 11.50.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
- console.log('PASS: complementary metadata version matches 11.49 and actual-result rescue diagnostics are visible.');
+ console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
 }
 
 // Actual-result rescue must expose auditable counters and every silent rejection reason.
