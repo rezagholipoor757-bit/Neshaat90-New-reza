@@ -696,7 +696,7 @@ function recordSelectedRotationCoverage(form,ag,state){
  } 
 }
 function smartRecommendation(g,index){
- const data=oddsData[index]||{},p=data.prob;if(!p||(data.stale&&data.source!=='manual'))return null;
+ const data=oddsData[index]||{},p=data.prob;if(!p||data.stale)return null;
  const market={'1':Number(p['1']),X:Number(p.X),'2':Number(p['2'])};
  if(!OUT.every(v=>Number.isFinite(market[v])&&market[v]>=0))return null;
  const st=data.smartStats;let score={...market},detail='';
