@@ -375,12 +375,29 @@ function renderQuickFixtures(){const host=$('quickFixtureList');if(!host)return;
 async function addQuickSelectedFixtures(){const ids=[...document.querySelectorAll('.quick-fixture-check:checked')].map(x=>x.value);if(!ids.length)return alert('ابتدا حداقل یک مسابقه را انتخاب کن.');const chosen=ids.map(id=>quickFixtures.find(f=>String(f.fixture?.id)===id)).filter(Boolean);let added=0,addedIndices=[];for(const f of chosen){let i=games.findIndex(g=>!g.home&&!g.away);if(i<0){if(games.length>=20)break;games.push(defGame());i=games.length-1}games[i].home=f.teams?.home?.name||'';games[i].away=f.teams?.away?.name||'';games[i].homeManual=true;games[i].awayManual=true;games[i].fixtureId=f.fixture?.id;games[i].fixtureDate=quickFixtureDate;games[i].fixtureStatus=f.fixture?.status?.short||'NS';games[i].fixtureStatusLong=f.fixture?.status?.long||'';games[i].homeCountry=f.league?.country||'';games[i].awayCountry=f.league?.country||'';addedIndices.push(i);added++} $('gameCount').value=games.length;renderGames();renderOdds();save();$('quickFixtureStatus').textContent=`${fa(added)} مسابقه اضافه شد؛ در صورت ثبت کلید API، ضرایب ۱X۲ به‌طور خودکار دریافت می‌شوند…`;if($('footballApiKey')?.value.trim()){for(const i of addedIndices)await fetchOddsForGame(i,String(games[i].fixtureId||''));}else $('quickFixtureStatus').textContent+=' برای دریافت خودکار ضرایب، کلید API-Football را در بخش ضرایب آنلاین وارد کن.';}
 
 async function refreshSelectedStatuses(){
- const key=$('footballApiKey')?.value.trim();if(!key)return alert('برای بررسی وضعیت زنده، کلید API-Football را وارد کن.');
- const list=games.filter(g=>g.fixtureId);if(!list.length)return alert('ابتدا مسابقه را از فهرست آنلاین اضافه کن.');
- let count=0,alerts=[];
- for(const g of list){try{const d=await apiCall('/fixtures?id='+encodeURIComponent(g.fixtureId),key),f=d.response?.[0];if(!f)continue;g.fixtureStatus=f.fixture?.status?.short||g.fixtureStatus;g.fixtureStatusLong=f.fixture?.status?.long||'';count++;if(['PST','CANC','ABD','AWD','WO','SUSP','INT'].includes(String(g.fixtureStatus).toUpperCase()))alerts.push(`${g.home} - ${g.away}: ${g.fixtureStatusLong||g.fixtureStatus}`)}catch(e){}}
- save();renderGames();$('oddsStatus').textContent=`وضعیت ${fa(count)} مسابقه بررسی شد.`;
- alert(alerts.length?'هشدار مسابقات لغو/متوقف‌شده:\\n'+alerts.join('\\n'):`وضعیت ${fa(count)} مسابقه بررسی شد؛ مورد لغو یا توقف‌شده‌ای گزارش نشد.`);
+ const status=$('oddsStatus');
+ const key=$('footballApiKey')?.value.trim();
+ if(!key){if(status)status.textContent='کلید API-Football وارد نشده است؛ ابتدا کلید را وارد کن.';return alert('برای بررسی وضعیت زنده، کلید API-Football را وارد کن.');}
+ const enabled=games.map((g,i)=>({g,i})).filter(x=>x.g.enabled&&x.g.home&&x.g.away);
+ const list=enabled.filter(x=>x.g.fixtureId);
+ const missing=enabled.filter(x=>!x.g.fixtureId);
+ if(!list.length){const msg='هیچ‌کدام از مسابقات هنوز به شناسه معتبر API متصل نشده‌اند. ابتدا «دریافت ضرایب واقعی» را بزن و مسابقه انگلیسی متناظر را انتخاب کن.';if(status)status.textContent=msg;return alert(msg);}
+ if(status)status.textContent=`در حال بررسی وضعیت ${fa(list.length)} مسابقه متصل‌شده…`;
+ let count=0,failed=0,alerts=[],notFound=0;
+ for(const {g,i} of list){
+  try{
+   const d=await apiCall('/fixtures?id='+encodeURIComponent(g.fixtureId),key),f=d.response?.[0];
+   if(!f){notFound++;continue;}
+   g.fixtureStatus=f.fixture?.status?.short||g.fixtureStatus;
+   g.fixtureStatusLong=f.fixture?.status?.long||'';
+   count++;
+   if(['PST','CANC','ABD','AWD','WO','SUSP','INT'].includes(String(g.fixtureStatus).toUpperCase()))alerts.push(`${g.home} - ${g.away}: ${g.fixtureStatusLong||g.fixtureStatus}`);
+  }catch(e){failed++;if(failed===1)alerts.push('خطای API: '+String(e.message||e));}
+ }
+ save();renderGames();
+ const summary=`بررسی تمام شد: ${fa(count)} موفق، ${fa(failed)} خطا، ${fa(notFound)} شناسه بدون پاسخ، ${fa(missing.length)} مسابقه بدون شناسه.`;
+ if(status)status.textContent=summary+(alerts.length?' | '+alerts.join('؛ '):'');
+ alert(summary+(alerts.length?'\\n'+alerts.join('\\n'):''));
 }
 
 function updateRandomOpinionHelp(){
