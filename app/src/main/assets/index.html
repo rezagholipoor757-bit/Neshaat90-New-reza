@@ -1660,9 +1660,12 @@ function generateComplementaryBatchCore(){
  const stageTarget=stagePlan.slice(0,Math.max(0,stageIndex)+1).reduce((a,b)=>a+b,0);
  // تعداد مرحله از برنامه ثابت تعیین می‌شود؛ مقدار قدیمی ۳۰/۵۰ در کنترل رابط نباید سقف تولید شود.
  const requested=Math.min(stageTarget-alreadySaved,500-alreadySaved);
- const hasVerifiedZero=typeof snapGames==='function'&&typeof currentGameForFormSnapshot==='function'&&[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
+ const hasVerifiedZero=typeof snapGames==='function'&&typeof currentGameForFormSnapshot==='function'&&ag.length>0&&[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
+  const verifiedGames=snapGames(f);
+  // Empty or partial snapshots are not evidence of a complete zero-error form.
+  if(!Array.isArray(verifiedGames)||verifiedGames.length!==ag.length)return false;
   let errors=0,complete=true;
-  for(const g of snapGames(f)){
+  for(const g of verifiedGames){
    const current=typeof currentGameForFormSnapshot==='function'?currentGameForFormSnapshot(f,g.index):null;
    if(!current||!hasCountableActualResult(current.index)){complete=false;break;}
    if(!(f.picks?.[g.index]||[]).includes(actualResults[current.index]))errors++;
