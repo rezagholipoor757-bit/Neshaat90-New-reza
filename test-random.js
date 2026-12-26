@@ -322,6 +322,28 @@ if (manualSandbox.actualResults[1] !== '2') {
   throw new Error('Manual away win must remain 2 in stored results');
 }
 
+// Program opinion card and result analytics must resolve the same opinion source.
+{
+ const start=source.indexOf('function smartBaseFor('),end=source.indexOf('\nfunction renderSmartGroups(',start);
+ if(start<0||end<0)throw new Error('smartBaseFor helper not found');
+ const box={
+  OUT:['1','X','2'],oddsData:{0:{programPick:'X',programPickSaved:true},1:{programPick:'2',stale:true,programPickSaved:true},2:{prob:{'1':70,X:20,'2':10}}},
+  smartRecommendation:(g,i)=>i===2?{pick:'1'}:null
+ };
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.resolve=smartBaseFor;',box);
+ const cases=[
+  [{index:0,smartBase:''},'X'],
+  [{index:1,smartBase:''},'2'],
+  [{index:2,smartBase:''},'1']
+ ];
+ for(const [game,expected] of cases)if(box.resolve(game)!==expected)throw new Error('Program opinion resolver mismatch for game '+game.index);
+ const viewStart=source.indexOf('function renderOdds('),viewEnd=source.indexOf('\n// Public, no-key fixtures',viewStart);
+ const view=source.slice(viewStart,viewEnd);
+ if(!view.includes('const programPick=smartBaseFor({...g,index:i})')||!view.includes('const smartView=programPick?'))throw new Error('Program opinion card must use the exact resolver used by analytics');
+ console.log('PASS: saved, stale-saved and fresh program opinions use one resolver in both card and analysis.');
+}
+
 // سازنده فرم باید نظر برنامه و انتخاب‌های شخصی را در خود فرم نگه دارد.
 const candidateStart = source.indexOf('function makeRandomCandidate(');
 const candidateEnd = source.indexOf('\nfunction randomMaxPrice(', candidateStart);
