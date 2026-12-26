@@ -756,7 +756,6 @@ function randomPlans(ag,min,max,smartConfig=null){
  // تابع مستقل برای تست VM گیت‌هاب؛ هیچ تابع بیرونی را فراخوانی نمی‌کند.
  const OUT=['1','X','2'];
  const getRequired=g=>{
-  const mode=smartConfig?.mode||'legacy';
   const required=new Set();
   const mode=g.opinionMode||'both';
   if(mode!=='program')(Array.isArray(g.personalPicks)?g.personalPicks:[]).filter(v=>OUT.includes(v)).forEach(v=>required.add(v));
