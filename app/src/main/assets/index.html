@@ -2686,7 +2686,7 @@ function onFixtureImageOcrResult(raw){
   const orderWords=items=>{const arabic=items.some(x=>/[\u0600-\u06FF]/.test(x.txt));return items.sort((a,b)=>arabic?b.cx-a.cx:a.cx-b.cx);};
   const host=suggestOcrTeamName(orderWords(rightNames).map(x=>x.txt).join(' ').trim()),guest=suggestOcrTeamName(orderWords(leftNames).map(x=>x.txt).join(' ').trim());
   const numeric=cells.filter(x=>/^[0-9۰-۹٠-٩]+(?:[.,٫][0-9۰-۹٠-٩]+)?$/.test(x.txt)).map(x=>({...x,value:Number(x.txt.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(',','.'))})).filter(x=>Number.isFinite(x.value)&&x.value>1).sort((a,b)=>b.cx-a.cx);
-  const odds=numeric.length>=3?{'1':String(numeric[0].value),'X':String(numeric[1].value),'2':String(numeric[2].value)}:{};
+  const odds=numeric.length>=3?{'1':String(numeric[2].value),'X':String(numeric[1].value),'2':String(numeric[0].value)}:{};
   return {home:host,away:guest,odds,cy:row.cy};
  }).filter(x=>x.home||x.away);
  const unique=[];
