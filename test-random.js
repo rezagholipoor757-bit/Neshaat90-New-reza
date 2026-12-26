@@ -2685,7 +2685,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!previewFn.includes('placeholder="نام میزبان"')||!previewFn.includes('placeholder="نام میهمان"')) throw new Error('OCR preview must expose both editable team fields.');
  if(!html.includes('.compact-rotation-table table{font-size:12px;width:100%;min-width:0;table-layout:fixed}')) throw new Error('OCR preview must fit both team columns on narrow screens.');
  if(!clearFn.includes('pendingOcrFixtures=[]')||!clearFn.includes('نام میزبان و میهمان از همه مسابقات پاک شد')) throw new Error('Clear names action must clear fields and report completion.');
- if(!ocrFn.includes('valid.length<13')) throw new Error('OCR import must still require at least 13 complete fixtures.');
+ if(!ocrFn.includes('!valid.length')||ocrFn.includes('valid.length<13')) throw new Error('OCR import must accept any nonzero number of complete fixtures.');
  console.log('PASS: OCR keeps incomplete rows for manual completion, fits mobile columns, and clear-names action confirms its result.');
 }
 
