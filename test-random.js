@@ -2957,3 +2957,17 @@ console.log('PASS: complementary engine metadata reports release 11.52.');
  console.log('PASS: complementary generation immediately shows progress, prevents repeat taps, and reports runtime errors.');
 }
 
+
+
+// A form with an empty or partial fixture snapshot must never be treated as
+// a verified complete zero-error form that blocks complementary generation.
+{
+ const start=source.indexOf('const hasVerifiedZero=');
+ const end=source.indexOf('\n if(hasVerifiedZero)',start);
+ if(start<0||end<0)throw new Error('Verified-zero guard not found');
+ const guard=source.slice(start,end);
+ if(!guard.includes('ag.length>0')||!guard.includes('verifiedGames.length!==ag.length')) {
+  throw new Error('Incomplete or empty snapshots must not stop complementary generation as a false zero-error form');
+ }
+ console.log('PASS: empty and partial fixture snapshots cannot falsely stop complementary generation.');
+}
