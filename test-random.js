@@ -3081,7 +3081,7 @@ console.log('PASS: complementary engine metadata reports release 11.63.');
  const p=source.indexOf('function importDetectedFixtureRows(rows){'),e=source.indexOf('function renderFixtureOcrPreview()',p),fn=source.slice(p,e);
  if(!fn.includes('const requested=Math.max(imported.length')||!fn.includes("opinionMode:'program'")||!fn.includes("opinionMode:'personal'"))throw new Error('Photo import must preserve configured match count and create personal-only manual rows.');
  const q=source.indexOf('function requiredPicksForRandom'),z=source.indexOf('function randomCandidateOutcomesForGame',q),req=source.slice(q,z);
- if(!req.includes("mode==='program'?[]:personalPicksForGame(g)")||!req.includes("mode!=='personal'&&OUT.includes(programPick)"))throw new Error('Per-match opinion mode must enforce program-only and personal-only picks.');
+ if(!req.includes("opinionModeLocal==='program'?[]:personalPicksForGame(g)")||!req.includes("opinionModeLocal!=='personal'&&OUT.includes(programPick)"))throw new Error('Per-match opinion mode must enforce program-only and personal-only picks.');
  const plans=source.slice(source.indexOf('function randomPlans'),source.indexOf('function makeRandomCandidate'));
  if(!plans.includes("mode!=='program'")||!plans.includes("mode!=='personal'"))throw new Error('Random planner must respect each match opinion mode.');
  if(!source.includes('function setGameOpinionMode(i,mode)'))throw new Error('Manual opinion mode selector is missing.');
