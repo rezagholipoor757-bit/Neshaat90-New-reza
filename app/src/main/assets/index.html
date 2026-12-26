@@ -2453,7 +2453,7 @@ function opinionAuditData(){
   randomForms.forEach(f=>{const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,g):g.index;if(pickIndex===null)return;const picks=Array.isArray(f.picks?.[pickIndex])?f.picks[pickIndex]:[];OUT.forEach(v=>{if(picks.includes(v))counts[v]++;});});
   return {matchNumber:i+1,home:g.home||'میزبان',away:g.away||'مهمان',programPick:program||'',personalPicks:personal,requiredPicks:required,supplementalCandidates:supplemental,allowedPicks:g.allowed||[...OUT],locked:!!g.locked,voided:!!g.voided,randomFormCount:randomForms.length,distribution:counts,percentages:Object.fromEntries(OUT.map(v=>[v,randomForms.length?Number((counts[v]/randomForms.length*100).toFixed(1)):0]))};
  });
- return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.53',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
+ return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.55',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
 }
 function opinionLabel(v){return v==='1'?'برد میزبان (۱)':v==='X'?'مساوی (X)':'برد مهمان (۲)';}
 function opinionChips(values){return values.length?values.map(v=>'<span class="tag" style="background:'+(v==='1'?'#e1f4e7':v==='X'?'#fff1c8':'#ffe5e2')+'">'+opinionLabel(v)+'</span>').join(''):'<span class="muted">—</span>';}
@@ -2470,8 +2470,13 @@ function renderOdds(){
   const result=probability?`<div class="grid3"><div class="stat">احتمال ۱<b>${fa(probability['1'])}٪</b></div><div class="stat">احتمال X<b>${fa(probability.X)}٪</b></div><div class="stat">احتمال ۲<b>${fa(probability['2'])}٪</b></div></div>`:'';
   const source=o?.source==='manual'?'ورود دستی':o?.source==='api-football'?'API-Football':'بدون ضریب';
   const recommendation=smartRecommendation(g,i);
+  // نمایش نظر برنامه باید دقیقاً از همان منبعی خوانده شود که گزارش تحلیل می‌خواند.
+  // قبلاً کارت فقط recommendation تازه را نشان می‌داد، اما آمار smartBaseFor را؛
+  // بنابراین نظر ذخیره‌شده/قدیمی می‌توانست در یک صفحه حاضر و در آمار غایب باشد.
   if(recommendation&&!hasCountableActualResult(i)&&!o?.programPick){oddsData[i]={...(o||{}),programPick:recommendation.pick,programPickAt:new Date().toISOString()};}
-  const smartView=probability&&recommendation?`<div class="notice"><b>نظر برنامه:</b> ${recommendation.pick}<br><small>${recommendation.hasStats?'با استفاده از آمار فرم اخیر و رودررو':'فعلاً فقط بر پایه ضرایب بازار؛ آمار تیمی دریافت نشده است.'}</small></div>`:'';
+  const programPick=smartBaseFor({...g,index:i});
+  const matchingRecommendation=recommendation&&recommendation.pick===programPick?recommendation:null;
+  const smartView=programPick?`<div class="notice"><b>نظر برنامه:</b> ${programPick}<br><small>${matchingRecommendation?(matchingRecommendation.hasStats?'با استفاده از آمار فرم اخیر و رودررو':'فعلاً فقط بر پایه ضرایب بازار؛ آمار تیمی دریافت نشده است.'):'نظر ثبت‌شده برنامه؛ مبنای همین نظر در گزارش تحلیل هم استفاده می‌شود.'}</small></div>`:'';
   const personalView=`<h3>نظر شخصی من</h3><div class="choices">${[['1','برد میزبان'],['X','مساوی'],['2','برد مهمان']].map(([v,t])=>`<label><input type="checkbox" ${personal.includes(v)?'checked':''} onchange="setPersonalOpinion(${i},'${v}',this.checked)"> ${t}</label>`).join('')}</div>`;
   return `<div class="game"><b>${fa(i+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</b>${result}${smartView}${personalView}<div class="grid3"><div><label>ضریب ۱</label><input id="manual_${i}_1" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 2.10" value="${odds['1']||''}"></div><div><label>ضریب X</label><input id="manual_${i}_X" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 3.20" value="${odds.X||''}"></div><div><label>ضریب ۲</label><input id="manual_${i}_2" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 3.50" value="${odds['2']||''}"></div></div><button class="secondary" onclick="saveManualOdds(${i})">ذخیره ضرایب دستی</button></div>`;
  }).join('');
