@@ -2579,7 +2579,7 @@ function importDetectedFixtureRows(rows){
 function renderFixtureOcrPreview(){
  const host=$('fixtureOcrPreview');if(!host)return;
  const rows=pendingOcrFixtures;
- host.innerHTML=rows.length?'<div class="condition"><b>بازبینی مسابقات شناسایی‌شده</b><p class="muted">نام‌ها را قبل از ثبت بررسی و در صورت نیاز اصلاح کن. ترتیب ستون‌ها: میزبان سمت راست، میهمان سمت چپ.</p><div class="compact-rotation-table"><table><thead><tr><th>#</th><th>میزبان</th><th>میهمان</th></tr></thead><tbody>'+rows.map((g,i)=>'<tr><td>'+fa(i+1)+'</td><td><input aria-label="میزبان '+(i+1)+'" value="'+esc(g.home)+'" oninput="pendingOcrFixtures['+i+'].home=this.value"></td><td><input aria-label="میهمان '+(i+1)+'" value="'+esc(g.away)+'" oninput="pendingOcrFixtures['+i+'].away=this.value"></td></tr>').join('')+'</tbody></table></div><div class="row"><button type="button" onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات</button><button type="button" class="secondary" onclick="pendingOcrFixtures=[];$('fixtureOcrPreview').innerHTML='';$('fixtureOcrStatus').textContent='پیش‌نمایش لغو شد.'">لغو</button></div></div>':'';
+ host.innerHTML=rows.length?'<div class="condition"><b>بازبینی مسابقات شناسایی‌شده</b><p class="muted">نام‌ها را قبل از ثبت بررسی و در صورت نیاز اصلاح کن. ترتیب ستون‌ها: میزبان سمت راست، میهمان سمت چپ.</p><div class="compact-rotation-table"><table><thead><tr><th>#</th><th>میزبان</th><th>میهمان</th></tr></thead><tbody>'+rows.map((g,i)=>'<tr><td>'+fa(i+1)+'</td><td><input aria-label="میزبان '+(i+1)+'" value="'+esc(g.home)+'" oninput="pendingOcrFixtures['+i+'].home=this.value"></td><td><input aria-label="میهمان '+(i+1)+'" value="'+esc(g.away)+'" oninput="pendingOcrFixtures['+i+'].away=this.value"></td></tr>').join('')+'</tbody></table></div><div class="row"><button type="button" onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات</button><button type="button" class="secondary" onclick="cancelFixtureOcrPreview()">لغو</button></div></div>':'';
 }
 function onFixtureImageOcrResult(raw){
  let payload;try{payload=JSON.parse(String(raw||'{}'));}catch(e){payload={text:String(raw||''),lines:[]};}
@@ -2615,6 +2615,7 @@ function onFixtureImageOcrResult(raw){
  $('fixtureOcrStatus').textContent=`از عکس ${fa(pendingOcrFixtures.length)} ردیف پیشنهادی استخراج شد. قبل از ثبت، نام میزبان و میهمان را در جدول بازبینی و اصلاح کن؛ هیچ مسابقه‌ای خودکار جایگزین نمی‌شود.`;
  renderFixtureOcrPreview();
 }
+function cancelFixtureOcrPreview(){pendingOcrFixtures=[];$('fixtureOcrPreview').innerHTML='';$('fixtureOcrStatus').textContent='پیش‌نمایش لغو شد.';}
 function confirmFixtureOcrImport(){const valid=pendingOcrFixtures.filter(g=>String(g.home||'').trim()&&String(g.away||'').trim());if(valid.length<13){$('fixtureOcrStatus').textContent='برای ثبت باید دست‌کم ۱۳ ردیف کامل داشته باشی. خانه‌های خالی را اصلاح کن.';return false;}return importDetectedFixtureRows(valid);}
 
 function initHelpTips(){
