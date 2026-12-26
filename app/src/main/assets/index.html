@@ -2592,6 +2592,9 @@ function renderFixtureOcrPreview(){
  const rows=pendingOcrFixtures;
  host.innerHTML=rows.length?'<div class="condition"><b>بازبینی مسابقات شناسایی‌شده</b><p class="muted">نام‌ها را قبل از ثبت بررسی و در صورت نیاز اصلاح کن. میزبان سمت راست و میهمان سمت چپ است؛ خانه‌های خالی را کامل کن.</p><div class="compact-rotation-table"><table><thead><tr><th>#</th><th>میزبان</th><th>میهمان</th></tr></thead><tbody>'+rows.map((g,i)=>'<tr><td>'+fa(i+1)+'</td><td><input aria-label="میزبان '+(i+1)+'" placeholder="نام میزبان" value="'+esc(g.home)+'" oninput="pendingOcrFixtures['+i+'].home=this.value"></td><td><input aria-label="میهمان '+(i+1)+'" placeholder="نام میهمان" value="'+esc(g.away)+'" oninput="pendingOcrFixtures['+i+'].away=this.value"></td></tr>').join('')+'</tbody></table></div><div class="row"><button type="button" onclick="confirmFixtureOcrImport()">تأیید و ثبت مسابقات</button><button type="button" class="secondary" onclick="cancelFixtureOcrPreview()">لغو</button></div></div>':'';
 }
+function normalizeOcrTeamName(value){return String(value||'').toLocaleLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[^a-z0-9\u0600-\u06FF]+/g,' ').trim().replace(/\s+/g,' ');}
+function ocrNameDistance(a,b){const prev=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let diagonal=prev[0];prev[0]=i;for(let j=1;j<=b.length;j++){const old=prev[j];prev[j]=Math.min(prev[j]+1,prev[j-1]+1,diagonal+(a[i-1]===b[j-1]?0:1));diagonal=old;}}return prev[b.length];}
+function suggestOcrTeamName(value){const raw=String(value||'').trim(),norm=normalizeOcrTeamName(raw);if(!norm||!Array.isArray(TEAM_SUGGESTIONS))return raw;let best='',bestScore=0,secondScore=0;for(const candidate of TEAM_SUGGESTIONS){const name=String(candidate||''),target=normalizeOcrTeamName(name);if(!target)continue;if(target===norm)return name;const longest=Math.max(norm.length,target.length);if(longest<5)continue;const score=1-ocrNameDistance(norm,target)/longest;if(score>bestScore){secondScore=bestScore;bestScore=score;best=name;}else if(score>secondScore)secondScore=score;}return best&&bestScore>=.82&&bestScore-secondScore>=.06?best:raw;}
 function onFixtureImageOcrResult(raw){
  let payload;try{payload=JSON.parse(String(raw||'{}'));}catch(e){payload={text:String(raw||''),lines:[]};}
  const words=Array.isArray(payload.lines)?payload.lines:[],usable=words.filter(x=>Number.isFinite(x.top)&&Number.isFinite(x.left)&&String(x.text||'').trim());
@@ -2627,7 +2630,8 @@ function onFixtureImageOcrResult(raw){
   const names=cells.filter(x=>!/^[0-9۰-۹٠-٩]+([.,٫][0-9۰-۹٠-٩]+)?$/.test(x.txt)&&/[A-Za-z\u0600-\u06FF]/.test(x.txt));
   const rightNames=names.filter(x=>x.cx>center).sort((a,b)=>b.cx-a.cx);
   const leftNames=names.filter(x=>x.cx<=center).sort((a,b)=>b.cx-a.cx);
-  const host=rightNames.map(x=>x.txt).join(' ').trim(),guest=leftNames.map(x=>x.txt).join(' ').trim();
+  const orderWords=items=>{const arabic=items.some(x=>/[\u0600-\u06FF]/.test(x.txt));return items.sort((a,b)=>arabic?b.cx-a.cx:a.cx-b.cx);};
+  const host=suggestOcrTeamName(orderWords(rightNames).map(x=>x.txt).join(' ').trim()),guest=suggestOcrTeamName(orderWords(leftNames).map(x=>x.txt).join(' ').trim());
   const nums=numeric.map(x=>normalize(x.txt));
   return {home:host,away:guest,odds:nums.length>=3?{1:nums[nums.length-1],X:nums[Math.floor(nums.length/2)],2:nums[0]}:null,cy:row.cy,raw:row.items.map(x=>x.text).join(' ')};
  }).filter(x=>x.home||x.away);
