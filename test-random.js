@@ -2897,10 +2897,11 @@ console.log('PASS: complementary engine metadata reports release 11.52.');
      !source.includes('pendingComplementaryForms=appended') ||
      !source.includes('complementaryForms=[...(complementaryForms||[]),...fresh]') ||
      !source.includes("method:'cumulative-staged-coverage-gap-optimization'") ||
-     !source.includes('if(hasVerifiedZero)')) {
-   throw new Error('Cumulative staged complementary generation / deduplication / zero-error stop is missing');
+     source.includes('if(hasVerifiedZero)') ||
+     !source.includes('zeroErrorAlreadyExists:hasVerifiedZero')) {
+   throw new Error('Complementary generation must continue coverage optimization when a zero-error form already exists, while recording that fact for reporting');
  }
- console.log('PASS: complementary stages are cumulative (50+50+100+100+200), deduplicated, preview-approved, and stop when a zero-error form exists.');
+ console.log('PASS: complementary stages are cumulative, deduplicated, preview-approved, and continue coverage optimization even when a verified zero-error form exists.');
 
 
 // Complementary metadata version and visible rescue diagnostics.
