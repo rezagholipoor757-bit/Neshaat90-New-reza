@@ -2811,9 +2811,9 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۵۴ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷')) {
-  throw new Error('Visible app header version does not match release 11.55.');
+  throw new Error('Visible app header version does not match release 11.56.');
 }
-console.log('PASS: visible app header displays release 11.55 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.56 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2821,8 +2821,8 @@ console.log('PASS: visible app header displays release 11.55 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.55'")) throw new Error('Complementary engine metadata version does not match release 11.55.');
-console.log('PASS: complementary engine metadata reports release 11.55.');
+if (!source.includes("appVersion:'11.56'")) throw new Error('Complementary engine metadata version does not match release 11.56.');
+console.log('PASS: complementary engine metadata reports release 11.56.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2906,7 +2906,7 @@ console.log('PASS: complementary engine metadata reports release 11.55.');
 
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.55'"))throw new Error('Complementary metadata must report release 11.55.');
+ if(!source.includes("appVersion:'11.56'"))throw new Error('Complementary metadata must report release 11.56.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
@@ -2935,7 +2935,7 @@ console.log('PASS: complementary engine metadata reports release 11.55.');
 // Program opinion analytics must use the same resolved opinion as the match UI,
 // including saved smartBase / recommendation when oddsData.programPick is absent.
 {
- const marker="const resultGames=games.map((g,i)=>({g,i,p:smartBaseFor(g),r:actualResults[i]}))";
+ const marker="const resultGames=games.map((g,i)=>({g,i,p:smartBaseFor({...g,index:i}),r:actualResults[i]}))";
  if(!source.includes(marker))throw new Error('Program opinion analytics must resolve smartBaseFor(g), not read oddsData.programPick only');
  console.log('PASS: analytics counts the resolved program opinion even when it is stored outside oddsData.programPick.');
 }
