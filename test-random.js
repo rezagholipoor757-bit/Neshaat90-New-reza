@@ -2474,8 +2474,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('st.home?.count||st.away?.count||st.h2h?.count')) {
   throw new Error('Head-to-head-only evidence must activate smart recommendation adjustments.');
  }
- if(!source.includes("recommendation.hasStats?'با استفاده از آمار فرم اخیر و رودررو':'فعلاً فقط بر پایه ضرایب بازار")) {
-  throw new Error('UI must disclose whether the program used team statistics or market-only probabilities.');
+ if(!source.includes("matchingRecommendation.hasStats?'با استفاده از آمار فرم اخیر و رودررو':'فعلاً فقط بر پایه ضرایب بازار") || !source.includes("'نظر ثبت‌شده برنامه؛ مبنای همین نظر در گزارش تحلیل هم استفاده می‌شود.'")) {
+  throw new Error('UI must disclose the evidence basis for a fresh recommendation and clearly label a saved program opinion.');
  }
  console.log('PASS: head-to-head-only evidence is included and prediction evidence status is disclosed.');
 }
