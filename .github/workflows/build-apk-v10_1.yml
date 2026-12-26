@@ -1,8 +1,8 @@
 
-name: Neshaat90 v11.58 - Signed Release APK
+name: Neshaat90 v11.59 - Signed Release APK
 # Validate compact analytics, complementary form numbers, Arabic OCR bridge and 300-form generation.
 # Build includes editable fixture OCR review and corrected column detection.
-# Rebuild after correcting the home-screen version text for v11.58.
+# Rebuild after correcting the home-screen version text for v11.59.
 
 on:
   workflow_dispatch:
@@ -97,7 +97,7 @@ jobs:
       - name: Upload signed Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Neshaat90-v11.58-Signed-Release
+          name: Neshaat90-v11.59-Signed-Release
           path: ${{ env.APK_PATH }}
           if-no-files-found: error
 
