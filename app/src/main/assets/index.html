@@ -2607,8 +2607,19 @@ function onFixtureImageOcrResult(raw){
   row.items.push(item);row.top=Math.min(row.top,top);row.bottom=Math.max(row.bottom,bottom);
   row.cy=row.items.reduce((n,x)=>n+((x.top+(x.bottom||x.top+12))/2),0)/row.items.length;
  }
- const minLeft=Math.min(...usable.map(x=>x.left)),maxRight=Math.max(...usable.map(x=>x.right||x.left));
- const center=(minLeft+maxRight)/2;
+ const teamWords=usable.filter(x=>/[A-Za-z\u0600-\u06FF]/.test(String(x.text||''))&&!/^[0-9۰-۹٠-٩]+([.,٫][0-9۰-۹٠-٩]+)?$/.test(String(x.text||'').trim()));
+ const columnWords=teamWords.length>=4?teamWords:usable;
+ const positions=columnWords.map(x=>((x.left||0)+(x.right||x.left||0))/2).sort((a,b)=>a-b);
+ let center=(positions[0]+positions[positions.length-1])/2;
+ if(positions.length>=6){
+  let leftCenter=positions[Math.floor(positions.length*.25)],rightCenter=positions[Math.floor(positions.length*.75)];
+  for(let pass=0;pass<8;pass++){
+   let leftSum=0,leftN=0,rightSum=0,rightN=0;
+   for(const x of positions){if(Math.abs(x-leftCenter)<=Math.abs(x-rightCenter)){leftSum+=x;leftN++;}else{rightSum+=x;rightN++;}}
+   if(leftN)leftCenter=leftSum/leftN;if(rightN)rightCenter=rightSum/rightN;
+  }
+  if(rightCenter-leftCenter>(positions[positions.length-1]-positions[0])*.18)center=(leftCenter+rightCenter)/2;
+ }
  const normalize=n=>String(n).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(',','.');
  const candidates=rows.map(row=>{
   const cells=row.items.map(x=>({...x,cx:((x.left||0)+(x.right||x.left||0))/2,txt:String(x.text||'').trim()}));
