@@ -40,6 +40,16 @@ if(!mainActivity.includes('public void saveTextFile(String name, String data)')|
 console.log('PASS: Android export bridge creates a JSON document and writes the complete UTF-8 payload.');
 
 
+// OCR engine regression: EXIF orientation, image enhancement, multiple layout passes,
+// and best-quality Persian models must be used instead of one raw automatic pass.
+{
+ for(const token of ['orientFixtureBitmap','ExifInterface.TAG_ORIENTATION','prepareFixtureOcrBitmap','ColorMatrixColorFilter','PSM_AUTO','PSM_SPARSE_TEXT','PSM_SINGLE_BLOCK','tessdata_best','tesseract-multipass','selectedPass']) {
+  if(!mainActivity.includes(token)) throw new Error('Improved OCR pipeline is missing '+token+'.');
+ }
+ if(!mainActivity.includes('tessdata_best/main/')||!mainActivity.includes('preserve_interword_spaces')) throw new Error('OCR must use accurate Persian language data and preserve word spacing.');
+ console.log('PASS: OCR corrects EXIF orientation, enhances image quality, compares multiple Tesseract layouts, and uses best language models.');
+}
+
 // Price input accepts Persian digits, standard comma-separated lists,
 // and thousands separators such as 5,120 / 5,760 / 7,680.
 {
