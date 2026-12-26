@@ -492,7 +492,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:3,
-  appVersion:'11.59',
+  appVersion:'11.60',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,complementaryFormCount:Array.isArray(complementaryForms)?complementaryForms.length:0,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
   fixtures:fixtureRows,
@@ -2082,7 +2082,7 @@ function generateComplementaryBatchCore(){
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.59'};
+ pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.60'};
  pendingComplementaryMeta=pendingComplementaryMeta||{};
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
@@ -2464,7 +2464,7 @@ function opinionAuditData(){
   randomForms.forEach(f=>{const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,g):g.index;if(pickIndex===null)return;const picks=Array.isArray(f.picks?.[pickIndex])?f.picks[pickIndex]:[];OUT.forEach(v=>{if(picks.includes(v))counts[v]++;});});
   return {matchNumber:i+1,home:g.home||'میزبان',away:g.away||'مهمان',programPick:program||'',personalPicks:personal,requiredPicks:required,supplementalCandidates:supplemental,allowedPicks:g.allowed||[...OUT],locked:!!g.locked,voided:!!g.voided,randomFormCount:randomForms.length,distribution:counts,percentages:Object.fromEntries(OUT.map(v=>[v,randomForms.length?Number((counts[v]/randomForms.length*100).toFixed(1)):0]))};
  });
- return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.59',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
+ return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.60',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
 }
 function opinionLabel(v){return v==='1'?'برد میزبان (۱)':v==='X'?'مساوی (X)':'برد مهمان (۲)';}
 function opinionChips(values){return values.length?values.map(v=>'<span class="tag" style="background:'+(v==='1'?'#e1f4e7':v==='X'?'#fff1c8':'#ffe5e2')+'">'+opinionLabel(v)+'</span>').join(''):'<span class="muted">—</span>';}
@@ -2569,6 +2569,30 @@ function openFixtureImagePicker(){
  if(window.Android&&typeof Android.openFixtureImagePicker==='function'){Android.openFixtureImagePicker();}
  else $('fixtureOcrStatus').textContent='انتخاب عکس فقط در نسخه اندروید نشاط ۹۰ فعال است.';
 }
+async function fetchOcrFixtureOddsAfterImport(){
+ const key=$('footballApiKey')?.value.trim()||'';
+ const date=$('oddsDate')?.value||'';
+ if(!key){
+  const msg='مسابقات ثبت شدند؛ برای تطبیق خودکار و دریافت ضرایب، کلید API-Football را در بخش ضرایب آنلاین وارد و ذخیره کن.';
+  $('fixtureOcrStatus').textContent=msg;$('oddsStatus').textContent=msg;return false;
+ }
+ if(!date){
+  const msg='مسابقات ثبت شدند؛ تاریخ مسابقات را در بخش ضرایب آنلاین انتخاب کن تا تطبیق خودکار انجام شود.';
+  $('fixtureOcrStatus').textContent=msg;$('oddsStatus').textContent=msg;return false;
+ }
+ $('fixtureOcrStatus').textContent='نام‌ها ثبت شدند؛ در حال تطبیق مسابقات همان تاریخ و دریافت ضرایب ۱، X و ۲…';
+ try{
+  await fetchAllOdds();
+  const report=$('oddsStatus')?.textContent||'بررسی آنلاین پایان یافت.';
+  $('fixtureOcrStatus').textContent='ثبت مسابقات انجام شد. نتیجه تطبیق و ضرایب: '+report;
+  return true;
+ }catch(error){
+  const message=String(error?.message||error);
+  $('fixtureOcrStatus').textContent='مسابقات ثبت شدند، اما دریافت خودکار ضرایب ناموفق بود: '+message;
+  $('oddsStatus').textContent='خطای دریافت خودکار پس از ثبت عکس: '+message;
+  return false;
+ }
+}
 function importDetectedFixtureRows(rows){
  const imported=rows.slice(0,20);
  if(imported.length<13){$('fixtureOcrStatus').textContent='کمتر از ۱۳ مسابقهٔ کامل از عکس خوانده شد؛ لطفاً عکس واضح‌تر و کامل‌تری انتخاب کن.';return false;}
@@ -2577,14 +2601,14 @@ function importDetectedFixtureRows(rows){
  if(forms.length&&!confirm('مسابقات فعلی و فرم‌های ساخته‌شده با فهرست خوانده‌شده از عکس جایگزین شوند؟'))return false;
  games.splice(0,games.length,...imported.map(item=>normalizeGame({home:item.home,away:item.away,allowed:['1','X','2']})));
  Object.keys(oddsData).forEach(key=>delete oddsData[key]);
- imported.forEach((item,i)=>{if(item.odds)oddsData[i]={odds:{...item.odds},source:'image-ocr'};});
  if(forms.length){forms=[];complementaryForms=[];pendingComplementaryForms=[];complementaryMeta=null;pendingComplementaryMeta=null;}
  $('gameCount').value=String(imported.length);
  save();renderGames();renderOdds();
  if(typeof renderForms==='function')renderForms();
  if(typeof renderComplementaryBatch==='function')renderComplementaryBatch();
- $('fixtureOcrStatus').textContent=`${fa(imported.length)} مسابقه مستقیماً از عکس در فهرست مسابقات ثبت شد؛ ضرایب خوانده‌شده هم درج شدند.`;
+ $('fixtureOcrStatus').textContent=`${fa(imported.length)} مسابقه ثبت شد؛ بررسی و دریافت خودکار ضرایب آغاز می‌شود.`;
  $('fixtureOcrPreview').innerHTML='';pendingOcrFixtures=[];
+ fetchOcrFixtureOddsAfterImport();
  return true;
 }
 function renderFixtureOcrPreview(){
@@ -2626,14 +2650,13 @@ function onFixtureImageOcrResult(raw){
  const normalize=n=>String(n).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(',','.');
  const candidates=rows.map(row=>{
   const cells=row.items.map(x=>({...x,cx:((x.left||0)+(x.right||x.left||0))/2,txt:String(x.text||'').trim()}));
-  const numeric=cells.filter(x=>/^[0-9۰-۹٠-٩]+[.,٫][0-9۰-۹٠-٩]{1,2}$/.test(x.txt)).sort((a,b)=>a.cx-b.cx);
-  const names=cells.filter(x=>!/^[0-9۰-۹٠-٩]+([.,٫][0-9۰-۹٠-٩]+)?$/.test(x.txt)&&/[A-Za-z\u0600-\u06FF]/.test(x.txt));
+  // فقط واژه‌های نام تیم از دو ستون راست و چپ نگه داشته می‌شوند؛ اعداد و سایر ستون‌ها نادیده‌اند.
+  const names=cells.filter(x=>/[A-Za-z\u0600-\u06FF]/.test(x.txt)&&!/[0-9۰-۹٠-٩]/.test(x.txt));
   const rightNames=names.filter(x=>x.cx>center).sort((a,b)=>b.cx-a.cx);
   const leftNames=names.filter(x=>x.cx<=center).sort((a,b)=>b.cx-a.cx);
   const orderWords=items=>{const arabic=items.some(x=>/[\u0600-\u06FF]/.test(x.txt));return items.sort((a,b)=>arabic?b.cx-a.cx:a.cx-b.cx);};
   const host=suggestOcrTeamName(orderWords(rightNames).map(x=>x.txt).join(' ').trim()),guest=suggestOcrTeamName(orderWords(leftNames).map(x=>x.txt).join(' ').trim());
-  const nums=numeric.map(x=>normalize(x.txt));
-  return {home:host,away:guest,odds:nums.length>=3?{1:nums[nums.length-1],X:nums[Math.floor(nums.length/2)],2:nums[0]}:null,cy:row.cy,raw:row.items.map(x=>x.text).join(' ')};
+  return {home:host,away:guest,cy:row.cy};
  }).filter(x=>x.home||x.away);
  const unique=[];
  for(const row of candidates){if(!unique.some(x=>x.home===row.home&&x.away===row.away))unique.push(row);}
