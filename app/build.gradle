@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 85
-        versionName '11.60' // automatic post-OCR fixture odds lookup
+        versionCode 86
+        versionName '11.61' // automatic post-OCR fixture odds lookup
     }
 
     signingConfigs {
