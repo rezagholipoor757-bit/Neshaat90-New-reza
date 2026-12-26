@@ -378,12 +378,11 @@ public class MainActivity extends Activity {
         Canvas canvas = new Canvas(gray);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         ColorMatrix color = new ColorMatrix(new float[] {
-            1.28f, 0, 0, 0, -30,
-            1.28f, 0, 0, 0, -30,
-            1.28f, 0, 0, 0, -30,
+            0.38272f, 0.75136f, 0.14592f, 0, -30,
+            0.38272f, 0.75136f, 0.14592f, 0, -30,
+            0.38272f, 0.75136f, 0.14592f, 0, -30,
             0, 0, 0, 1, 0
         });
-        color.setSaturation(0);
         paint.setColorFilter(new ColorMatrixColorFilter(color));
         canvas.drawBitmap(scaled, 0, 0, paint);
         if (scaled != source && !scaled.isRecycled()) scaled.recycle();
@@ -460,12 +459,12 @@ public class MainActivity extends Activity {
             Bitmap threshold = null;
             try {
                 File root = new File(getFilesDir(), "tesseract");
-                File dataDir = new File(root, "tessdata");
+                File dataDir = new File(root, "tessdata_best");
                 if (!dataDir.exists() && !dataDir.mkdirs()) throw new Exception("ساخت پوشه OCR ناموفق بود");
                 for (String language : new String[]{"fas", "ara", "eng"}) {
                     File trained = new File(dataDir, language + ".traineddata");
                     if (!trained.exists() || trained.length() < 500000) {
-                        URL modelUrl = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/" + language + ".traineddata");
+                        URL modelUrl = new URL("https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/" + language + ".traineddata");
                         HttpURLConnection connection = (HttpURLConnection) modelUrl.openConnection();
                         connection.setConnectTimeout(20000);
                         connection.setReadTimeout(60000);
