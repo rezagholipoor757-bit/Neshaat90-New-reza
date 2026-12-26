@@ -2645,6 +2645,16 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!source.includes('zeroFormNumbers')||!source.includes('شماره مکمل‌های بدون خطا')) throw new Error('Complementary zero-error form numbers are missing.');
  if(!source.includes('function onFixtureImageOcrResult')||!source.includes('confirmFixtureOcrImport')||!source.includes('openFixtureImagePicker')) throw new Error('Fixture photo OCR import flow is incomplete.');
  console.log('PASS: complementary zero-error numbers and photo fixture import review flow are present.');
+
+ const ocrStart=source.indexOf('function onFixtureImageOcrResult(raw){');
+ const ocrEnd=source.indexOf('function initHelpTips()',ocrStart);
+ const ocrFn=source.slice(ocrStart,ocrEnd);
+ if(!ocrFn.includes('renderFixtureOcrPreview()')||!ocrFn.includes('بازبینی و اصلاح کن')&&!ocrFn.includes('قبل از ثبت')) throw new Error('Photo OCR must show a review step before importing fixtures.');
+ if(!ocrFn.includes('oninput="pendingOcrFixtures[')||!ocrFn.includes('function confirmFixtureOcrImport()')) throw new Error('Photo OCR preview must allow correcting detected team names.');
+ if(ocrFn.includes('importDetectedFixtureRows(pendingOcrFixtures);')) throw new Error('Photo OCR must not auto-import unreviewed detections.');
+ if(!ocrFn.includes('const minLeft=Math.min')||!ocrFn.includes('const center=(minLeft+maxRight)/2')) throw new Error('Photo OCR must calculate the column split from detected content bounds, not the full image midpoint.');
+ console.log('PASS: photo OCR uses content bounds and requires editable human review before fixture import.');
+
 }
 
 // Realistic price-constrained complement regression: destination patterns must actually be
