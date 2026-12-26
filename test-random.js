@@ -2874,10 +2874,10 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۶۰') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.60.');
+if (!html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
+  throw new Error('Visible app header version does not match release 11.61.');
 }
-console.log('PASS: visible app header displays release 11.60 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.61 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2885,8 +2885,8 @@ console.log('PASS: visible app header displays release 11.60 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.60'")) throw new Error('Complementary engine metadata version does not match release 11.60.');
-console.log('PASS: complementary engine metadata reports release 11.60.');
+if (!source.includes("appVersion:'11.61'")) throw new Error('Complementary engine metadata version does not match release 11.61.');
+console.log('PASS: complementary engine metadata reports release 11.61.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2970,7 +2970,7 @@ console.log('PASS: complementary engine metadata reports release 11.60.');
 
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.60'"))throw new Error('Complementary metadata must report release 11.60.');
+ if(!source.includes("appVersion:'11.61'"))throw new Error('Complementary metadata must report release 11.61.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
@@ -3065,4 +3065,17 @@ console.log('PASS: complementary engine metadata reports release 11.60.');
  if(importer.includes('item.odds')||ocr.includes('const numeric=')||ocr.includes('const nums='))throw new Error('Photo OCR must not read or import odds/numeric columns; it only extracts host and guest names.');
  if(!ocr.includes('const rightNames=')||!ocr.includes('const leftNames=')||!ocr.includes('home:host,away:guest'))throw new Error('Photo OCR must preserve right=host and left=guest.');
  console.log('PASS: photo import is name-only and automatically starts date-matched API-Football odds retrieval when key/date are available.');
+}
+
+
+// Persian OCR team names must resolve to API-Football English team names.
+{
+ const start=source.indexOf('function normTeam(');
+ const end=source.indexOf('function extractMarket(',start);
+ const matching=source.slice(start,end);
+ for(const alias of ["'لیورپول':'liverpool'","'هال سیتی':'hullcity'","'نیوکاسل':'newcastleunited'","'تاتنهام':'tottenhamhotspur'","'بورنموث':'afcbournemouth'","'فولام':'fulham'","'برایتون':'brightonandhovealbion'"]) {
+  if(!matching.includes(alias))throw new Error('Missing Persian football team alias: '+alias);
+ }
+ if(!matching.includes('function teamMatchKey')||!matching.includes('teamMatchKey(f.teams?.home?.name)')||!matching.includes('teamMatchKey(f.teams?.away?.name)'))throw new Error('Automatic fixture matching must normalize Persian and English team names on both sides.');
+ console.log('PASS: Persian OCR team names are normalized to API-Football English names before automatic fixture matching.');
 }
