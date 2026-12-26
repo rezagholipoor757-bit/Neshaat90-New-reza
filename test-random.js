@@ -2650,7 +2650,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const ocrEnd=source.indexOf('function initHelpTips()',ocrStart);
  const ocrFn=source.slice(ocrStart,ocrEnd);
  if(!ocrFn.includes('renderFixtureOcrPreview()')||!ocrFn.includes('بازبینی و اصلاح کن')&&!ocrFn.includes('قبل از ثبت')) throw new Error('Photo OCR must show a review step before importing fixtures.');
- if(!ocrFn.includes('oninput="pendingOcrFixtures[')||!ocrFn.includes('function confirmFixtureOcrImport()')) throw new Error('Photo OCR preview must allow correcting detected team names.');
+ const previewStart=source.indexOf('function renderFixtureOcrPreview(){');
+ const previewEnd=source.indexOf('function onFixtureImageOcrResult(raw){',previewStart);
+ const previewFn=source.slice(previewStart,previewEnd);
+ if(!previewFn.includes('oninput="pendingOcrFixtures[')||!ocrFn.includes('function confirmFixtureOcrImport()')) throw new Error('Photo OCR preview must allow correcting detected team names.');
  if(ocrFn.includes('importDetectedFixtureRows(pendingOcrFixtures);')) throw new Error('Photo OCR must not auto-import unreviewed detections.');
  if(!ocrFn.includes('const minLeft=Math.min')||!ocrFn.includes('const center=(minLeft+maxRight)/2')) throw new Error('Photo OCR must calculate the column split from detected content bounds, not the full image midpoint.');
  console.log('PASS: photo OCR uses content bounds and requires editable human review before fixture import.');
