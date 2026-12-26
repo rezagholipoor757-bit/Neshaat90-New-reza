@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 83
-        versionName '11.58'
+        versionCode 84
+        versionName '11.59'
     }
 
     signingConfigs {
@@ -44,4 +44,5 @@ android {
 
 dependencies {
     implementation 'cz.adaptech.tesseract4android:tesseract4android:4.9.0'
+    implementation 'androidx.exifinterface:exifinterface:1.3.7'
 }
