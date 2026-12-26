@@ -2810,7 +2810,7 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۵۲ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۳۷')) {
+if (!html.includes('نسخه ۱۱.۵۳ | فهرست جمع‌وجور مسابقات') || html.includes('نسخه ۱۱.۵۲') || html.includes('نسخه ۱۱.۳۷')) {
   throw new Error('Visible app header version does not match release 11.53.');
 }
 console.log('PASS: visible app header displays release 11.53 and contains no stale 11.37 label.');
