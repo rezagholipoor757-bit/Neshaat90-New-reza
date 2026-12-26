@@ -401,7 +401,7 @@ public class MainActivity extends Activity {
     }
 
     private org.json.JSONObject runFixtureOcrPass(
-        TessBaseAPI tess, Bitmap image, TessBaseAPI.PageSegMode mode, String label
+        TessBaseAPI tess, Bitmap image, int mode, String label
     ) throws Exception {
         tess.setPageSegMode(mode);
         tess.setImage(image);
