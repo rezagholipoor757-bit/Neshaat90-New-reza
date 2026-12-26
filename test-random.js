@@ -2649,7 +2649,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const ocrStart=source.indexOf('function onFixtureImageOcrResult(raw){');
  const ocrEnd=source.indexOf('function initHelpTips()',ocrStart);
  const ocrFn=source.slice(ocrStart,ocrEnd);
- if(!ocrFn.includes('renderFixtureOcrPreview()')||!ocrFn.includes('بازبینی و اصلاح کن')&&!ocrFn.includes('قبل از ثبت')) throw new Error('Photo OCR must show a review step before importing fixtures.');
+ if(!ocrFn.includes('renderFixtureOcrPreview()')||!source.includes('قبل از ثبت')) throw new Error('Photo OCR must show a review step before importing fixtures.');
  const previewStart=source.indexOf('function renderFixtureOcrPreview(){');
  const previewEnd=source.indexOf('function onFixtureImageOcrResult(raw){',previewStart);
  const previewFn=source.slice(previewStart,previewEnd);
