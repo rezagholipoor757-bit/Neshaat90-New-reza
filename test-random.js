@@ -3048,23 +3048,19 @@ console.log('PASS: complementary engine metadata reports release 11.61.');
 }
 
 
-// OCR fixture import must only keep the two team-name columns and immediately start online matching.
+// Photo import accepts partial fixture lists up to 20 and captures image 1X2 odds.
 {
  const start=source.indexOf('function importDetectedFixtureRows(rows){');
  const end=source.indexOf('function renderFixtureOcrPreview()',start);
  const importer=source.slice(start,end);
- const lookupStart=source.indexOf('async function fetchOcrFixtureOddsAfterImport(){');
- const lookupEnd=source.indexOf('function importDetectedFixtureRows(rows){',lookupStart);
- const lookup=source.slice(lookupStart,lookupEnd);
  const ocrStart=source.indexOf('function onFixtureImageOcrResult(raw){');
  const ocrEnd=source.indexOf('function cancelFixtureOcrPreview()',ocrStart);
  const ocr=source.slice(ocrStart,ocrEnd);
- if(!importer.includes('fetchOcrFixtureOddsAfterImport()'))throw new Error('Confirming photo fixtures must start automatic odds lookup.');
- if(!lookup.includes("const key=$('footballApiKey')?.value.trim()")||!lookup.includes("const date=$('oddsDate')?.value")||!lookup.includes('await fetchAllOdds()'))throw new Error('Automatic post-import lookup must require the saved API key and selected date, then fetch fixtures and odds.');
- if(!lookup.includes('کلید API-Football')||!lookup.includes('تاریخ مسابقات'))throw new Error('Missing API key/date must be clearly reported without silently failing.');
- if(importer.includes('item.odds')||ocr.includes('const numeric=')||ocr.includes('const nums='))throw new Error('Photo OCR must not read or import odds/numeric columns; it only extracts host and guest names.');
- if(!ocr.includes('const rightNames=')||!ocr.includes('const leftNames=')||!ocr.includes('home:host,away:guest'))throw new Error('Photo OCR must preserve right=host and left=guest.');
- console.log('PASS: photo import is name-only and automatically starts date-matched API-Football odds retrieval when key/date are available.');
+ if(!importer.includes('rows.filter(g=>String(g.home||\'\').trim()&&String(g.away||\'\').trim()).slice(0,20)'))throw new Error('Photo import must accept any nonzero count up to 20.');
+ if(!importer.includes("odds:{'1':h,X:x,'2':a}")||!importer.includes('importedOdds++'))throw new Error('Image odds must be saved as home/draw/away 1X2 values.');
+ if(!ocr.includes('const numeric=')||!ocr.includes("const odds=numeric.length>=3")||!ocr.includes('home:host,away:guest,odds'))throw new Error('OCR must extract three numeric odds in right-to-left home/draw/away order.');
+ if(!source.includes('تأیید و ثبت مسابقات و ضرایب'))throw new Error('OCR preview must display editable odds fields.');
+ console.log('PASS: OCR imports 1–20 fixtures and preserves image-read home/draw/away odds.');
 }
 
 
