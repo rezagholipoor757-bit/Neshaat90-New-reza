@@ -2944,3 +2944,16 @@ console.log('PASS: complementary engine metadata reports release 11.52.');
  for(const item of required)if(!source.includes(item))throw new Error('Odds diagnostics missing: '+item);
  console.log('PASS: odds report distinguishes unmatched fixtures, empty odds responses, missing 1X2 markets, and request errors.');
 }
+
+// Complementary action must visibly acknowledge the tap and surface runtime failures.
+{
+ const start=source.indexOf('function generateComplementaryBatch()');
+ const end=source.indexOf('function generateComplementaryBatchCore()');
+ if(start<0||end<=start)throw new Error('Complementary button progress wrapper is missing.');
+ const wrapper=source.slice(start,end);
+ for(const item of ['button.disabled=true','در حال ساخت مکمل‌ها','setTimeout(','catch(error)','ساخت مکمل متوقف شد']) {
+  if(!wrapper.includes(item))throw new Error('Complementary progress/error handling missing: '+item);
+ }
+ console.log('PASS: complementary generation immediately shows progress, prevents repeat taps, and reports runtime errors.');
+}
+
