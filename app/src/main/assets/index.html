@@ -1598,6 +1598,24 @@ function complementarySimilarity(a,b,ag){
  return total?same/total:1;
 }
 function generateComplementaryBatch(){
+ const button=document.querySelector('#complementaryPanel button[onclick="generateComplementaryBatch()"]');
+ const status=$('complementaryStatus');
+ if(button&&button.disabled)return;
+ if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='در حال ساخت مکمل‌ها…';}
+ if(status)status.textContent='در حال بررسی فرم‌های اصلی و ساخت پیش‌نمایش مکمل‌ها؛ لطفاً صفحه را نبند…';
+ // Paint the progress message before the CPU-intensive candidate search starts.
+ setTimeout(()=>{
+  try{generateComplementaryBatchCore();}
+  catch(error){
+   pendingComplementaryForms=[];pendingComplementaryMeta=null;
+   if(status)status.textContent='ساخت مکمل متوقف شد: '+String(error?.message||error);
+   try{renderComplementaryBatch();}catch(renderError){}
+  }finally{
+   if(button){button.disabled=false;button.textContent=button.dataset.originalText||'ساخت/بهینه‌سازی فرم‌های مکمل';delete button.dataset.originalText;}
+  }
+ },60);
+}
+function generateComplementaryBatchCore(){
  const status=$('complementaryStatus'),list=$('complementaryList');
  const ag=randomGenerationGames();
  const rawMain=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
