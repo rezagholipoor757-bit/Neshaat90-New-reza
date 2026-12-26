@@ -2960,15 +2960,17 @@ console.log('PASS: complementary engine metadata reports release 11.53.');
 
 
 
-// A form with an empty or partial fixture snapshot must never be treated as
-// a verified complete zero-error form that blocks complementary generation.
+// A verified zero-error form is recorded for reporting, but never blocks
+// further complementary generation aimed at remaining coverage gaps.
 {
  const start=source.indexOf('const hasVerifiedZero=');
- const end=source.indexOf('\n if(hasVerifiedZero)',start);
- if(start<0||end<0)throw new Error('Verified-zero guard not found');
+ const end=source.indexOf('const mainSignature=',start);
+ if(start<0||end<0)throw new Error('Verified-zero audit calculation not found');
  const guard=source.slice(start,end);
- if(!guard.includes('ag.length>0')||!guard.includes('verifiedGames.length!==ag.length')) {
-  throw new Error('Incomplete or empty snapshots must not stop complementary generation as a false zero-error form');
+ if(!guard.includes('ag.length>0')||!guard.includes('verifiedGames.length!==ag.length')||!guard.includes('return complete&&errors===0')) {
+  throw new Error('Only complete fixture snapshots may qualify as verified zero-error forms');
  }
- console.log('PASS: empty and partial fixture snapshots cannot falsely stop complementary generation.');
+ if(source.includes('if(hasVerifiedZero)'))throw new Error('A zero-error form must not stop complementary coverage optimization');
+ if(!source.includes('zeroErrorAlreadyExists:hasVerifiedZero'))throw new Error('Zero-error existence must remain visible in complementary audit metadata');
+ console.log('PASS: verified zero-error forms are audited but do not stop complementary coverage optimization.');
 }
