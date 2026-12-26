@@ -2665,7 +2665,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const previewFn=source.slice(previewStart,previewEnd);
  if(!previewFn.includes('oninput="pendingOcrFixtures[')||!ocrFn.includes('function confirmFixtureOcrImport()')) throw new Error('Photo OCR preview must allow correcting detected team names.');
  if(ocrFn.includes('importDetectedFixtureRows(pendingOcrFixtures);')) throw new Error('Photo OCR must not auto-import unreviewed detections.');
- if(!ocrFn.includes('const minLeft=Math.min')||!ocrFn.includes('const center=(minLeft+maxRight)/2')) throw new Error('Photo OCR must calculate the column split from detected content bounds, not the full image midpoint.');
+ if(!ocrFn.includes('const teamWords=usable.filter')||!ocrFn.includes('let leftCenter=positions[')||!ocrFn.includes('center=(leftCenter+rightCenter)/2')) throw new Error('Photo OCR must detect team columns from text clusters instead of a fixed whole-image midpoint.');
  console.log('PASS: photo OCR uses content bounds and requires editable human review before fixture import.');
 
 }
