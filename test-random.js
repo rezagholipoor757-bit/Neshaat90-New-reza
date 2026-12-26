@@ -2875,9 +2875,9 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.62.');
+  throw new Error('Visible app header version does not match release 11.63.');
 }
-console.log('PASS: visible app header displays release 11.62 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.63 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2885,8 +2885,8 @@ console.log('PASS: visible app header displays release 11.62 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.62'")) throw new Error('Complementary engine metadata version does not match release 11.62.');
-console.log('PASS: complementary engine metadata reports release 11.62.');
+if (!source.includes("appVersion:'11.63'")) throw new Error('Complementary engine metadata version does not match release 11.63.');
+console.log('PASS: complementary engine metadata reports release 11.63.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2970,7 +2970,7 @@ console.log('PASS: complementary engine metadata reports release 11.62.');
 
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.62'"))throw new Error('Complementary metadata must report release 11.62.');
+ if(!source.includes("appVersion:'11.63'"))throw new Error('Complementary metadata must report release 11.63.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
@@ -3074,4 +3074,16 @@ console.log('PASS: complementary engine metadata reports release 11.62.');
  }
  if(!matching.includes('function teamMatchKey')||!matching.includes('teamMatchKey(f.teams?.home?.name)')||!matching.includes('teamMatchKey(f.teams?.away?.name)'))throw new Error('Automatic fixture matching must normalize Persian and English team names on both sides.');
  console.log('PASS: Persian OCR team names are normalized to API-Football English names before automatic fixture matching.');
+}
+
+// Mixed photo/manual fixture workflow: image fixtures use program opinion; remaining slots use personal opinion only.
+{
+ const p=source.indexOf('function importDetectedFixtureRows(rows){'),e=source.indexOf('function renderFixtureOcrPreview()',p),fn=source.slice(p,e);
+ if(!fn.includes('const requested=Math.max(imported.length'))||!fn.includes("opinionMode:'program'")||!fn.includes("opinionMode:'personal'"))throw new Error('Photo import must preserve configured match count and create personal-only manual rows.');
+ const q=source.indexOf('function requiredPicksForRandom'),z=source.indexOf('function randomCandidateOutcomesForGame',q),req=source.slice(q,z);
+ if(!req.includes("mode==='program'?[]:personalPicksForGame(g)")||!req.includes("mode!=='personal'&&OUT.includes(programPick)"))throw new Error('Per-match opinion mode must enforce program-only and personal-only picks.');
+ const plans=source.slice(source.indexOf('function randomPlans'),source.indexOf('function makeRandomCandidate'));
+ if(!plans.includes("mode!=='program'")||!plans.includes("mode!=='personal'"))throw new Error('Random planner must respect each match opinion mode.');
+ if(!source.includes('function setGameOpinionMode(i,mode)'))throw new Error('Manual opinion mode selector is missing.');
+ console.log('PASS: photo fixtures are program-only, remaining configured slots are blank personal-only, and generator respects per-match opinion source.');
 }
