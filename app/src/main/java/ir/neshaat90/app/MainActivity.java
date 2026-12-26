@@ -5,6 +5,12 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.ColorMatrix;
+import android.graphics.ColorMatrixColorFilter;
+import android.graphics.Matrix;
+import android.graphics.Paint;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Bundle;
@@ -16,6 +22,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebSettings;
 import android.widget.Toast;
+
+import androidx.exifinterface.media.ExifInterface;
 
 import com.googlecode.tesseract.android.TessBaseAPI;
 import com.googlecode.tesseract.android.ResultIterator;
@@ -336,10 +344,120 @@ public class MainActivity extends Activity {
     }
 
 
+    private Bitmap orientFixtureBitmap(Uri imageUri, Bitmap source) throws Exception {
+        int orientation = ExifInterface.ORIENTATION_NORMAL;
+        try (InputStream exifInput = getContentResolver().openInputStream(imageUri)) {
+            if (exifInput != null) orientation = new ExifInterface(exifInput).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
+            );
+        }
+        Matrix matrix = new Matrix();
+        if (orientation == ExifInterface.ORIENTATION_ROTATE_90) matrix.setRotate(90);
+        else if (orientation == ExifInterface.ORIENTATION_ROTATE_180) matrix.setRotate(180);
+        else if (orientation == ExifInterface.ORIENTATION_ROTATE_270) matrix.setRotate(270);
+        else if (orientation == ExifInterface.ORIENTATION_FLIP_HORIZONTAL) matrix.setScale(-1, 1);
+        else if (orientation == ExifInterface.ORIENTATION_FLIP_VERTICAL) matrix.setScale(1, -1);
+        else return source;
+        Bitmap oriented = Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+        if (oriented != source) source.recycle();
+        return oriented;
+    }
+
+    private Bitmap prepareFixtureOcrBitmap(Bitmap source, boolean threshold) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int longest = Math.max(width, height);
+        float scale = longest > 2200 ? 2200f / longest :
+            (longest < 1500 ? Math.min(1.7f, 1500f / longest) : 1f);
+        int targetWidth = Math.max(1, Math.round(width * scale));
+        int targetHeight = Math.max(1, Math.round(height * scale));
+        Bitmap scaled = (targetWidth == width && targetHeight == height) ?
+            source : Bitmap.createScaledBitmap(source, targetWidth, targetHeight, true);
+
+        Bitmap gray = Bitmap.createBitmap(targetWidth, targetHeight, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(gray);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        ColorMatrix color = new ColorMatrix(new float[] {
+            1.28f, 0, 0, 0, -30,
+            1.28f, 0, 0, 0, -30,
+            1.28f, 0, 0, 0, -30,
+            0, 0, 0, 1, 0
+        });
+        color.setSaturation(0);
+        paint.setColorFilter(new ColorMatrixColorFilter(color));
+        canvas.drawBitmap(scaled, 0, 0, paint);
+        if (scaled != source && !scaled.isRecycled()) scaled.recycle();
+
+        if (threshold) {
+            int[] pixels = new int[targetWidth * targetHeight];
+            gray.getPixels(pixels, 0, targetWidth, 0, 0, targetWidth, targetHeight);
+            for (int i = 0; i < pixels.length; i++) {
+                int luminance = (Color.red(pixels[i]) * 299 +
+                    Color.green(pixels[i]) * 587 + Color.blue(pixels[i]) * 114) / 1000;
+                pixels[i] = luminance >= 174 ? Color.WHITE : Color.BLACK;
+            }
+            gray.setPixels(pixels, 0, targetWidth, 0, 0, targetWidth, targetHeight);
+        }
+        return gray;
+    }
+
+    private org.json.JSONObject runFixtureOcrPass(
+        TessBaseAPI tess, Bitmap image, TessBaseAPI.PageSegMode mode, String label
+    ) throws Exception {
+        tess.setPageSegMode(mode);
+        tess.setImage(image);
+        String recognized = tess.getUTF8Text();
+        ResultIterator iterator = tess.getResultIterator();
+        org.json.JSONArray words = new org.json.JSONArray();
+        int score = 0;
+        int wordCount = 0;
+        if (iterator != null) {
+            try {
+                iterator.begin();
+                do {
+                    String token = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD);
+                    Rect box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_WORD);
+                    if (token == null || token.trim().isEmpty() || box == null) continue;
+                    token = token.trim();
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("text", token);
+                    item.put("left", box.left);
+                    item.put("top", box.top);
+                    item.put("right", box.right);
+                    item.put("bottom", box.bottom);
+                    words.put(item);
+                    int letters = 0;
+                    int digits = 0;
+                    for (int offset = 0; offset < token.length();) {
+                        int cp = token.codePointAt(offset);
+                        if (Character.isLetter(cp)) letters++;
+                        if (Character.isDigit(cp)) digits++;
+                        offset += Character.charCount(cp);
+                    }
+                    if (letters >= 2) score += 5 + Math.min(letters, 12);
+                    else if (letters == 1) score -= 2;
+                    if (digits > 0) score += 2;
+                    wordCount++;
+                } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_WORD));
+            } finally {
+                iterator.delete();
+            }
+        }
+        org.json.JSONObject result = new org.json.JSONObject();
+        result.put("text", recognized == null ? "" : recognized);
+        result.put("lines", words);
+        result.put("score", score);
+        result.put("wordCount", wordCount);
+        result.put("pass", label);
+        return result;
+    }
+
     private void runArabicFixtureOcr(Uri imageUri) {
         apiExecutor.execute(() -> {
             TessBaseAPI tess = null;
             Bitmap bitmap = null;
+            Bitmap enhanced = null;
+            Bitmap threshold = null;
             try {
                 File root = new File(getFilesDir(), "tesseract");
                 File dataDir = new File(root, "tessdata");
@@ -362,40 +480,54 @@ public class MainActivity extends Activity {
                     bitmap = BitmapFactory.decodeStream(input);
                 }
                 if (bitmap == null) throw new Exception("تصویر قابل خواندن نیست");
+                bitmap = orientFixtureBitmap(imageUri, bitmap);
+
                 tess = new TessBaseAPI();
                 if (!tess.init(root.getAbsolutePath() + File.separator, "fas+ara+eng", TessBaseAPI.OEM_LSTM_ONLY))
                     throw new Exception("راه‌اندازی مدل OCR فارسی/عربی ناموفق بود");
-                tess.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO);
-                tess.setImage(bitmap);
-                String allText = tess.getUTF8Text();
-                ResultIterator iterator = tess.getResultIterator();
-                org.json.JSONArray lines = new org.json.JSONArray();
-                if (iterator != null) {
-                    iterator.begin();
-                    do {
-                        String line = iterator.getUTF8Text(TessBaseAPI.PageIteratorLevel.RIL_WORD);
-                        Rect box = iterator.getBoundingRect(TessBaseAPI.PageIteratorLevel.RIL_WORD);
-                        if (line != null && !line.trim().isEmpty() && box != null) {
-                            org.json.JSONObject item = new org.json.JSONObject();
-                            item.put("text", line.trim());
-                            item.put("left", box.left);
-                            item.put("top", box.top);
-                            item.put("right", box.right);
-                            item.put("bottom", box.bottom);
-                            lines.put(item);
-                        }
-                    } while (iterator.next(TessBaseAPI.PageIteratorLevel.RIL_WORD));
-                    iterator.delete();
-                }
+                tess.setVariable("preserve_interword_spaces", "1");
+
+                org.json.JSONArray passAudit = new org.json.JSONArray();
+                org.json.JSONObject best = runFixtureOcrPass(
+                    tess, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO, "original-auto"
+                );
+                passAudit.put(new org.json.JSONObject(best.toString()));
+
+                enhanced = prepareFixtureOcrBitmap(bitmap, false);
+                org.json.JSONObject sparse = runFixtureOcrPass(
+                    tess, enhanced, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT, "enhanced-sparse"
+                );
+                passAudit.put(new org.json.JSONObject(sparse.toString()));
+                if (sparse.optInt("score", 0) > best.optInt("score", 0)) best = sparse;
+
+                org.json.JSONObject block = runFixtureOcrPass(
+                    tess, enhanced, TessBaseAPI.PageSegMode.PSM_SINGLE_BLOCK, "enhanced-block"
+                );
+                passAudit.put(new org.json.JSONObject(block.toString()));
+                if (block.optInt("score", 0) > best.optInt("score", 0)) best = block;
+
+                threshold = prepareFixtureOcrBitmap(bitmap, true);
+                org.json.JSONObject binary = runFixtureOcrPass(
+                    tess, threshold, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT, "contrast-sparse"
+                );
+                passAudit.put(new org.json.JSONObject(binary.toString()));
+                if (binary.optInt("score", 0) > best.optInt("score", 0)) best = binary;
+
                 org.json.JSONObject payload = new org.json.JSONObject();
-                payload.put("text", allText == null ? "" : allText);
-                payload.put("lines", lines);
+                payload.put("text", best.optString("text", ""));
+                payload.put("lines", best.optJSONArray("lines"));
+                payload.put("engine", "tesseract-multipass");
+                payload.put("selectedPass", best.optString("pass", ""));
+                payload.put("passes", passAudit);
+                payload.put("score", best.optInt("score", 0));
                 String js = "window.onFixtureImageOcrResult(" + JSONObject.quote(payload.toString()) + ");";
                 runOnUiThread(() -> { if (webView != null) webView.evaluateJavascript(js, null); });
             } catch (Exception error) {
                 String message = "خواندن عکس ناموفق بود: " + String.valueOf(error.getMessage());
                 runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
             } finally {
+                if (threshold != null && !threshold.isRecycled()) threshold.recycle();
+                if (enhanced != null && !enhanced.isRecycled()) enhanced.recycle();
                 if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
                 if (tess != null) tess.recycle();
             }
