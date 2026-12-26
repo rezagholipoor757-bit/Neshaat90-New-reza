@@ -1598,6 +1598,7 @@ function complementarySimilarity(a,b,ag){
  return total?same/total:1;
 }
 function generateComplementaryBatch(){
+ if(typeof document==='undefined')return generateComplementaryBatchCore();
  const button=document.querySelector('#complementaryPanel button[onclick="generateComplementaryBatch()"]');
  const status=$('complementaryStatus');
  if(button&&button.disabled)return;
