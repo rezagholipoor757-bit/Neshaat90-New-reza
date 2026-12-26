@@ -2875,9 +2875,9 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۵۹') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.59.');
+  throw new Error('Visible app header version does not match release 11.60.');
 }
-console.log('PASS: visible app header displays release 11.59 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.60 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2885,8 +2885,8 @@ console.log('PASS: visible app header displays release 11.59 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.59'")) throw new Error('Complementary engine metadata version does not match release 11.59.');
-console.log('PASS: complementary engine metadata reports release 11.59.');
+if (!source.includes("appVersion:'11.60'")) throw new Error('Complementary engine metadata version does not match release 11.60.');
+console.log('PASS: complementary engine metadata reports release 11.60.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2970,7 +2970,7 @@ console.log('PASS: complementary engine metadata reports release 11.59.');
 
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.59'"))throw new Error('Complementary metadata must report release 11.59.');
+ if(!source.includes("appVersion:'11.60'"))throw new Error('Complementary metadata must report release 11.60.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
@@ -3045,4 +3045,24 @@ console.log('PASS: complementary engine metadata reports release 11.59.');
  if(source.includes('if(hasVerifiedZero)'))throw new Error('A zero-error form must not stop complementary coverage optimization');
  if(!source.includes('zeroErrorAlreadyExists:hasVerifiedZero'))throw new Error('Zero-error existence must remain visible in complementary audit metadata');
  console.log('PASS: verified zero-error forms are audited but do not stop complementary coverage optimization.');
+}
+
+
+// OCR fixture import must only keep the two team-name columns and immediately start online matching.
+{
+ const start=source.indexOf('function importDetectedFixtureRows(rows){');
+ const end=source.indexOf('function renderFixtureOcrPreview()',start);
+ const importer=source.slice(start,end);
+ const lookupStart=source.indexOf('async function fetchOcrFixtureOddsAfterImport(){');
+ const lookupEnd=source.indexOf('function importDetectedFixtureRows(rows){',lookupStart);
+ const lookup=source.slice(lookupStart,lookupEnd);
+ const ocrStart=source.indexOf('function onFixtureImageOcrResult(raw){');
+ const ocrEnd=source.indexOf('function cancelFixtureOcrPreview()',ocrStart);
+ const ocr=source.slice(ocrStart,ocrEnd);
+ if(!importer.includes('fetchOcrFixtureOddsAfterImport()'))throw new Error('Confirming photo fixtures must start automatic odds lookup.');
+ if(!lookup.includes("const key=$('footballApiKey')?.value.trim()")||!lookup.includes("const date=$('oddsDate')?.value")||!lookup.includes('await fetchAllOdds()'))throw new Error('Automatic post-import lookup must require the saved API key and selected date, then fetch fixtures and odds.');
+ if(!lookup.includes('کلید API-Football')||!lookup.includes('تاریخ مسابقات'))throw new Error('Missing API key/date must be clearly reported without silently failing.');
+ if(importer.includes('item.odds')||ocr.includes('const numeric=')||ocr.includes('const nums='))throw new Error('Photo OCR must not read or import odds/numeric columns; it only extracts host and guest names.');
+ if(!ocr.includes('const rightNames=')||!ocr.includes('const leftNames=')||!ocr.includes('home:host,away:guest'))throw new Error('Photo OCR must preserve right=host and left=guest.');
+ console.log('PASS: photo import is name-only and automatically starts date-matched API-Football odds retrieval when key/date are available.');
 }
