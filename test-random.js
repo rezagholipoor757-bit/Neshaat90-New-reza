@@ -3079,7 +3079,7 @@ console.log('PASS: complementary engine metadata reports release 11.63.');
 // Mixed photo/manual fixture workflow: image fixtures use program opinion; remaining slots use personal opinion only.
 {
  const p=source.indexOf('function importDetectedFixtureRows(rows){'),e=source.indexOf('function renderFixtureOcrPreview()',p),fn=source.slice(p,e);
- if(!fn.includes('const requested=Math.max(imported.length'))||!fn.includes("opinionMode:'program'")||!fn.includes("opinionMode:'personal'"))throw new Error('Photo import must preserve configured match count and create personal-only manual rows.');
+ if(!fn.includes('const requested=Math.max(imported.length')||!fn.includes("opinionMode:'program'")||!fn.includes("opinionMode:'personal'"))throw new Error('Photo import must preserve configured match count and create personal-only manual rows.');
  const q=source.indexOf('function requiredPicksForRandom'),z=source.indexOf('function randomCandidateOutcomesForGame',q),req=source.slice(q,z);
  if(!req.includes("mode==='program'?[]:personalPicksForGame(g)")||!req.includes("mode!=='personal'&&OUT.includes(programPick)"))throw new Error('Per-match opinion mode must enforce program-only and personal-only picks.');
  const plans=source.slice(source.indexOf('function randomPlans'),source.indexOf('function makeRandomCandidate'));
