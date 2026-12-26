@@ -513,12 +513,12 @@ function personalPicksForGame(g){return Array.isArray(g?.personalPicks)?OUT.filt
 function requiredPicksForRandom(g,smartConfig=null){
  // انتخاب برنامه و تمام انتخاب‌های شخصی، مستقل از حالت و ضریب، پایه ثابت همه فرم‌ها هستند؛ گردش فقط گزینه‌های تکمیلی را اضافه می‌کند.
  // اولویت انتخاب پایه: نظر ثبت‌شده، سپس نظر ذخیره‌شده برنامه، سپس پیشنهاد محاسباتی.
- const mode=g.opinionMode||'both';
- const required=new Set(mode==='program'?[]:personalPicksForGame(g));
+ const opinionModeLocal=g.opinionMode||'both';
+ const required=new Set(opinionModeLocal==='program'?[]:personalPicksForGame(g));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const configuredProgram=smartConfig?.baseByIndex?.[g.index];
  const programPick=OUT.includes(configuredProgram)?configuredProgram:((!market.stale||market.programPickSaved?market.programPick:'')||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
- if(mode!=='personal'&&OUT.includes(programPick))required.add(programPick);
+ if(opinionModeLocal!=='personal'&&OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
 function randomCandidateOutcomesForGame(g,smartConfig=null){
