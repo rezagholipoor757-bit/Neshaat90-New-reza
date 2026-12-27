@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 91
-        versionName '11.66' // import partial fixture lists and OCR 1X2 odds
+        versionCode 92
+        versionName '11.67' // import partial fixture lists and OCR 1X2 odds
     }
 
     signingConfigs {
