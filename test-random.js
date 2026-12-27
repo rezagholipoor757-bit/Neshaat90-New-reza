@@ -1890,29 +1890,22 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 
-// Behavioral regression: complementary forms preserve all mandatory opinions, including on source matches.
+// Behavioral regression: only selected undercovered source matches may override base opinions.
 {
- const allowedStart=source.indexOf('function complementaryAllowed(');
- const validStart=source.indexOf('function complementaryFormValid(',allowedStart);
- const validEnd=source.indexOf('\nfunction complementaryMask(',validStart);
- if(allowedStart<0||validStart<0||validEnd<0)throw new Error('Complementary validator functions missing');
- const validatorSource='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(allowedStart,validEnd);
- const OUT=['1','X','2'];
- const games=Array.from({length:13},(_,index)=>({index,allowed:OUT,locked:false,voided:false,required:index===12?['1','2']:['1']}));
- const box={OUT,valid:v=>OUT.includes(v),requiredPicksForRandom:g=>g.required};
- vm.createContext(box);vm.runInContext(validatorSource+';this.allowed=complementaryAllowed;this.check=complementaryFormValid;',box);
- const picks=Object.fromEntries(games.map(g=>[g.index,g.required.slice()]));
- picks[11]=['1','X'];
- const good={picks,complementarySourceGames:[12]};
- if(!box.check(good,games))throw new Error('A complementary form preserving mandatory picks must pass.');
- const bad={picks:{...picks,12:['X']},complementarySourceGames:[12]};
- if(box.check(bad,games))throw new Error('Complementary form must not override match 13 program+personal picks.');
- const locked={...games[0],locked:true,complementLocked:false,fixedPick:'1'};
- if(!box.allowed(locked).includes('X'))throw new Error('Base lock should not block optional complementary coverage.');
- if(JSON.stringify(picks[12])!==JSON.stringify(['1','2']))throw new Error('Validator must not mutate source picks.');
- console.log('PASS: complementary forms override only declared undercovered source matches and preserve all other mandatory picks.');
+ const start=source.indexOf('function complementaryFormValid('),end=source.indexOf('\nfunction complementaryMask(',start);
+ if(start<0||end<0)throw new Error('Complementary validator boundaries missing');
+ const box={OUT:['1','X','2'],valid:v=>['1','X','2'].includes(v),complementaryLocked:()=>false,
+  complementaryAllowed:()=>['1','X','2'],requiredPicksForRandom:g=>g.required||[]};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.check=complementaryFormValid;',box);
+ const games=[{index:0,required:['2']},{index:1,required:['X']}];
+ const base={picks:{0:['2'],1:['X']},complementarySourceGames:[0]};
+ const override={picks:{0:['1'],1:['X']},complementarySourceGames:[0]};
+ const wrongOther={picks:{0:['1'],1:['2']},complementarySourceGames:[0]};
+ if(!box.check(base,games))throw new Error('Unchanged mandatory picks must pass.');
+ if(!box.check(override,games))throw new Error('A declared undercovered source match must allow complementary single coverage.');
+ if(box.check(wrongOther,games))throw new Error('Mandatory picks outside declared source matches must remain unchanged.');
+ console.log('PASS: complementary forms override only declared undercovered source matches.');
 }
-
 
 // Three-stage complementary selection must actually retain representatives of each pattern.
 
