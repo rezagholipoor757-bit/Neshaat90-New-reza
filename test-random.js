@@ -1990,7 +1990,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  
 // Regression: all-single main batches must still produce genuine complementary coverage.
 {
- const start=source.indexOf('function complementaryAllowed(');
+ const start=source.indexOf('function marketSupportsDrawCoverage(');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const code='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
  const OUT=['1','X','2'];
@@ -2004,7 +2004,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  });
  const elements={complementaryStatus:{textContent:''},complementaryList:{innerHTML:''},complementaryCount:{value:'50'},complementaryMin:{value:''},complementaryMax:{value:''},minForm:{value:''}};
  const box={
-  OUT,forms,games,complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,complementaryMeta:{},
+  OUT,forms,games,oddsData:{},complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,complementaryMeta:{},
   $:(id)=>elements[id]||{value:''},randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
   valid:v=>OUT.includes(v),readNum:()=>NaN,randomMaxPrice:()=>100000000,
   formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
@@ -2029,7 +2029,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // End-to-end behavioral regression: execute the real complementary batch generator
 // with 13 matches and mandatory program=1 + personal=2 on match 13.
 {
- const start=source.indexOf('function complementaryAllowed(');
+ const start=source.indexOf('function marketSupportsDrawCoverage(');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Complementary generator source range missing for end-to-end test');
  const code='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
@@ -2053,7 +2053,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   minForm:{value:''}
  };
  const box={
-  OUT,forms,games,complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,
+  OUT,forms,games,oddsData:{12:{prob:{'1':34,X:30,'2':36}}},complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,
   complementaryMeta:{},$:(id)=>elements[id]||{value:''},
   randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
   valid:v=>OUT.includes(v),readNum:()=>NaN,randomMaxPrice:()=>100000000,
