@@ -1485,29 +1485,20 @@ if (!html.includes("updateRandomOpinionHelp();updateSearchInfo();")) throw new E
 console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with zero global minimumCoverage.');
 
 
-// Supplemental coverage quotas must be independent of market odds.
+// Supplemental draw coverage must depend on normalized market probabilities, not fixed quotas.
 {
- const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\nfunction baseWeightsForGame(',start);
- if(start<0||end<0)throw new Error('Independent quota helper missing');
+ const start=source.indexOf('function randomSupplementQuotas('),end=source.indexOf('\nfunction baseWeightsForGame(',start);
+ if(start<0||end<0)throw new Error('Odds-based quota helper missing');
  const box={OUT:['1','X','2'],oddsData:{
-  0:{programPick:'2',odds:{'2':1.01}},
-  1:{programPick:'2',odds:{'2':9.99}},
-  2:{programPick:'1',odds:{'2':1.20}},
-  3:{programPick:'1',odds:{'2':8.50}}
- },smartBaseFor:()=>''};
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
- const low=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},300,'2');
- const high=box.randomSupplementQuotas({index:1,allowed:['1','X','2']},300,'2');
- const homeLow=box.randomSupplementQuotas({index:2,allowed:['1','X','2']},300,'1');
- const homeHigh=box.randomSupplementQuotas({index:3,allowed:['1','X','2']},300,'1');
- if(JSON.stringify(low)!==JSON.stringify(high))throw new Error('Market odds must not change supplemental coverage quotas');
- if(JSON.stringify(homeLow)!==JSON.stringify(homeHigh))throw new Error('Market odds must not change home-pick supplemental quotas');
- if(low.X!==81||low['1']!==51||low['2']!==0)throw new Error('Away-pick 300-form quota must be X=81, home=51, required away=0: '+JSON.stringify(low));
- if(homeLow.X!==81||homeLow['2']!==51||homeLow['1']!==0)throw new Error('Home-pick 300-form quota must be X=81, away=51, required home=0: '+JSON.stringify(homeLow));
- const scaled=box.randomSupplementQuotas({index:0,allowed:['1','X','2']},200,'2');
- if(scaled.X!==54||scaled['1']!==34)throw new Error('Coverage quotas must scale linearly for 200 forms: '+JSON.stringify(scaled));
+  0:{prob:{'1':75,X:8,'2':17}},1:{prob:{'1':34,X:36,'2':30}},
+  2:{prob:{'1':75,X:8,'2':17}},3:{prob:{'1':34,X:36,'2':30}}
+ }};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
+ const low=box.randomSupplementQuotas({index:0},300,'2'),high=box.randomSupplementQuotas({index:1},300,'2');
+ const homeLow=box.randomSupplementQuotas({index:2},300,'1'),homeHigh=box.randomSupplementQuotas({index:3},300,'1');
+ if(low.X!==0||homeLow.X!==0)throw new Error('Low draw probability must not create mandatory X forms.');
+ if(!(high.X>0)||!(homeHigh.X>0))throw new Error('Competitive draw probability should permit some X coverage.');
+ if(low['1']!==51||low['2']!==0||homeLow['2']!==51||homeLow['1']!==0)throw new Error('Non-draw complementary quotas must preserve their existing target outcomes.');
 }
 // A game with two mandatory outcomes must still reserve quota for the third outcome via triples.
 {
