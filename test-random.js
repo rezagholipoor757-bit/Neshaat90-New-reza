@@ -1947,8 +1947,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   throw new Error('Complementary single-outcome repair must iterate every match, not only early match numbers');
  }
  if(!fn.includes('const singleChoices=leastCoveredChoices(sourceGame)') ||
-    !fn.includes('if(!must.length||must.includes(single))picks[sourceIndex]=[single]')) {
-  throw new Error('Complementary repair must target undercovered outcomes only on its declared source matches');
+    !fn.includes('picks[sourceIndex]=[single]')) {
+  throw new Error('Complementary repair must allow the selected undercovered source match to become a single');
  }
  if(!fn.includes('baseA[ga.index]=[sa]') ||
     !fn.includes('baseB[gb.index]=[sb]')) {
