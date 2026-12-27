@@ -2259,6 +2259,12 @@ function randomStructureReport(){
  const target=summary.patterns['5 تک / 7 دابل / 1 تریپل']||0;
  return `<div class="condition"><h3>گزارش پوشش و ساختار فرم‌های Random</h3><div class="notice">فرم‌های اصلی Random بررسی شده‌اند؛ فرم‌های ترمیمی جدا هستند. تعداد فرم‌های بررسی‌شده: <b>${fa(summary.total)}</b> | فرم‌های دقیقاً با ساختار ۵ تک، ۷ دابل و ۱ تریپل: <b>${fa(target)}</b><br>نوسان گردش بین مسابقات: دابل ${fa(doubleFluctuation)} | تریپل ${fa(tripleFluctuation)} (اختلاف بیشترین و کمترین تعداد)</div><details class="help-tip"><summary aria-label="نمایش یا مخفی‌کردن توزیع ساختار فرم‌ها و قیمت" title="توزیع ساختار فرم‌ها و قیمت">!</summary><div class="help-content"><div class="grid2"><div><b>توزیع ساختار فرم‌ها</b><table><thead><tr><th>ترکیب</th><th>تعداد فرم</th></tr></thead><tbody>${patternRows||'<tr><td colspan="2">فرمی موجود نیست.</td></tr>'}</tbody></table></div><div><b>توزیع قیمت</b><table><thead><tr><th>قیمت هر فرم</th><th>تعداد</th></tr></thead><tbody>${priceRows||'<tr><td colspan="2">فرمی موجود نیست.</td></tr>'}</tbody></table></div></div><b>جایگاه دابل و تریپل در هر مسابقه</b><div class="compact-rotation-table" style="overflow-x:auto"><table><thead><tr><th>مسابقه</th><th>تک</th><th>دابل</th><th>تریپل</th><th>حضور ۱</th><th>حضور X</th><th>حضور ۲</th><th>وضعیت پوشش</th></tr></thead><tbody>${gameRows}</tbody></table></div><small>این گزارش فقط نحوه پخش تیک‌ها را نشان می‌دهد؛ به‌تنهایی کیفیت پیش‌بینی یا احتمال سالم‌شدن فرم را اثبات نمی‌کند.</small></div></details></div>`;
 }
+function effectiveOpinionPicks(g,index){
+ const mode=g?.opinionMode||'both',picks=[];
+ if(mode!=='personal'){const program=smartBaseFor({...g,index});if(OUT.includes(program))picks.push(program);}
+ if(mode!=='program')picks.push(...personalPicksForGame(g));
+ return OUT.filter(v=>picks.includes(v));
+}
 function renderAnalytics(){
  const rotationContainer=$('rotationStats');
  const rotationHelpWasOpen=!!rotationContainer?.querySelector('details.help-tip')?.open;
@@ -2276,10 +2282,13 @@ function renderAnalytics(){
  const countAt=n=>report.counts[n]||0,three=countAt(3),four=countAt(4),fivePlus=Object.entries(report.counts).reduce((n,[k,v])=>n+(Number(k)>=5?v:0),0);
  const listForms=(items)=>items.length?items.map(i=>`<span class="tag">فرم ${fa(i+1)}</span>`).join(' '):'<small>موردی وجود ندارد.</small>';
  const formNumbers=(items)=>items.length?items.map(i=>fa(i+1)).join('، '):'—';
- const resultGames=games.map((g,i)=>({g,i,p:smartBaseFor({...g,index:i}),r:actualResults[i]})).filter(x=>!x.g.voided&&hasCountableActualResult(x.i));
+ const resultGames=games.map((g,i)=>({g,i,p:smartBaseFor({...g,index:i}),r:actualResults[i],effective:effectiveOpinionPicks(g,i)})).filter(x=>!x.g.voided&&hasCountableActualResult(x.i));
  const scored=resultGames.filter(x=>valid(x.p));
- const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appMissing=resultGames.length-scored.length,appPct=scored.length?Math.round(appCorrect/scored.length*100):0;
- rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(healthy)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط / ${fa(appMissing)} بدون نظر</b> <small>از ${fa(resultGames.length)} مسابقه دارای نتیجه</small></span></div><div class="analytics-number-lists"><div><b>شماره فرم‌های بدون خطا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>شماره فرم‌های تک‌خطا (${fa(one)}):</b> ${formNumbers(report.one)}</div></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
+ const appCorrect=scored.filter(x=>x.p===x.r).length,appWrong=scored.length-appCorrect,appMissing=resultGames.length-scored.length;
+ const personalRows=resultGames.filter(x=>x.g.opinionMode!=='program'&&personalPicksForGame(x.g).length);
+ const personalCorrect=personalRows.filter(x=>personalPicksForGame(x.g).includes(x.r)).length,personalWrong=personalRows.length-personalCorrect;
+ const effectiveScored=resultGames.filter(x=>x.effective.length),effectiveCorrect=effectiveScored.filter(x=>x.effective.includes(x.r)).length,effectiveWrong=effectiveScored.length-effectiveCorrect,effectiveMissing=resultGames.length-effectiveScored.length;
+ rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(healthy)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط / ${fa(appMissing)} بدون نظر</b> <small>از ${fa(scored.length)} مسابقه دارای نظر برنامه</small></span><span>نظر شخصی <b>${fa(personalCorrect)} درست / ${fa(personalWrong)} غلط</b> <small>از ${fa(personalRows.length)} مسابقه دارای نظر شخصی</small></span><span>جمع مسابقات <b>${fa(effectiveCorrect)} درست / ${fa(effectiveWrong)} غلط / ${fa(effectiveMissing)} بدون نظر</b> <small>از ${fa(resultGames.length)} مسابقه دارای نتیجه؛ هر مسابقه فقط یک‌بار شمرده می‌شود</small></span></div><div class="analytics-number-lists"><div><b>شماره فرم‌های بدون خطا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>شماره فرم‌های تک‌خطا (${fa(one)}):</b> ${formNumbers(report.one)}</div></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
  const refreshedRotationHelp=rotationContainer.querySelector('details.help-tip');
  if(refreshedRotationHelp)refreshedRotationHelp.open=rotationHelpWasOpen;
 }
