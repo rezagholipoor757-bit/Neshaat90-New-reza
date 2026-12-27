@@ -1507,13 +1507,13 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const rotationStart=source.indexOf('function createRandomBatchRotation(');
  const rotationEnd=source.indexOf('\nfunction selectBalancedStructureGames(',rotationStart);
  if(start<0||end<0||rotationStart<0||rotationEnd<0)throw new Error('Two-mandatory-pick quota boundaries missing');
- const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2'}},smartBaseFor:()=>''};
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2',prob:{'1':34,X:36,'2':30}}},smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+source.slice(rotationStart,rotationEnd)+';this.createRandomBatchRotation=createRandomBatchRotation;',box);
  const game={index:0,allowed:['1','2'],personalPicks:['1'],locked:false};
  const state=box.createRandomBatchRotation([game],300);
- if(state[0].minimumByOutcome['1']!==300||state[0].minimumByOutcome['2']!==300||state[0].minimumByOutcome.X!==81) {
-  throw new Error('When 1 and 2 are mandatory, X must receive an 81-form triple coverage quota: '+JSON.stringify(state[0].minimumByOutcome));
+ if(state[0].minimumByOutcome['1']!==300||state[0].minimumByOutcome['2']!==300||state[0].minimumByOutcome.X!==0) {
+  throw new Error('When 1 and 2 are mandatory but odds do not support X, no forced draw triple quota should be created: '+JSON.stringify(state[0].minimumByOutcome));
  }
 }
 // Triple placement must favor a two-mandatory-pick game until its third-outcome quota is met.
@@ -1536,7 +1536,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
   const picks=Object.fromEntries(games.map(g=>[g.index,triple.includes(g)?['1','X','2']:(g.index===0?['1','2']:['1'])]));
   box.recordRandomBatchRotation({picks},games,state);
  }
- if(state[0].sizeCounts[3]!==27||state[0].coverage.X!==27)throw new Error('Mandatory 1+2 game must receive exactly its 27/100 triple quota before normal balancing: '+JSON.stringify({triples:state[0].sizeCounts[3],coverage:state[0].coverage}));
+ if(state[0].sizeCounts[3]!==18||state[0].coverage.X!==18)throw new Error('Competitive draw odds should create exactly an 18/100 triple quota before normal balancing: '+JSON.stringify({triples:state[0].sizeCounts[3],coverage:state[0].coverage}));
 }
 // A two-mandatory-pick game must be reported incomplete when its third outcome has not been covered.
 {
