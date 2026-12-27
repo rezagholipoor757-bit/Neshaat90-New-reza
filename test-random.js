@@ -1507,7 +1507,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const rotationStart=source.indexOf('function createRandomBatchRotation(');
  const rotationEnd=source.indexOf('\nfunction selectBalancedStructureGames(',rotationStart);
  if(start<0||end<0||rotationStart<0||rotationEnd<0)throw new Error('Two-mandatory-pick quota boundaries missing');
- const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2',prob:{'1':34,X:36,'2':30}}},smartBaseFor:()=>''};
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2'}},smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+source.slice(rotationStart,rotationEnd)+';this.createRandomBatchRotation=createRandomBatchRotation;',box);
  const game={index:0,allowed:['1','2'],personalPicks:['1'],locked:false};
@@ -1526,7 +1526,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const recordStart=source.indexOf('function recordRandomBatchRotation(');
  const recordEnd=source.indexOf('\nfunction recordSelectedRotationCoverage(',recordStart);
  if([quotaStart,quotaEnd,rotationStart,selectStart,selectEnd,recordStart,recordEnd].some(v=>v<0))throw new Error('Triple-priority test helper boundaries missing');
- const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2'}},smartBaseFor:()=>''};
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'2',prob:{'1':34,X:36,'2':30}}},smartBaseFor:()=>''};
  vm.createContext(box);
  vm.runInContext(source.slice(quotaStart,quotaEnd)+source.slice(rotationStart,selectStart)+source.slice(selectStart,selectEnd)+source.slice(recordStart,recordEnd)+';this.createRandomBatchRotation=createRandomBatchRotation;this.selectBalancedStructureGames=selectBalancedStructureGames;this.recordRandomBatchRotation=recordRandomBatchRotation;',box);
  const games=Array.from({length:13},(_,index)=>({index,allowed:index===0?['1','2']:['1','X','2'],personalPicks:index===0?['1']:[],locked:false}));
