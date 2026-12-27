@@ -1950,6 +1950,19 @@ function generateComplementaryBatchCore(){
        push(trial,source,ga.index,[u.index,v.index],[ga.index,gb.index],'two-singles-reinvest');
       }
      }
+     // سه مقصد مستقل نیز مجاز است: دو بازی مبدأ تک می‌شوند و تا سه بازیِ واقعاً کم‌پوشش هرکدام یک تیک می‌گیرند.
+     // در نتیجه حداکثر پنج بازی در یک فرم مکمل تغییر می‌کند؛ هیچ بازی دیگری دست‌کاری نمی‌شود.
+     for(let x=0;x<upgrades.length&&x<8;x++)for(let y=x+1;y<upgrades.length&&y<8;y++)for(let z=y+1;z<upgrades.length&&z<8;z++){
+      const u=upgrades[x],v=upgrades[y],w=upgrades[z];
+      for(const ox of u.opts.slice(0,2))for(const oy of v.opts.slice(0,2))for(const oz of w.opts.slice(0,2)){
+       if(candidateAttempts>=50000||pool.length>=poolLimit)break;
+       const trial=Object.fromEntries(Object.entries(base).map(([k,q])=>[k,[...q]]));
+       trial[u.index]=OUT.filter(q=>trial[u.index].includes(q)||q===ox);
+       trial[v.index]=OUT.filter(q=>trial[v.index].includes(q)||q===oy);
+       trial[w.index]=OUT.filter(q=>trial[w.index].includes(q)||q===oz);
+       push(trial,source,ga.index,[u.index,v.index,w.index],[ga.index,gb.index],'two-singles-reinvest');
+      }
+     }
     }
    }
   }
