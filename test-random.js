@@ -2048,7 +2048,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
  if(generated.some(f=>!f.complementarySourceGames?.includes(12)&&JSON.stringify(f.picks[12])!==JSON.stringify(['1','2'])))throw new Error('Complementary generator changed match 13 outside its declared source set');
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
- if(!selectedPatterns.has('single-outcome-coverage'))throw new Error('Actual complementary batch did not select a valid independent single coverage pattern with destination reinvestment; availability=+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
+ if(!selectedPatterns.has('single-outcome-coverage'))throw new Error('Actual complementary batch did not select a valid independent single coverage pattern with destination reinvestment; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
  const targetedSingles=generated.filter(f=>f.complementaryPattern==='single-outcome-coverage'&&
   (f.picks?.[Number(f.complementarySourceGame)]||[]).length===1&&
   (f.complementarySourceSnapshot?.picks?.[Number(f.complementarySourceGame)]||[]).length>1);
