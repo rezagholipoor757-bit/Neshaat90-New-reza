@@ -1964,7 +1964,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // Regression: any undercovered match, including match 13, may override both
 // mandatory program/personal picks in complementary forms only.
 {
- const start=source.indexOf('function generateComplementaryBatch(){');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const fn=source.slice(start,end);
  if(!fn.includes('for(const g of ag){') ||
@@ -2093,7 +2093,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // Independent low-coverage singles must not be discarded solely because
 // removing a pick makes them cheaper than the requested minimum price.
 {
- const start=source.indexOf('function generateComplementaryBatch(){');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Complementary generator boundaries missing for independent-single price regression');
  const fn=source.slice(start,end);
@@ -2106,7 +2106,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 
 // Regression: complementary candidate generation must leave room for destination/reinvestment patterns.
 {
- const start=source.indexOf('function generateComplementaryBatch(){');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const fn=source.slice(start,end);
  if(!fn.includes('previousFeedback.perGameAdded')||!fn.includes('previousGapIndices.has(index)'))throw new Error('Complementary engine must use prior per-match added ticks and remaining gaps as live feedback.');
@@ -2623,7 +2623,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(dateMatch!==0)throw new Error('Exact ordered teams and fixture date should recover a missing/stale fixture ID.');
  const legacy={activeIndices:[1],picks:{1:['X']}};
  if(box.formGamePickIndex(legacy,{index:1})!==1)throw new Error('Legacy forms without snapshots must retain safe index-based association.');
- const genStart=source.indexOf('function generateComplementaryBatch(){');
+ const genStart=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const genEnd=source.indexOf('function renderComplementaryBatch()',genStart);
  const generator='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(genStart,genEnd);
  if(!generator.includes('const mappedMain=rawMain.map')||!generator.includes('formGamePickIndex(f,g)')||!generator.includes('const main=mappedMain.filter(f=>f._fixtureMappingComplete)'))throw new Error('Complementary coverage must normalize saved Random forms by fixture identity before counting or selecting parents.');
@@ -2690,7 +2690,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 // Realistic price-constrained complement regression: destination patterns must actually be
 // generated and selected, not merely exist in a loose-price candidate pool.
 {
- const start=source.indexOf('function generateComplementaryBatch(){');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  const generator='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
  if(start<0||end<0)throw new Error('Price-constrained complement generator boundaries missing');
@@ -2733,7 +2733,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  };
  vm.createContext(box);
  const helperStart=source.indexOf('function complementaryMask(p){');
- const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
+ const helperEnd=source.indexOf('function generateComplementaryBatch(autoSave=false){',helperStart);
  const productionHelpers='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(helperStart,helperEnd);
  vm.runInContext('const OUT=["1","X","2"];'+productionHelpers+generator+';this.run=generateComplementaryBatch;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
@@ -2756,7 +2756,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 
 // Cross-size complementary regression: the same generator must work for 13, 17 and 20 matches.
 {
- const start=source.indexOf('function generateComplementaryBatch(){');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Cross-size complementary generator boundaries missing');
  const generator='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(start,end);
@@ -2789,7 +2789,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   };
   vm.createContext(box);
   const helperStart=source.indexOf('function complementaryMask(p){');
-  const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
+  const helperEnd=source.indexOf('function generateComplementaryBatch(autoSave=false){',helperStart);
   if(helperStart<0||helperEnd<0)throw new Error('Production complementary scoring helpers missing');
   const productionHelpers=source.slice(helperStart,helperEnd);
   const helpers='const OUT=["1","X","2"];'+
@@ -2873,9 +2873,9 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۶۸') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.68.');
+  throw new Error('Visible app header version does not match release 11.69.');
 }
-console.log('PASS: visible app header displays release 11.68 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.69 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2883,8 +2883,8 @@ console.log('PASS: visible app header displays release 11.68 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.68'")) throw new Error('Complementary engine metadata version does not match release 11.68.');
-console.log('PASS: complementary engine metadata reports release 11.68.');
+if (!source.includes("appVersion:'11.69'")) throw new Error('Complementary engine metadata version does not match release 11.69.');
+console.log('PASS: complementary engine metadata reports release 11.69.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2920,13 +2920,13 @@ console.log('PASS: complementary engine metadata reports release 11.68.');
  };
  vm.createContext(box);
  const helperStart=source.indexOf('function complementaryMask(p){');
- const helperEnd=source.indexOf('function generateComplementaryBatch(){',helperStart);
+ const helperEnd=source.indexOf('function generateComplementaryBatch(autoSave=false){',helperStart);
  if(helperStart<0||helperEnd<0)throw new Error('Production complement scoring helpers missing for real-export replay.');
  const productionHelpers='const OUT=["1","X","2"];'+
   'function complementaryLocked(g){return g?.complementLocked===true;}function complementaryAllowed(g){return g.complementLocked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
   'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));});}'+
   source.slice(helperStart,helperEnd);
- const genStart=source.indexOf('function generateComplementaryBatch(){');
+ const genStart=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const genEnd=source.indexOf('\nfunction renderComplementaryBatch()',genStart);
  vm.runInContext(productionHelpers+source.slice(genStart,genEnd)+';this.run=generateComplementaryBatch;',box);
  const before=JSON.stringify(forms.map(f=>f.picks));
@@ -3056,7 +3056,7 @@ console.log('PASS: complementary engine metadata reports release 11.68.');
 
 // Complementary action must visibly acknowledge the tap and surface runtime failures.
 {
- const start=source.indexOf('function generateComplementaryBatch()');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false)');
  const end=source.indexOf('function generateComplementaryBatchCore()');
  if(start<0||end<=start)throw new Error('Complementary button progress wrapper is missing.');
  const wrapper=source.slice(start,end);
