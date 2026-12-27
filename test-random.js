@@ -2996,6 +2996,12 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
  console.log('PASS: actual-result rescue records eligible sources, blocked outcomes, accepted candidates, and all rejection causes.');
 }
 
+// Coverage table must preserve usable column widths on narrow mobile screens.
+{
+ const css=source.slice(source.indexOf('.compact-rotation-table{'),source.indexOf('.compact-rotation-table input'));
+ if(!css.includes('overflow-x:auto')||!css.includes('min-width:760px')||!css.includes('white-space:nowrap')||!css.includes('min-width:190px'))throw new Error('Mobile coverage table must scroll horizontally without collapsing match names and outcome counts.');
+ console.log('PASS: mobile coverage table keeps readable columns and horizontal scrolling.');
+}
 // Result analytics must include both program and personal-only match opinions.
 {
  const start=source.indexOf('function effectiveOpinionPicks('),end=source.indexOf('function renderAnalytics(',start);
