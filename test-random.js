@@ -2952,23 +2952,40 @@ console.log('PASS: complementary engine metadata reports release 11.68.');
  console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+' actual-result-rescue='+rescueCount+' audit='+JSON.stringify(rescueAudit)+'.');
 }
 
- // Cumulative complementary batches must progress 50, 50, 100, 100, 200
- // and append only after preview approval; previously saved forms are deduplicated.
- if (!source.includes('const stagePlan=[50,50,100,100,200]') ||
-     !source.includes('for(const prior of (complementaryForms||[]))seen.add(formKey(prior))') ||
-     !source.includes('pendingComplementaryForms=appended') ||
-     !source.includes('complementaryForms=[...(complementaryForms||[]),...fresh]') ||
-     !source.includes("method:'cumulative-staged-coverage-gap-optimization'") ||
-     source.includes('if(hasVerifiedZero)') ||
-     !source.includes('zeroErrorAlreadyExists:hasVerifiedZero')) {
-   throw new Error('Complementary generation must continue coverage optimization when a zero-error form already exists, while recording that fact for reporting');
- }
- console.log('PASS: complementary stages are cumulative, deduplicated, preview-approved, and continue coverage optimization even when a verified zero-error form exists.');
+ // Complementary forms are capped at 50 per main batch, auto-saved after generation,
+// and their coverage-gap search is independent of whether match results are entered.
+{
+ if(!source.includes('const stagePlan=[50]')||!source.includes('if(alreadySaved>=50)'))throw new Error('Complementary generation must cap at 50 forms per main batch.');
+ if(!source.includes('function generateComplementaryBatch(autoSave=false)')||!source.includes('if(autoSave&&pendingComplementaryForms.length)approveComplementaryBatch()'))throw new Error('Automatic complementary batches must be saved without manual approval.');
+ const coreStart=source.indexOf('function generateComplementaryBatchCore()'),coreEnd=source.indexOf('\nfunction renderComplementaryBatch()',coreStart);
+ const core=source.slice(coreStart,coreEnd);
+ if(coreStart<0||coreEnd<0||!core.includes('const destIds=')||!core.includes('for(const g of ag){')||core.includes('if(!confirmedGames.length)return'))throw new Error('Coverage-gap candidates must be built even when no actual results are entered.');
+ if(!source.includes('if(made.length)generateComplementaryBatch(true)'))throw new Error('New main forms must automatically trigger complementary generation.');
+ if(!source.includes('!complementaryForms.length)setTimeout(()=>generateComplementaryBatch(true),350)'))throw new Error('Existing saved main forms without complements must be checked automatically on startup.');
+ console.log('PASS: up to 50 genuine coverage-gap complements are auto-generated and saved without waiting for match results.');
+}
 
 
+// Complementary X coverage is allowed only when market odds make the draw competitive.
+{
+ const start=source.indexOf('function marketSupportsDrawCoverage('),end=source.indexOf('\nfunction complementaryFormValid(',start);
+ if(start<0||end<0)throw new Error('Market draw coverage helper missing.');
+ const box={OUT:['1','X','2'],oddsData:{
+  0:{prob:{'1':34,X:30,'2':36}},
+  1:{prob:{'1':60,X:15,'2':25}},
+  2:{stale:true,prob:{'1':30,X:40,'2':30}}
+ },complementaryLocked:()=>false,requiredPicksForRandom:()=>[]};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.candidates=complementaryOutcomeCandidates;',box);
+ const competitive=box.candidates({index:0,allowed:['1','X','2']});
+ const low=box.candidates({index:1,allowed:['1','X','2']});
+ const stale=box.candidates({index:2,allowed:['1','X','2']});
+ if(!competitive.includes('X'))throw new Error('Competitive market draw odds must permit X in complementary forms.');
+ if(low.includes('X')||stale.includes('X'))throw new Error('Low or stale draw odds must not create X coverage targets.');
+ console.log('PASS: complementary X is included only when fresh market odds support a competitive draw.');
+}
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.68'"))throw new Error('Complementary metadata must report release 11.68.');
+ if(!source.includes("appVersion:'11.69'"))throw new Error('Complementary metadata must report release 11.69.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
