@@ -518,7 +518,7 @@ function requiredPicksForRandom(g,smartConfig=null){
  const required=new Set(opinionModeLocal==='program'?[]:personalPicksForGame(g));
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
  const configuredProgram=smartConfig?.baseByIndex?.[g.index];
- const programPick=OUT.includes(configuredProgram)?configuredProgram:((!market.stale||market.programPickSaved?market.programPick:'')||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
+ const programPick=OUT.includes(configuredProgram)?configuredProgram:((typeof smartBaseFor==='function'?smartBaseFor(g):'')||((!market.stale||market.programPickSaved)?market.programPick:'')||g.smartBase||'');
  if(opinionModeLocal!=='personal'&&OUT.includes(programPick))required.add(programPick);
  return OUT.filter(v=>required.has(v));
 }
