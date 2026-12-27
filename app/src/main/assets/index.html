@@ -1690,13 +1690,16 @@ function generateComplementaryBatchCore(){
  if(!main.length){status.textContent='هیچ فرم اصلی با هویت مسابقات فعلی تطبیق کامل ندارد؛ ابتدا فرم‌های اصلی را برای همین فهرست مسابقات دوباره بساز.';pendingComplementaryForms=[];pendingComplementaryMeta=null;renderComplementaryBatch();return;}
  const configuredCount=games.length;
  // تولید مرحله‌ای و تجمعی: ۵۰، ۵۰، ۱۰۰، ۱۰۰ و ۲۰۰ (حداکثر ۵۰۰ مکمل).
- const stagePlan=[50],alreadySaved=Array.isArray(complementaryForms)?complementaryForms.length:0;
+ const storedComplementaryForms=Array.isArray(complementaryForms)?complementaryForms:[];
+ const regenerateStaleComplements=storedComplementaryForms.length>0&&String(complementaryMeta?.appVersion||'')!=='11.72';
+ const priorComplementaryForms=regenerateStaleComplements?[]:storedComplementaryForms;
+ const stagePlan=[50],alreadySaved=priorComplementaryForms.length;
  if(alreadySaved>=50){status.textContent='حداکثر ۵۰ فرم مکمل برای این مجموعه فرم اصلی ساخته شده است؛ فرم‌های اصلی جدید، مکمل‌ها را خودکار از نو می‌سازند.';return;}
  const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
  const stageTarget=stagePlan.slice(0,Math.max(0,stageIndex)+1).reduce((a,b)=>a+b,0);
  // تعداد مرحله از برنامه ثابت تعیین می‌شود؛ مقدار قدیمی ۳۰/۵۰ در کنترل رابط نباید سقف تولید شود.
  const requested=Math.min(stageTarget-alreadySaved,500-alreadySaved);
- const hasVerifiedZero=typeof snapGames==='function'&&typeof currentGameForFormSnapshot==='function'&&ag.length>0&&[...rawMain,...(Array.isArray(complementaryForms)?complementaryForms:[])].some(f=>{
+ const hasVerifiedZero=typeof snapGames==='function'&&typeof currentGameForFormSnapshot==='function'&&ag.length>0&&[...rawMain,...priorComplementaryForms].some(f=>{
   const verifiedGames=snapGames(f);
   // Empty or partial snapshots are not evidence of a complete zero-error form.
   if(!Array.isArray(verifiedGames)||verifiedGames.length!==ag.length)return false;
@@ -1712,7 +1715,7 @@ function generateComplementaryBatchCore(){
  const mainSignature=[...ag.map(g=>`g:${g.index}:${g.fixtureId||''}:${g.fixtureDate||''}:${g.home||''}:${g.away||''}:${g.locked?1:0}:${complementaryLocked(g)?1:0}:${g.voided?1:0}`),...main.map(formKey).sort()].join('|');
  let fingerprintHash=2166136261;for(let i=0;i<mainSignature.length;i++)fingerprintHash=Math.imul(fingerprintHash^mainSignature.charCodeAt(i),16777619);
  const mainFingerprint=`${main.length}:${(fingerprintHash>>>0).toString(16)}`;
- const previousFeedback=complementaryMeta?.feedback?.mainFingerprint===mainFingerprint?complementaryMeta.feedback:null;
+ const previousFeedback=!regenerateStaleComplements&&complementaryMeta?.feedback?.mainFingerprint===mainFingerprint?complementaryMeta.feedback:null;
  const previousGapIndices=new Set((previousFeedback?.remainingGapIndices||[]).map(Number));
  const feedbackBoost=f=>{
   if(!previousFeedback)return 0;
@@ -1732,7 +1735,7 @@ function generateComplementaryBatchCore(){
  if(!Number.isFinite(max)||max<min)max=randomMaxPrice(ag);
  const mainKeys=new Set(main.map(formKey)),seen=new Set(mainKeys);
  // مکمل‌های مرحله‌های قبل نیز در مجموعه یکتایی لحاظ می‌شوند؛ هیچ فرم تکراری وارد مرحله بعد نمی‌شود.
- for(const prior of (complementaryForms||[]))seen.add(formKey(prior));
+ for(const prior of priorComplementaryForms)seen.add(formKey(prior));
  const pool=[];
  const poolLimit=Math.min(10000,Math.max(3000,requested*100));
  let candidateAttempts=0;
@@ -1830,7 +1833,7 @@ function generateComplementaryBatchCore(){
  // باید یک نامزد نجات مستقیم بسازد: فقط همان مسابقه به نتیجه واقعی تغییر کند.
  // این مسیر به پوشش کم/زیاد وابسته نیست؛ چون در این مرحله هدف رفع همان خطای باقی‌مانده است.
  const rescueSources=[...main];
- for(const prior of (complementaryForms||[])){
+ for(const prior of priorComplementaryForms){
   const mappedPicks={},matched=[];
   for(const g of ag){
    const oldIndex=typeof formGamePickIndex==='function'?formGamePickIndex(prior,g):
@@ -2168,7 +2171,7 @@ function generateComplementaryBatchCore(){
   return;
  }
  // مرحله جدید ابتدا پیش‌نمایش می‌شود؛ فقط با تأیید کاربر به دسته قبلی افزوده خواهد شد.
- const previousBatch=Array.isArray(complementaryForms)?complementaryForms:[];
+ const previousBatch=priorComplementaryForms;
  const verifiedErrorSummary=batch=>{
   const scoredGames=typeof hasCountableActualResult==='function'?ag.filter(g=>!g.voided&&hasCountableActualResult(g.index)):[];
   if(!scoredGames.length)return {complete:false,countableGames:0,bestErrors:null,distribution:{}};
@@ -2186,7 +2189,7 @@ function generateComplementaryBatchCore(){
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.72'};
+ pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,replaceExisting:regenerateStaleComplements,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.72'};
  pendingComplementaryMeta=pendingComplementaryMeta||{};
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
@@ -2306,9 +2309,11 @@ function renderComplementaryBatch(){
 }
 function approveComplementaryBatch(){
  if(!pendingComplementaryForms.length){alert('پیش‌نمایشی برای تأیید وجود ندارد.');return;}
- const priorKeys=new Set((complementaryForms||[]).map(formKey));
+ const replaceExisting=pendingComplementaryMeta?.replaceExisting===true;
+ const priorBatch=replaceExisting?[]:(complementaryForms||[]);
+ const priorKeys=new Set(priorBatch.map(formKey));
  const fresh=pendingComplementaryForms.filter(f=>!priorKeys.has(formKey(f)));
- complementaryForms=[...(complementaryForms||[]),...fresh];
+ complementaryForms=[...priorBatch,...fresh];
  complementaryMeta=pendingComplementaryMeta||complementaryMeta;
  pendingComplementaryForms=[];pendingComplementaryMeta=null;
  save();renderComplementaryBatch();
