@@ -2899,7 +2899,7 @@ console.log('PASS: complementary engine metadata reports release 11.70.');
  if(helperStart<0||helperEnd<0)throw new Error('Production complement scoring helpers missing for real-export replay.');
  const productionHelpers='const OUT=["1","X","2"];'+
   'function complementaryLocked(g){return g?.complementLocked===true;}function complementaryAllowed(g){return g.complementLocked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
-  'function complementaryFormValid(f,ag){return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(g.required||[]).every(v=>p.includes(v)));});}'+
+  'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[f.complementarySourceGame]);return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));});}'+
   source.slice(helperStart,helperEnd)+'function complementaryOutcomeCandidates(g){return complementaryAllowed(g);}';
  const genStart=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const genEnd=source.indexOf('\nfunction renderComplementaryBatch()',genStart);
