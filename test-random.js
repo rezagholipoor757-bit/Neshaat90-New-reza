@@ -2820,13 +2820,13 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 console.log('PASS: confirmed results use targeted rescue instead of expanding the full candidate pool.');
 
  // Regression: with one or two confirmed wrong matches, direct actual-result rescue candidates must be generated.
-const rescuePriority=source.indexOf("for(const pattern of ['actual-result-rescue','triple-to-away-single'");
+const rescuePriority=source.indexOf("for(const pattern of ['actual-result-rescue','single-outcome-coverage','triple-to-away-single'");
 const rescueReserve=source.indexOf('const reservePattern=');
 if(rescuePriority<0||rescueReserve<0||rescuePriority<rescueReserve)throw new Error('Actual-result rescue must be reserved before general complementary patterns.');
 if (!source.includes("const confirmedGames=ag.filter") ||
     !source.includes("wrong.length>2") ||
     !source.includes("'actual-result-rescue'") ||
-    !source.includes("['actual-result-rescue','triple-to-away-single'")) {
+    !source.includes("['actual-result-rescue','single-outcome-coverage','triple-to-away-single'")) {
  throw new Error('Direct actual-result rescue path for one/two errors is missing.');
 }
 console.log('PASS: confirmed one/two-error forms receive a targeted actual-result rescue candidate before general coverage rotation.');
