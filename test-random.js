@@ -3006,7 +3006,7 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
 {
  const start=source.indexOf('function effectiveOpinionPicks('),end=source.indexOf('function renderAnalytics(',start);
  if(start<0||end<0)throw new Error('effectiveOpinionPicks helper not found');
- const box={OUT:['1','X','2'],smartBaseFor:g=>g.index===0?'2':'',personalPicksForGame:g=>g.personalPicks||[]};
+ const box={OUT:['1','X','2'],smartBaseFor:()=> '2',personalPicksForGame:g=>g.personalPicks||[]};
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.resolve=effectiveOpinionPicks;',box);
  const sample=Array.from({length:13},(_,index)=>({index,opinionMode:index<9?'program':'personal',personalPicks:index<9?[]:['X']}));
  const resolved=sample.map((g,i)=>box.resolve(g,i));
