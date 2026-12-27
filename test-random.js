@@ -2301,7 +2301,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }};
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.pick=(i)=>smartRecommendation({},i)?.pick;',box);
  if(box.pick(0)!=='2'||box.pick(1)!=='1'||box.pick(2)!=='2'||box.pick(3)!=='X')throw new Error('The program must select X only when its market probability ranks first.');
- console.log('PASS: program draw opinion follows the market's highest probability and never forces X.');
+ console.log("PASS: program draw opinion follows the market highest probability and never forces X.");
  const evidence={home:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},
   away:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},h2h:{count:5,drawRate:.8}};
  const statsBox={OUT:['1','X','2'],oddsData:{
