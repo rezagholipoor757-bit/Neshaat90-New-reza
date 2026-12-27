@@ -3098,7 +3098,7 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
  if(!importer.includes('rows.filter(g=>String(g.home||\'\').trim()&&String(g.away||\'\').trim()).slice(0,20)'))throw new Error('Photo import must accept any nonzero count up to 20.');
  if(!importer.includes("odds:{'1':h,X:x,'2':a}")||!importer.includes('importedOdds++'))throw new Error('Image odds must be saved as home/draw/away 1X2 values.');
  if(!ocr.includes('const numeric=')||!ocr.includes("const odds=numeric.length>=3?{'1':String(numeric[0].value),'X':String(numeric[1].value),'2':String(numeric[2].value)}:{}")||!ocr.includes('home:host,away:guest,odds'))throw new Error('OCR must map right-to-left odds to home/draw/away as 1=rightmost, X=middle, 2=leftmost.');
- if(!ocr.includes("const host=suggestOcrTeamName(orderWords(leftNames).map(x=>x.txt).join(' ').trim()),guest=suggestOcrTeamName(orderWords(rightNames).map(x=>x.txt).join(' ').trim())"))throw new Error('OCR coordinates must map the right-side image column to host and the left-side column to guest in the app import.');
+ if(!ocr.includes("const host=suggestOcrTeamName(orderWords(rightNames).map(x=>x.txt).join(' ').trim()),guest=suggestOcrTeamName(orderWords(leftNames).map(x=>x.txt).join(' ').trim())"))throw new Error('OCR coordinates must map the right-side image column to host and the left-side column to guest in the app import.');
  if(!source.includes('تأیید و ثبت مسابقات و ضرایب'))throw new Error('OCR preview must display editable odds fields.');
  console.log('PASS: OCR imports 1–20 fixtures and preserves image-read home/draw/away odds.');
 }
