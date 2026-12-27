@@ -50,6 +50,22 @@ console.log('PASS: Android export bridge creates a JSON document and writes the 
  console.log('PASS: OCR corrects EXIF orientation, enhances image quality, compares multiple Tesseract layouts, and uses best language models.');
 }
 
+
+// OCR fixture orientation regression: for an English left-to-right image the away
+// team/odds must stay left, draw centered, and home odds/team must stay right.
+{
+ const assignment="const host=suggestOcrTeamName(orderWords(rightNames).map(x=>x.txt).join(' ').trim()),guest=suggestOcrTeamName(orderWords(leftNames).map(x=>x.txt).join(' ').trim());";
+ if(!source.includes(assignment))throw new Error('OCR must read the home team from the right-hand team column and away team from the left-hand team column.');
+ const previewStart=source.indexOf('function renderFixtureOcrPreview(){');
+ const previewEnd=source.indexOf('\\nfunction normalizeOcrTeamName',previewStart);
+ const preview=source.slice(previewStart,previewEnd);
+ const columns=['<th>Away Team</th>','<th>2</th>','<th>X</th>','<th>1</th>','<th>Home Team</th>'];
+ let previous=-1;
+ for(const column of columns){const at=preview.indexOf(column);if(at<0||at<=previous)throw new Error('OCR preview columns must stay ordered Away, 2, X, 1, Home.');previous=at;}
+ if(!preview.includes('dir="ltr"')||!preview.includes("g.odds?.['2']")||!preview.includes("g.odds?.['1']"))throw new Error('OCR preview must use fixed left-to-right direction and keep away/home odds beside their teams.');
+ console.log('PASS: OCR maps the right-side team to Home, left-side team to Away, and preserves each side odds in a fixed visual order.');
+}
+
 // Price input accepts Persian digits, standard comma-separated lists,
 // and thousands separators such as 5,120 / 5,760 / 7,680.
 {
