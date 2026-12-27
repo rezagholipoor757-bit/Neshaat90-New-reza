@@ -3136,4 +3136,17 @@ console.log('PASS: complementary engine metadata reports release 11.68.');
  if(low.X!==0)throw new Error('Low market draw probability must not create mandatory X forms.');
  if(!(high.X>0))throw new Error('Competitive market draw probability should allow X coverage.');
 }
-console.log('PASS: complementary draw weighting and quotas follow odds; low-draw matches are not forced to include X.');
+// The program's final X opinion is selected only when market probabilities make it competitive.
+{
+ const start=source.indexOf('function smartRecommendation('),end=source.indexOf('\nfunction setPersonalOpinion(',start);
+ if(start<0||end<0)throw new Error('smartRecommendation boundaries missing');
+ const box={OUT:['1','X','2'],oddsData:{
+  0:{prob:{'1':34,X:36,'2':30}},
+  1:{prob:{'1':60,X:15,'2':25}},
+  2:{prob:{'1':50,X:30,'2':20}}
+ }};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.recommend=smartRecommendation;',box);
+ if(box.recommend({},0)?.pick!=='X')throw new Error('When market odds put X first, the program must choose X.');
+ if(box.recommend({},1)?.pick!=='1'||box.recommend({},2)?.pick!=='1')throw new Error('When market odds favor a win, the program must not force a draw.');
+}
+console.log('PASS: program selects X only when odds make draw the leading or near-leading result.');
