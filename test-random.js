@@ -2962,7 +2962,7 @@ console.log('PASS: complementary engine metadata reports release 11.72.');
  const core=source.slice(coreStart,coreEnd);
  if(coreStart<0||coreEnd<0||!core.includes('const destIds=')||!core.includes('for(const g of ag){')||core.includes('if(!confirmedGames.length)return'))throw new Error('Coverage-gap candidates must be built even when no actual results are entered.');
  if(!source.includes('if(made.length)generateComplementaryBatch(true)'))throw new Error('New main forms must automatically trigger complementary generation.');
- if(!source.includes('!complementaryForms.length)setTimeout(()=>generateComplementaryBatch(true),350)'))throw new Error('Existing saved main forms without complements must be checked automatically on startup.');
+ if(!source.includes("(!complementaryForms.length||String(complementaryMeta?.appVersion||'')!=='11.72')"))throw new Error('Existing saved main forms with missing or stale complementary batches must be checked automatically on startup.');
  console.log('PASS: up to 50 genuine coverage-gap complements are auto-generated and saved without waiting for match results.');
 }
 
