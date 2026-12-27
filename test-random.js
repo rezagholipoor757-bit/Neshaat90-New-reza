@@ -1703,17 +1703,14 @@ console.log('PASS: fresh odds-based recommendations update cached picks while ex
 // Candidate-pool generation is independent from final rotation quotas.
 
 
-// Regression: missing market odds still use the agreed 1.50 baseline quotas,
-// scaled correctly for a 200-form batch (not scaled twice).
+// Missing market odds must not create a forced draw quota; non-draw coverage still scales to 200 forms.
 {
- const start=source.indexOf('function randomSupplementQuotas(');
- const end=source.indexOf('\nfunction baseWeightsForGame',start);
+ const start=source.indexOf('function randomSupplementQuotas('),end=source.indexOf('\nfunction baseWeightsForGame',start);
  if(start<0||end<0)throw new Error('randomSupplementQuotas boundaries missing');
  const box={oddsData:{0:{programPick:'1'}},OUT:['1','X','2']};
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.randomSupplementQuotas=randomSupplementQuotas;',box);
  const q=box.randomSupplementQuotas({index:0,allowed:['1']},200,'1');
- if(q.X<54||q['2']<34)throw new Error('Missing odds fallback too low for 200 forms: '+JSON.stringify(q));
+ if(q.X!==0||q['2']<34)throw new Error('No-odds draw quota must remain zero while other coverage scales: '+JSON.stringify(q));
 }
 
 
