@@ -495,7 +495,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:3,
-  appVersion:'11.71',
+  appVersion:'11.72',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,complementaryFormCount:Array.isArray(complementaryForms)?complementaryForms.length:0,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
   fixtures:fixtureRows,
@@ -1747,8 +1747,7 @@ function generateComplementaryBatchCore(){
    // تکِ مکمل می‌تواند نتیجه کم‌پوششی باشد که در فرم مبدأ انتخاب نشده است؛ این همان جبران خطاست.
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
    picks[sourceIndex]=[single];
-   // حتی اگر فرم مبدأ در همه بازی‌ها تک‌انتخابی باشد، تغییر یک نتیجه کم‌پوشش یک مکمل واقعی و هم‌قیمت می‌سازد.
-   push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage');
+   // تک مستقل فقط وقتی معتبر است که نتیجه کم‌پوششِ مبدأ همراه با مقصدِ بازتوزیع تیک ساخته شود؛ تکِ تنها مکمل محسوب نمی‌شود.
    // Candidate affordability is enforced by push(): loose price bands may fund a destination from a single source, while production price bands require a double source.
    const upgradeSets=[];
    for(const d of destinations){
@@ -1767,7 +1766,7 @@ function generateComplementaryBatchCore(){
     for(const extra of choices){
      const trial=Object.fromEntries(Object.entries(picks).map(([k,v])=>[k,[...v]]));
      trial[u.index]=OUT.filter(v=>trial[u.index].includes(v)||extra.includes(v));
-     push(trial,source,sourceIndex,[u.index]);
+     push(trial,source,sourceIndex,[u.index],[sourceIndex],'single-outcome-coverage');
     }
    }
    for(let a=0;a<upgradeSets.length;a++)for(let b=a+1;b<upgradeSets.length;b++){
@@ -1776,7 +1775,7 @@ function generateComplementaryBatchCore(){
      const trial=Object.fromEntries(Object.entries(picks).map(([k,z])=>[k,[...z]]));
      trial[u.index]=OUT.filter(z=>trial[u.index].includes(z)||z===x);
      trial[v.index]=OUT.filter(z=>trial[v.index].includes(z)||z===y);
-     push(trial,source,sourceIndex,[u.index,v.index]);
+     push(trial,source,sourceIndex,[u.index,v.index],[sourceIndex],'single-outcome-coverage');
     }
    }
    // اگر بازیِ کم‌پوششِ مبدأ از قبل تک باشد، یک دابلِ دیگرِ همان فرم مادر را به تک تبدیل کن
@@ -2083,7 +2082,7 @@ function generateComplementaryBatchCore(){
   const keys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
   for(const key of keys)pairSeen.add(key);
  };
- for(const pattern of ['actual-result-rescue','triple-to-away-single','two-singles-reinvest','single-plus-destination'])reservePattern(pattern);
+ for(const pattern of ['actual-result-rescue','single-outcome-coverage','triple-to-away-single','two-singles-reinvest','single-plus-destination'])reservePattern(pattern);
  while(chosen.length<requested&&remaining.length){
   let best=-1,bestScore=-Infinity;
   const stride=Math.max(1,Math.ceil(remaining.length/600));
@@ -2150,11 +2149,11 @@ function generateComplementaryBatchCore(){
  const previousKeys=new Set(previousBatch.map(formKey));
  const appended=chosen.filter(f=>!previousKeys.has(formKey(f)));
  pendingComplementaryForms=appended;
- const singleTarget=singleDestinationGames.size; // تعداد مسابقه‌هایی که تکِ کم‌پوشش را با مقصد مکمل دریافت کردند.
+ const singleTarget=new Set([...singleDestinationGames,...chosen.filter(f=>f.complementaryPattern==='single-outcome-coverage').map(f=>Number(f.complementarySourceGame))]).size; // مسابقه‌هایی که تکِ کم‌پوشش را با بازتوزیع مقصد دریافت کردند.
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.71'};
+ pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.72'};
  pendingComplementaryMeta=pendingComplementaryMeta||{};
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
@@ -2563,7 +2562,7 @@ function opinionAuditData(){
   randomForms.forEach(f=>{const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,g):g.index;if(pickIndex===null)return;const picks=Array.isArray(f.picks?.[pickIndex])?f.picks[pickIndex]:[];OUT.forEach(v=>{if(picks.includes(v))counts[v]++;});});
   return {matchNumber:i+1,home:g.home||'میزبان',away:g.away||'مهمان',programPick:program||'',personalPicks:personal,requiredPicks:required,supplementalCandidates:supplemental,allowedPicks:g.allowed||[...OUT],locked:!!g.locked,voided:!!g.voided,randomFormCount:randomForms.length,distribution:counts,percentages:Object.fromEntries(OUT.map(v=>[v,randomForms.length?Number((counts[v]/randomForms.length*100).toFixed(1)):0]))};
  });
- return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.71',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
+ return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.72',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
 }
 function opinionLabel(v){return v==='1'?'برد میزبان (۱)':v==='X'?'مساوی (X)':'برد مهمان (۲)';}
 function opinionChips(values){return values.length?values.map(v=>'<span class="tag" style="background:'+(v==='1'?'#e1f4e7':v==='X'?'#fff1c8':'#ffe5e2')+'">'+opinionLabel(v)+'</span>').join(''):'<span class="muted">—</span>';}
