@@ -2084,6 +2084,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fn=source.slice(start,end);
  if(!fn.includes('previousFeedback.perGameAdded')||!fn.includes('previousGapIndices.has(index)'))throw new Error('Complementary engine must use prior per-match added ticks and remaining gaps as live feedback.');
  if(!fn.includes('previousFeedback.patternEffectiveness'))throw new Error('Complementary engine must use prior pattern effectiveness as live feedback.');
+ if(!fn.includes('حداکثر پنج بازی در یک فرم مکمل تغییر می‌کند')||!fn.includes('upgrades.length&&x<8'))throw new Error('Complementary candidates must target no more than five selected low-coverage games, not all 13.');
  if(!fn.includes('const firstPhasePoolLimit=Math.min(poolLimit,Math.max(600,requested*12))')) {
   throw new Error('First complementary phase must reserve candidate capacity for later reinvestment patterns.');
  }
