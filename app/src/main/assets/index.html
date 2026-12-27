@@ -495,7 +495,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:3,
-  appVersion:'11.69',
+  appVersion:'11.70',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,complementaryFormCount:Array.isArray(complementaryForms)?complementaryForms.length:0,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
   fixtures:fixtureRows,
@@ -1551,13 +1551,13 @@ function complementaryAllowed(g){
  return OUT.filter(v=>allowed.includes(v)||must.includes(v));
 }
 function complementaryFormValid(f,ag){
- // قفل اصلی فقط فرم مادر را محدود می‌کند؛ مکمل فقط با complementLocked قفل می‌شود.
- const relaxed=new Set(Array.isArray(f.complementarySourceGames)?f.complementarySourceGames:[Number(f.complementarySourceGame)]);
+ // انتخاب‌های اجباری برنامه و شخصی در فرم مکمل هم دقیقاً مانند فرم اصلی غیرقابل‌حذف‌اند.
+ // relaxedRequiredGames فقط برای ساخت نامزد استفاده می‌شد و نباید اعتبارسنجی را دور بزند.
  for(const g of ag){
   const p=f.picks?.[g.index]||[],must=requiredPicksForRandom(g),allowed=complementaryAllowed(g);
   if(!p.length||p.some(v=>!valid(v)||!allowed.includes(v)))return false;
   if(complementaryLocked(g)&&!(p.length===1&&p[0]===(OUT.includes(g.fixedPick)?g.fixedPick:'1')))return false;
-  if(!relaxed.has(g.index)&&!must.every(v=>p.includes(v)))return false;
+  if(!must.every(v=>p.includes(v)))return false;
  }
  return true;
 }
