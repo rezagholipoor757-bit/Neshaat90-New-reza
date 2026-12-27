@@ -215,7 +215,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 .analytics-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important;margin:0!important;border-radius:12px;font-size:.76rem;line-height:1.35;text-align:center}.analytics-mini-grid .stat b{display:block;font-size:1.08rem;margin-top:3px}.analytics-mini-grid .stat:nth-child(4),.analytics-mini-grid .stat:nth-child(5){grid-column:span 1}@media(max-width:380px){.analytics-mini-grid{gap:4px}.analytics-mini-grid .stat{font-size:.68rem;padding:6px 2px!important}.analytics-mini-grid .stat b{font-size:.98rem}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۶۸ | پیش‌بینی مساوی بر اساس ضرایب و پوشش احتمال‌محور</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۶۹ | پیش‌بینی مساوی و ساخت خودکار مکمل‌های کم‌پوشش</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -424,7 +424,7 @@ function updateRandomOpinionHelp(){
  }
 }
 function togglePriceMode(){const mode=$('priceMode')?.value||'range',targets=mode==='targets';const wrap=$('targetPriceWrap'),minWrap=$('priceRangeMinWrap'),maxWrap=$('priceRangeMaxWrap');if(wrap)wrap.style.display=targets?'block':'none';if(minWrap)minWrap.style.display=targets?'none':'block';if(maxWrap)maxWrap.style.display=targets?'none':'block';}
-function init(){if(!load())games=Array.from({length:15},defGame);$('oddsDate').value=tehranDateOffset(0);$('resultsDate').value=tehranDateOffset(-1);try{const savedKey=localStorage.getItem('neshaat90_saved_api_key')||'';if(savedKey){$('footballApiKey').value=savedKey;$('rememberFootballApiKey').checked=true;}}catch(e){}$('rememberFootballApiKey').addEventListener('change',saveFootballApiKeyPreference);$('footballApiKey').addEventListener('change',saveFootballApiKeyPreference);try{const os=JSON.parse(localStorage.getItem('neshaat90_odds_settings')||'{}');if(os.date)$('oddsDate').value=os.date;}catch(e){}try{const st=JSON.parse(localStorage.getItem('neshaat90_settings')||'{}');if(st.minForm!=null)$('minForm').value=st.minForm;if(st.maxForm!=null)$('maxForm').value=st.maxForm;if(st.priceMode)$('priceMode').value=st.priceMode;if(st.targetPrices!=null)$('targetPrices').value=st.targetPrices;togglePriceMode();if(st.formCount!=null)$('formCount').value=st.formCount;if(st.budgetLimit!=null)$('budgetLimit').value=st.budgetLimit;if(st.randomStrategy)$('randomStrategy').value=st.randomStrategy;if(st.bestObjective)$('bestObjective').value=st.bestObjective;if(st.searchLevel)$('searchLevel').value=st.searchLevel;if(st.smartRandomEnabled!=null)$('smartRandomEnabled').checked=!!st.smartRandomEnabled;if(st.randomOpinionMode)$('randomOpinionMode').value=st.randomOpinionMode;if(st.smartOddsThreshold!=null)$('smartOddsThreshold').value=st.smartOddsThreshold;$('smartPatternMode').value='weighted';if(Array.isArray(st.smartPatternWeights)&&st.smartPatternWeights.length===7)['pat1','patX','pat2','pat1X','pat12','patX2','pat1X2'].forEach((id,i)=>$(id).value=st.smartPatternWeights[i]);}catch(e){}try{const rawGroups=localStorage.getItem('neshaat90_smart_groups');if(rawGroups!==null){const sg=JSON.parse(rawGroups);smartGroups=Array.isArray(sg)?sg.filter(x=>Array.isArray(x.indices)&&OUT.includes(x.base)):[]}}catch(e){}$('gameCount').value=games.length;renderSmartGroups();renderSmartPresets();renderTeamOptions();renderGames();renderForms();renderComplementaryBatch();renderRad();renderAnalytics();renderOdds();document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab))});$('gameCount').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();applyGameCount()}};$('radMode').onchange=renderRad;$('searchLevel').onchange=updateSearchInfo;$('randomOpinionMode').onchange=()=>{updateRandomOpinionHelp();if($('smartRandomStatus'))$('smartRandomStatus').textContent='حالت تولید تغییر کرد؛ پیش‌نمایش را دوباره بررسی کن.';};updateRandomOpinionHelp();updateSearchInfo();if($('footballApiKey')?.value.trim()){try{const last=JSON.parse(localStorage.getItem('neshaat90_last_results_sync')||'null');if(!last||last.date!==$('resultsDate').value)syncFinishedResults(false);}catch(e){syncFinishedResults(false);}}}
+function init(){if(!load())games=Array.from({length:15},defGame);$('oddsDate').value=tehranDateOffset(0);$('resultsDate').value=tehranDateOffset(-1);try{const savedKey=localStorage.getItem('neshaat90_saved_api_key')||'';if(savedKey){$('footballApiKey').value=savedKey;$('rememberFootballApiKey').checked=true;}}catch(e){}$('rememberFootballApiKey').addEventListener('change',saveFootballApiKeyPreference);$('footballApiKey').addEventListener('change',saveFootballApiKeyPreference);try{const os=JSON.parse(localStorage.getItem('neshaat90_odds_settings')||'{}');if(os.date)$('oddsDate').value=os.date;}catch(e){}try{const st=JSON.parse(localStorage.getItem('neshaat90_settings')||'{}');if(st.minForm!=null)$('minForm').value=st.minForm;if(st.maxForm!=null)$('maxForm').value=st.maxForm;if(st.priceMode)$('priceMode').value=st.priceMode;if(st.targetPrices!=null)$('targetPrices').value=st.targetPrices;togglePriceMode();if(st.formCount!=null)$('formCount').value=st.formCount;if(st.budgetLimit!=null)$('budgetLimit').value=st.budgetLimit;if(st.randomStrategy)$('randomStrategy').value=st.randomStrategy;if(st.bestObjective)$('bestObjective').value=st.bestObjective;if(st.searchLevel)$('searchLevel').value=st.searchLevel;if(st.smartRandomEnabled!=null)$('smartRandomEnabled').checked=!!st.smartRandomEnabled;if(st.randomOpinionMode)$('randomOpinionMode').value=st.randomOpinionMode;if(st.smartOddsThreshold!=null)$('smartOddsThreshold').value=st.smartOddsThreshold;$('smartPatternMode').value='weighted';if(Array.isArray(st.smartPatternWeights)&&st.smartPatternWeights.length===7)['pat1','patX','pat2','pat1X','pat12','patX2','pat1X2'].forEach((id,i)=>$(id).value=st.smartPatternWeights[i]);}catch(e){}try{const rawGroups=localStorage.getItem('neshaat90_smart_groups');if(rawGroups!==null){const sg=JSON.parse(rawGroups);smartGroups=Array.isArray(sg)?sg.filter(x=>Array.isArray(x.indices)&&OUT.includes(x.base)):[]}}catch(e){}$('gameCount').value=games.length;renderSmartGroups();renderSmartPresets();renderTeamOptions();renderGames();renderForms();renderComplementaryBatch();renderRad();renderAnalytics();renderOdds();if(forms.some(f=>String(f.method||'').startsWith('Random')&&!f.repair)&&!complementaryForms.length)setTimeout(()=>generateComplementaryBatch(true),350);document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab))});$('gameCount').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();applyGameCount()}};$('radMode').onchange=renderRad;$('searchLevel').onchange=updateSearchInfo;$('randomOpinionMode').onchange=()=>{updateRandomOpinionHelp();if($('smartRandomStatus'))$('smartRandomStatus').textContent='حالت تولید تغییر کرد؛ پیش‌نمایش را دوباره بررسی کن.';};updateRandomOpinionHelp();updateSearchInfo();if($('footballApiKey')?.value.trim()){try{const last=JSON.parse(localStorage.getItem('neshaat90_last_results_sync')||'null');if(!last||last.date!==$('resultsDate').value)syncFinishedResults(false);}catch(e){syncFinishedResults(false);}}}
 function applyGameCount(){resizeGames()}
 function resizeGames(){let n=Number.parseInt($('gameCount').value,10);if(!Number.isInteger(n)||n<13||n>20){alert('تعداد مسابقات باید عددی بین ۱۳ تا ۲۰ باشد');$('gameCount').value=games.length;return}if(n<games.length&&!confirm('مسابقات انتهایی از فهرست جاری حذف می‌شوند؛ تصویر ذخیره‌شده فرم‌های قبلی باقی می‌ماند. ادامه؟')){$('gameCount').value=games.length;return}games=Array.from({length:n},(_,i)=>games[i]||defGame());renderGames();save()}
 function teamSelectHTML(i,side,current,manualMode){return teamSideHTML(i,side,games[i])}
@@ -495,7 +495,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:3,
-  appVersion:'11.68',
+  appVersion:'11.69',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,complementaryFormCount:Array.isArray(complementaryForms)?complementaryForms.length:0,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
   fixtures:fixtureRows,
@@ -1093,9 +1093,9 @@ async function generateRandom(){
  if(smartEnabled&&$('smartPatternMode')?.value==='exact'&&targetCount>0&&!targetPrices){
   let exactResult;try{exactResult=findExactPatternBatch(ag,targetCount,min,max,smartConfig,w,preserved,budget)}catch(e){return alert(e.message||String(e))}
   if(exactResult.issues.length){$('smartPreview').innerHTML='<b class="bad">تولید متوقف شد:</b><br>'+exactResult.issues.map(esc).join('<br>');return alert(exactResult.issues[0]);}
-  made=exactResult.made;forms=preserved.concat(made);formPage=0;
+  made=exactResult.made;forms=preserved.concat(made);if(made.length){complementaryForms=[];complementaryMeta={generatedAt:null,requested:0,minPrice:null,maxPrice:null,sourceCount:0};pendingComplementaryForms=[];pendingComplementaryMeta=null;}formPage=0;
   try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode').value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
-  renderForms();save();const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم اصلی ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
+  renderForms();save();if(made.length)generateComplementaryBatch(true);const costs=made.map(price),total=costs.reduce((a,b)=>a+b,0);$('randomHint').textContent=`سهمیه دقیق انجام شد: ${fa(made.length)} فرم اصلی ساخته شد؛ ${fa(lockedRandomCount)} فرم قفل‌شده حفظ شد. قیمت: ${fa(Math.min(...costs))} تا ${fa(Math.max(...costs))} تومان؛ مجموع: ${fa(total)} تومان. سهمیه هر الگو برای هر مسابقه رعایت شده است.`;return;
  }
  const availablePlans=randomPlans(ag,min,max,smartConfig);
  const unbuildableTargets=targetPrices?targetPrices.filter(p=>!availablePlans.some(plan=>plan.cost===p)):[];
@@ -1126,10 +1126,11 @@ async function generateRandom(){
  }
  // انتخاب نهایی برنامه/شخصی از ابتدا در هر فرم اجباری است؛ هیچ مرحله پس‌پردازشی حق تغییر یا تقسیم آن را ندارد.
  forms=preserved.concat(made);
+ if(made.length){complementaryForms=[];complementaryMeta={generatedAt:null,requested:0,minPrice:null,maxPrice:null,sourceCount:0};pendingComplementaryForms=[];pendingComplementaryMeta=null;}
  // فرم‌های ترمیم هوشمند حذف شده‌اند؛ پوشش تکمیلی فقط از مسیر فرم مکمل مستقل انجام می‌شود.
  formPage=0;
  try{localStorage.setItem('neshaat90_settings',JSON.stringify({minForm:min,maxForm:max,formCount:count,budgetLimit:budget,randomStrategy:$('randomStrategy').value,bestObjective:$('bestObjective').value,searchLevel:$('searchLevel').value,smartRandomEnabled:$('smartRandomEnabled').checked,randomOpinionMode:$('randomOpinionMode')?.value||'combined',priceMode:$('priceMode')?.value||'range',targetPrices:$('targetPrices')?.value||'',smartOddsThreshold:'1.50',smartPatternMode:$('smartPatternMode')?.value,smartPatternWeights:smartPatternWeights()}))}catch(e){}
- renderForms();save();
+ renderForms();save();if(made.length)generateComplementaryBatch(true);
  const randomTotal=forms.filter(f=>String(f.method||'').startsWith('Random')).length;
  const prices=[...new Set(made.map(f=>price(f)))].sort((a,b)=>a-b);
  const total=made.reduce((v,f)=>v+price(f),0);
@@ -1532,6 +1533,16 @@ function proposeCoverageRepair(options={}){
 
 
 function complementaryLocked(g){return g?.complementLocked===true;}
+function marketSupportsDrawCoverage(g){
+ const data=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{},p=data.prob;
+ if(data.stale||!p)return false;
+ const values={'1':Number(p['1']),X:Number(p.X),'2':Number(p['2'])};
+ if(!OUT.every(v=>Number.isFinite(values[v])&&values[v]>=0))return false;
+ return values.X>=22&&values.X>=Math.max(values['1'],values['2'])-10;
+}
+function complementaryOutcomeCandidates(g){
+ return complementaryAllowed(g).filter(v=>v!=='X'||marketSupportsDrawCoverage(g));
+}
 function complementaryAllowed(g){
  if(complementaryLocked(g))return [OUT.includes(g.fixedPick)?g.fixedPick:'1'];
  const must=requiredPicksForRandom(g),allowed=Array.isArray(g.allowed)?g.allowed:OUT;
@@ -1584,7 +1595,7 @@ function complementaryScore(f,ag,coverage,pairSeen){
  for(const g of ag){
   if(g.voided||complementaryLocked(g))continue;
   const row=coverage[g.index]||{'1':0,X:0,'2':0};
-  const allowed=complementaryAllowed(g);
+  const allowed=complementaryOutcomeCandidates(g);
   const peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
   const old=new Set(base[g.index]||[]);
   for(const v of f.picks?.[g.index]||[]){
@@ -1615,16 +1626,23 @@ function complementarySimilarity(a,b,ag){
  for(let i=0;i<ag.length;i++){if(ag[i].voided)continue;if(!am[i]&&!bm[i])continue;total++;if(am[i]===bm[i])same++;}
  return total?same/total:1;
 }
-function generateComplementaryBatch(){
- if(typeof document==='undefined')return generateComplementaryBatchCore();
+function generateComplementaryBatch(autoSave=false){
+ if(typeof document==='undefined'){
+  const result=generateComplementaryBatchCore();
+  if(autoSave&&pendingComplementaryForms.length)approveComplementaryBatch();
+  return result;
+ }
  const button=document.querySelector('#complementaryPanel button[onclick="generateComplementaryBatch()"]');
  const status=$('complementaryStatus');
  if(button&&button.disabled)return;
  if(button){button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='در حال ساخت مکمل‌ها…';}
- if(status)status.textContent='در حال بررسی فرم‌های اصلی و ساخت پیش‌نمایش مکمل‌ها؛ لطفاً صفحه را نبند…';
+ if(status)status.textContent=autoSave?'در حال بررسی پوشش فرم‌های اصلی و ساخت خودکار مکمل‌ها…':'در حال بررسی فرم‌های اصلی و ساخت پیش‌نمایش مکمل‌ها؛ لطفاً صفحه را نبند…';
  // Paint the progress message before the CPU-intensive candidate search starts.
  setTimeout(()=>{
-  try{generateComplementaryBatchCore();}
+  try{
+   generateComplementaryBatchCore();
+   if(autoSave&&pendingComplementaryForms.length)approveComplementaryBatch();
+  }
   catch(error){
    pendingComplementaryForms=[];pendingComplementaryMeta=null;
    if(status)status.textContent='ساخت مکمل متوقف شد: '+String(error?.message||error);
@@ -1659,7 +1677,7 @@ function generateComplementaryBatchCore(){
   const row=mainOutcomeCoverage[g.index];if(row&&valid(v))row[v]++;
  }
  const leastCoveredChoices=g=>{
-  const allowed=complementaryAllowed(g),row=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
+  const allowed=complementaryOutcomeCandidates(g),row=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
   if(allowed.length<=1)return allowed;
   const ranked=allowed.map(v=>({v,n:Number(row[v])||0})).sort((a,b)=>a.n-b.n);
   const cutoff=ranked[Math.min(1,ranked.length-1)].n;
@@ -1672,8 +1690,8 @@ function generateComplementaryBatchCore(){
  if(!main.length){status.textContent='هیچ فرم اصلی با هویت مسابقات فعلی تطبیق کامل ندارد؛ ابتدا فرم‌های اصلی را برای همین فهرست مسابقات دوباره بساز.';pendingComplementaryForms=[];pendingComplementaryMeta=null;renderComplementaryBatch();return;}
  const configuredCount=games.length;
  // تولید مرحله‌ای و تجمعی: ۵۰، ۵۰، ۱۰۰، ۱۰۰ و ۲۰۰ (حداکثر ۵۰۰ مکمل).
- const stagePlan=[50,50,100,100,200],alreadySaved=Array.isArray(complementaryForms)?complementaryForms.length:0;
- if(alreadySaved>=500){status.textContent='سقف ۵۰۰ فرم مکمل تکمیل شده است؛ برای شروع دسته تازه ابتدا مکمل‌ها را خروجی بگیر و سپس حذف کن.';return;}
+ const stagePlan=[50],alreadySaved=Array.isArray(complementaryForms)?complementaryForms.length:0;
+ if(alreadySaved>=50){status.textContent='حداکثر ۵۰ فرم مکمل برای این مجموعه فرم اصلی ساخته شده است؛ فرم‌های اصلی جدید، مکمل‌ها را خودکار از نو می‌سازند.';return;}
  const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
  const stageTarget=stagePlan.slice(0,Math.max(0,stageIndex)+1).reduce((a,b)=>a+b,0);
  // تعداد مرحله از برنامه ثابت تعیین می‌شود؛ مقدار قدیمی ۳۰/۵۰ در کنترل رابط نباید سقف تولید شود.
@@ -2097,7 +2115,7 @@ function generateComplementaryBatchCore(){
  const stillGaps=ag.filter(g=>{
   if(g.voided||complementaryLocked(g))return false;
   const row=finalCoverage[g.index]||{'1':0,X:0,'2':0};
-  const vals=complementaryAllowed(g).map(v=>Number(row[v])||0);
+  const vals=complementaryOutcomeCandidates(g).map(v=>Number(row[v])||0);
   return vals.length>1&&Math.min(...vals)<Math.max(...vals)*.9;
  });
  // بازخورد واقعی این دسته: شکاف‌های باقی‌مانده، تیک‌های افزوده و بازده هر الگوی مکمل.
@@ -2111,7 +2129,7 @@ function generateComplementaryBatchCore(){
   for(const g of ag){
    if(g.voided||complementaryLocked(g))continue;
    const before=new Set(base[g.index]||[]),row=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
-   const allowed=complementaryAllowed(g),peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
+   const allowed=complementaryOutcomeCandidates(g),peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
    for(const v of f.picks?.[g.index]||[]){
     if(before.has(v))continue;
     const count=Number(row[v])||0;
@@ -2135,7 +2153,7 @@ function generateComplementaryBatchCore(){
   const before=mainOutcomeCoverage[g.index]||{'1':0,X:0,'2':0};
   const after=finalCoverage[g.index]||{'1':0,X:0,'2':0};
   const added={'1':Math.max(0,after['1']-before['1']),X:Math.max(0,after.X-before.X),'2':Math.max(0,after['2']-before['2'])};
-  const allowed=complementaryAllowed(g);
+  const allowed=complementaryOutcomeCandidates(g);
   const low=allowed.filter(v=>(after[v]||0)<Math.max(1,...allowed.map(x=>after[x]||0))*.9);
   return {g,before,added,after,low};
  });
@@ -2189,7 +2207,7 @@ function renderComplementaryBatch(){
   return `<div class="condition"><b>ارزیابی نتیجه فرم‌های مکمل</b><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(zero)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(multi)}</b></span></div><div class="complement-number-list"><b>شماره مکمل‌های بدون خطا:</b> ${zeroFormNumbers.length?zeroFormNumbers.map(fa).join("، "):"—"}</div><p class="muted">${completed? `فرم ارزیابی‌شده: ${fa(completed)} از ${fa(batch.length)}؛ کمترین خطا: ${best===0?'بدون خطا':fa(best)+' خطا'}.`:'هنوز نتیجه کافی برای ارزیابی کامل ثبت نشده است.'} ${fullyKnown?'نتیجه همه مسابقات برای همه فرم‌ها ثبت شده است.':'تا ثبت نتیجه همه مسابقات، آمار نهایی قطعی نیست.'}</p></div>`;
  })();
  stats.innerHTML=rescueSummary+`<div class="grid3"><div class="stat">فرم مکمل<b>${fa(batch.length)}</b></div><div class="stat">هزینه کل<b>${fa(total)} تومان</b></div><div class="stat">نامزد بررسی‌شده<b>${fa(shownMeta.candidateCount||0)}</b></div></div>`+resultSummary+
- `<div class="condition"><b>پوشش هر مسابقه: قبل / افزوده / بعد</b><div class="compact-rotation-table"><table><thead><tr><th>مسابقه</th><th>قبل (۱ / X / ۲)</th><th>افزوده (۱ / X / ۲)</th><th>بعد (۱ / X / ۲)</th><th>وضعیت</th></tr></thead><tbody>${rows.map((r,i)=>{const allowed=complementaryAllowed(ag[i]),peak=Math.max(1,...allowed.map(x=>combinedRows[i].counts[x]||0)),low=allowed.filter(v=>(combinedRows[i].counts[v]||0)<peak*.9),status=low.length?'کم‌پوشش: '+low.map(v=>v==='1'?'۱':v==='X'?'X':'۲').join('/'):'مناسب';const vals=obj=>['1','X','2'].map(v=>fa(obj.counts[v]||0)).join(' / ');return `<tr><td>${r.index+1}. ${esc(r.home||'')} - ${esc(r.away||'')}</td><td>${vals(mainRows[i])}</td><td>${vals(r)}</td><td>${vals(combinedRows[i])}</td><td>${status}</td></tr>`}).join('')}</tbody></table></div><small>در هر خانه، تعداد پوشش به ترتیب برد میزبان / مساوی / برد مهمان آمده است.</small></div>`;
+ `<div class="condition"><b>پوشش هر مسابقه: قبل / افزوده / بعد</b><div class="compact-rotation-table"><table><thead><tr><th>مسابقه</th><th>قبل (۱ / X / ۲)</th><th>افزوده (۱ / X / ۲)</th><th>بعد (۱ / X / ۲)</th><th>وضعیت</th></tr></thead><tbody>${rows.map((r,i)=>{const allowed=complementaryOutcomeCandidates(ag[i]),peak=Math.max(1,...allowed.map(x=>combinedRows[i].counts[x]||0)),low=allowed.filter(v=>(combinedRows[i].counts[v]||0)<peak*.9),status=low.length?'کم‌پوشش: '+low.map(v=>v==='1'?'۱':v==='X'?'X':'۲').join('/'):'مناسب';const vals=obj=>['1','X','2'].map(v=>fa(obj.counts[v]||0)).join(' / ');return `<tr><td>${r.index+1}. ${esc(r.home||'')} - ${esc(r.away||'')}</td><td>${vals(mainRows[i])}</td><td>${vals(r)}</td><td>${vals(combinedRows[i])}</td><td>${status}</td></tr>`}).join('')}</tbody></table></div><small>در هر خانه، تعداد پوشش به ترتیب برد میزبان / مساوی / برد مهمان آمده است.</small></div>`;
  list.innerHTML=batch.map((f,i)=>{
   const source=f.complementarySourceSnapshot||main.find(x=>x.id===f.complementarySourceId)||null;
   const sourceIndices=Array.isArray(f.complementarySourceGames)?f.complementarySourceGames:[Number(f.complementarySourceGame)];
