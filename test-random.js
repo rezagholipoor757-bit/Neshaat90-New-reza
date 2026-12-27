@@ -2875,9 +2875,9 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.69.');
+  throw new Error('Visible app header version does not match release 11.70.');
 }
-console.log('PASS: visible app header displays release 11.69 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.70 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2885,8 +2885,8 @@ console.log('PASS: visible app header displays release 11.69 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.69'")) throw new Error('Complementary engine metadata version does not match release 11.69.');
-console.log('PASS: complementary engine metadata reports release 11.69.');
+if (!source.includes("appVersion:'11.70'")) throw new Error('Complementary engine metadata version does not match release 11.70.');
+console.log('PASS: complementary engine metadata reports release 11.70.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2968,6 +2968,23 @@ console.log('PASS: complementary engine metadata reports release 11.69.');
 }
 
 
+
+// Complementary forms must never relax mandatory program or personal opinions.
+{
+ const start=source.indexOf('function complementaryFormValid('),end=source.indexOf('\nfunction complementaryMask(',start);
+ if(start<0||end<0)throw new Error('Complementary validator boundaries missing.');
+ const box={OUT:['1','X','2'],valid:v=>['1','X','2'].includes(v),complementaryLocked:()=>false,
+  complementaryAllowed:()=>['1','X','2'],requiredPicksForRandom:g=>g.required||[]};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.check=complementaryFormValid;',box);
+ const games=[{index:0,required:['2']},{index:1,required:['X']}];
+ const valid={picks:{0:['2','1'],1:['X','2']},complementarySourceGames:[0]};
+ const invalid={picks:{0:['1'],1:['X','2']},complementarySourceGames:[0]};
+ if(!box.check(valid,games))throw new Error('Complementary form preserving all mandatory picks must pass.');
+ if(box.check(invalid,games))throw new Error('Complementary source relaxation must not remove a mandatory program/personal pick.');
+ if(source.includes('if(!relaxed.has(g.index)&&!must.every(v=>p.includes(v)))'))throw new Error('Legacy mandatory-pick bypass remains.');
+ console.log('PASS: all complementary forms preserve every mandatory program and personal pick.');
+}
+
 // Complementary X coverage is allowed only when market odds make the draw competitive.
 {
  const start=source.indexOf('function marketSupportsDrawCoverage('),end=source.indexOf('\nfunction complementaryFormValid(',start);
@@ -2987,10 +3004,10 @@ console.log('PASS: complementary engine metadata reports release 11.69.');
 }
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.69'"))throw new Error('Complementary metadata must report release 11.69.');
+ if(!source.includes("appVersion:'11.70'"))throw new Error('Complementary metadata must report release 11.70.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
- console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
+ console.log('PASS: complementary metadata version matches 11.70 and actual-result rescue diagnostics are visible.');
 }
 
 // Actual-result rescue must expose auditable counters and every silent rejection reason.
