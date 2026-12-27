@@ -2048,17 +2048,17 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
  if(generated.some(f=>!f.complementarySourceGames?.includes(12)&&JSON.stringify(f.picks[12])!==JSON.stringify(['1','2'])))throw new Error('Complementary generator changed match 13 outside its declared source set');
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
- if(!selectedPatterns.has('single-plus-destination'))throw new Error('Actual complementary batch did not select a valid destination coverage pattern; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
- const targetedSingles=generated.filter(f=>f.complementaryPattern==='single-plus-destination'&&
+ if(!selectedPatterns.has('single-outcome-coverage'))throw new Error('Actual complementary batch did not select a valid independent single coverage pattern with destination reinvestment; availability=+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
+ const targetedSingles=generated.filter(f=>f.complementaryPattern==='single-outcome-coverage'&&
   (f.picks?.[Number(f.complementarySourceGame)]||[]).length===1&&
   (f.complementarySourceSnapshot?.picks?.[Number(f.complementarySourceGame)]||[]).length>1);
- if(!targetedSingles.length)throw new Error('The batch must retain genuine undercovered single-plus-destination forms instead of collapsing almost entirely into two-singles reinvestment.');
+ if(!targetedSingles.length)throw new Error('The batch must retain genuine independent single-outcome complements instead of collapsing almost entirely into two-singles reinvestment.');
  for(const f of targetedSingles){
   const changed=games.filter(g=>JSON.stringify(f.picks?.[g.index]||[])!==JSON.stringify(f.complementarySourceSnapshot?.picks?.[g.index]||[])).length;
   if(changed<2||changed>5)throw new Error('A targeted single-plus-destination complement must change 2–5 matches; got '+changed);
  }
  const feedback=box.pendingComplementaryMeta.feedback;
- if(!feedback||feedback.mainFingerprint!==box.pendingComplementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['single-plus-destination'])throw new Error('Complementary preview did not calculate its coverage gaps, added ticks and per-pattern effectiveness.');
+ if(!feedback||feedback.mainFingerprint!==box.pendingComplementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['single-outcome-coverage'])throw new Error('Complementary preview did not calculate its coverage gaps, added ticks and per-pattern effectiveness.');
  const firstFingerprint=feedback.mainFingerprint;
  // Simulate user approval so the next run sees the saved stage and its feedback.
  box.complementaryForms=[...generated];box.complementaryMeta=box.pendingComplementaryMeta;
