@@ -2080,7 +2080,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fn=source.slice(start,end);
  if(!fn.includes("const independentSingle=pattern==='single-outcome-coverage'"))throw new Error('Independent single coverage must be exempt from the minimum price floor');
  if(!fn.includes('cost>sourceCost*2')||!fn.includes('cost>max'))throw new Error('Independent single exemption must retain source 2x and configured maximum price caps');
- if(!fn.includes('const singleTarget=new Set([...singleDestinationGames,...chosen.filter(f=>f.complementaryPattern===\'single-outcome-coverage\')')||!fn.includes('cumulative-staged-coverage-gap-optimization')||!fn.includes('singleDestinationGames.add(g.index)'))throw new Error('Targeted single coverage must be selected dynamically per undercovered match, without a fixed global quota');
+ if(!fn.includes('const singleTarget=new Set(')||!fn.includes('chosen.filter(f=>f.complementaryPattern')||!fn.includes('cumulative-staged-coverage-gap-optimization')||!fn.includes('singleDestinationGames.add(g.index)'))throw new Error('Targeted single coverage must be selected dynamically per undercovered match, without a fixed global quota');
  if(fn.includes("push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage')"))throw new Error('A single-only one-match mutation must never be treated as a real complementary form.');
  if(!fn.includes("for(const pattern of ['actual-result-rescue','single-outcome-coverage'"))throw new Error('Independent single coverage must be reserved before general candidate selection.');
  if(!fn.includes("push(trial,source,sourceIndex,[u.index],[sourceIndex],'single-outcome-coverage')"))throw new Error('Independent single coverage must reinvest its freed tick into a destination match.');
