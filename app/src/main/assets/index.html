@@ -2027,6 +2027,39 @@ function generateComplementaryBatchCore(){
   for(const key of keys)pairSeen.add(key);
   coveredGames.add(g.index);
  }
+ // انتخاب مستقل تک‌های کم‌پوشش: برای هر بازی فقط اگر شکاف واقعی و نامزد معتبر دارد،
+ // یک فرم انتخاب می‌شود که تکِ تازه را در همان بازی بگذارد و تیک آزادشده را در مقصد خرج کند.
+ const singleCoverageGames=new Set();
+ for(const g of ag){
+  if(chosen.length>=requested||g.voided||complementaryLocked(g))continue;
+  let best=-1,bestScore=-Infinity;
+  for(let i=0;i<remaining.length;i++){
+   const f=remaining[i];
+   if(f.complementaryPattern!=='single-outcome-coverage'||Number(f.complementarySourceGame)!==Number(g.index))continue;
+   const sourcePicks=f.complementarySourceSnapshot?.picks?.[g.index]||[];
+   const newPicks=f.picks?.[g.index]||[];
+   if(newPicks.length!==1||sourcePicks.length<=1||sourcePicks.includes(newPicks[0]))continue;
+   const changed=ag.filter(x=>JSON.stringify(f.picks?.[x.index]||[])!==JSON.stringify(f.complementarySourceSnapshot?.picks?.[x.index]||[])).length;
+   if(changed<2||changed>5)continue;
+   const row=coverage[g.index]||{'1':0,X:0,'2':0};
+   const allowed=complementaryOutcomeCandidates(g);
+   const peak=Math.max(1,...allowed.map(v=>Number(row[v])||0));
+   const outcome=newPicks[0],count=Number(row[outcome])||0;
+   if(count>=peak*.9)continue;
+   const sourceId=f.complementarySourceId||'no-source';
+   const score=complementaryScore(f,ag,coverage,pairSeen)+(peak-count)/(peak+1)*10-(sourceUse.get(sourceId)||0)*2.5;
+   if(score>bestScore){bestScore=score;best=i;}
+  }
+  if(best<0)continue;
+  const f=remaining.splice(best,1)[0],sourceId=f.complementarySourceId||'no-source';
+  chosen.push(f);singleCoverageGames.add(g.index);
+  sourceUse.set(sourceId,(sourceUse.get(sourceId)||0)+1);
+  stageCounts['single-outcome-coverage']++;
+  for(const game of ag)for(const v of f.picks?.[game.index]||[])if(coverage[game.index])coverage[game.index][v]++;
+  const keys=f._complementaryPairKeys||prepareComplementaryCandidate(f,ag)._complementaryPairKeys;
+  for(const key of keys)pairSeen.add(key);
+ }
+ 
  // تضمین تکِ هدفمند: برای هر مسابقه‌ای که نامزد «تک + مقصد» دارد،
  // یک فرم انتخاب می‌شود تا نتیجهٔ کم‌پوشش آن مسابقه واقعاً به‌صورت تک ثبت شود.
  // این الگو حداقل دو بازی را تغییر می‌دهد (مبدأ تک، مقصد دابل/تریپل) و با شرط ۲ تا ۵ بازی سازگار است.
@@ -2149,7 +2182,7 @@ function generateComplementaryBatchCore(){
  const previousKeys=new Set(previousBatch.map(formKey));
  const appended=chosen.filter(f=>!previousKeys.has(formKey(f)));
  pendingComplementaryForms=appended;
- const singleTarget=new Set([...singleDestinationGames,...chosen.filter(f=>f.complementaryPattern==='single-outcome-coverage').map(f=>Number(f.complementarySourceGame))]).size; // مسابقه‌هایی که تکِ کم‌پوشش را با بازتوزیع مقصد دریافت کردند.
+ const singleTarget=new Set([...singleCoverageGames,...singleDestinationGames,...chosen.filter(f=>f.complementaryPattern==='single-outcome-coverage').map(f=>Number(f.complementarySourceGame))]).size; // مسابقه‌هایی که تکِ کم‌پوشش را با بازتوزیع مقصد دریافت کردند.
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
