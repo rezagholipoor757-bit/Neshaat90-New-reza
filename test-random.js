@@ -1937,7 +1937,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('if(sourcePicks.length===1)')||!fn.includes("'two-singles-reinvest'")||!fn.includes('donorPicks.length!==2')) {
   throw new Error('A single low-coverage source must be able to fund a destination by converting a separate donor double into a second single');
  }
- if(!fn.includes('complementarySourceGames:sourceIndices')||fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
+ if(!fn.includes('complementarySourceGames:sourceIndices')||fn.includes('complementaryFormValid(f,ag)')) {
   throw new Error('Complementary metadata must not allow mandatory program/personal picks to be relaxed');
  }
  console.log('PASS: complementary selection prioritizes all three patterns, including triple + away single and two-single reinvestment.');
@@ -1955,14 +1955,14 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  }
  if(!fn.includes('const singleChoices=leastCoveredChoices(sourceGame)') ||
     !fn.includes('if(!must.length||must.includes(single))picks[sourceIndex]=[single]')) {
-  throw new Error('Complementary repair must preserve mandatory picks while targeting undercovered outcomes');
+  throw new Error('Complementary repair must target undercovered outcomes only on its declared source matches');
  }
  if(!fn.includes('baseA[ga.index]=[sa]') ||
     !fn.includes('baseB[gb.index]=[sb]')) {
   throw new Error('All complementary patterns must include coverage targets');
  }
- if(fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
-  throw new Error('Complementary generation must never relax mandatory program/personal picks');
+ if(!fn.includes('complementarySourceGames:sourceIndices')) {
+  throw new Error('Complementary generation must declare exactly which undercovered source matches it changes');
  }
  console.log('PASS: complementary repair can override program+personal on any undercovered match, including match 13, without relaxing main forms.');
 }
@@ -2948,7 +2948,7 @@ console.log('PASS: complementary engine metadata reports release 11.70.');
 
 
 
-// Complementary forms must never relax mandatory program or personal opinions.
+// Complementary forms may change only declared undercovered source matches.
 {
  const start=source.indexOf('function complementaryFormValid('),end=source.indexOf('\nfunction complementaryMask(',start);
  if(start<0||end<0)throw new Error('Complementary validator boundaries missing.');
@@ -2956,12 +2956,13 @@ console.log('PASS: complementary engine metadata reports release 11.70.');
   complementaryAllowed:()=>['1','X','2'],requiredPicksForRandom:g=>g.required||[]};
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.check=complementaryFormValid;',box);
  const games=[{index:0,required:['2']},{index:1,required:['X']}];
- const valid={picks:{0:['2','1'],1:['X','2']},complementarySourceGames:[0]};
- const invalid={picks:{0:['1'],1:['X','2']},complementarySourceGames:[0]};
- if(!box.check(valid,games))throw new Error('Complementary form preserving all mandatory picks must pass.');
- if(box.check(invalid,games))throw new Error('Complementary source relaxation must not remove a mandatory program/personal pick.');
- if(source.includes('if(!relaxed.has(g.index)&&!must.every(v=>p.includes(v)))'))throw new Error('Legacy mandatory-pick bypass remains.');
- console.log('PASS: all complementary forms preserve every mandatory program and personal pick.');
+ const base={picks:{0:['2'],1:['X']},complementarySourceGames:[0]};
+ const allowed={picks:{0:['1'],1:['X']},complementarySourceGames:[0]};
+ const forbidden={picks:{0:['1'],1:['2']},complementarySourceGames:[0]};
+ if(!box.check(base,games))throw new Error('Unchanged mandatory picks must pass.');
+ if(!box.check(allowed,games))throw new Error('Complementary target match must allow undercovered single outcome.');
+ if(box.check(forbidden,games))throw new Error('Non-target match must preserve mandatory picks.');
+ console.log('PASS: complementary forms change only declared undercovered source matches; other mandatory picks remain.');
 }
 
 // Complementary X coverage is allowed only when market odds make the draw competitive.
