@@ -63,6 +63,8 @@ console.log('PASS: Android export bridge creates a JSON document and writes the 
  let previous=-1;
  for(const column of columns){const at=preview.indexOf(column);if(at<0||at<=previous)throw new Error('OCR preview columns must stay ordered Away, 2, X, 1, Home.');previous=at;}
  if(!preview.includes('dir="ltr"')||!preview.includes("g.odds?.['2']")||!preview.includes("g.odds?.['1']"))throw new Error('OCR preview must use fixed left-to-right direction and keep away/home odds beside their teams.');
+ const oddsMap="const odds=numeric.length>=3?{'1':String(numeric[0].value),'X':String(numeric[1].value),'2':String(numeric[2].value)}:{};";
+ if(!source.includes(oddsMap))throw new Error('OCR odds must map the rightmost number to Home (1), center to Draw (X), and leftmost to Away (2).');
  console.log('PASS: OCR maps the right-side team to Home, left-side team to Away, and preserves each side odds in a fixed visual order.');
 }
 
