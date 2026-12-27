@@ -2996,10 +2996,25 @@ console.log('PASS: complementary engine metadata reports release 11.66.');
  console.log('PASS: actual-result rescue records eligible sources, blocked outcomes, accepted candidates, and all rejection causes.');
 }
 
+// Result analytics must include both program and personal-only match opinions.
+{
+ const start=source.indexOf('function effectiveOpinionPicks('),end=source.indexOf('function renderAnalytics(',start);
+ if(start<0||end<0)throw new Error('effectiveOpinionPicks helper not found');
+ const box={OUT:['1','X','2'],smartBaseFor:g=>g.index===0?'2':'',personalPicksForGame:g=>g.personalPicks||[]};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.resolve=effectiveOpinionPicks;',box);
+ const sample=Array.from({length:13},(_,index)=>({index,opinionMode:index<9?'program':'personal',personalPicks:index<9?[]:['X']}));
+ const resolved=sample.map((g,i)=>box.resolve(g,i));
+ if(resolved.slice(0,9).some(p=>p.length!==1||p[0]!=='2')||resolved.slice(9).some(p=>p.length!==1||p[0]!=='X'))throw new Error('Must resolve all 9 program and 4 personal opinions');
+ const results=Array(8).fill('2').concat(['1','X','X','1','X']);
+ const correct=resolved.filter((p,i)=>p.includes(results[i])).length;
+ if(resolved.length!==13||correct!==11)throw new Error('13-match overall analytics must count personal opinions exactly once');
+ console.log('PASS: overall result analytics includes personal-only matches in the 13-match total.');
+}
+
 // Program opinion analytics must use the same resolved opinion as the match UI,
 // including saved smartBase / recommendation when oddsData.programPick is absent.
 {
- const marker="const resultGames=games.map((g,i)=>({g,i,p:smartBaseFor({...g,index:i}),r:actualResults[i]}))";
+ const marker="const resultGames=games.map((g,i)=>({g,i,p:smartBaseFor({...g,index:i}),r:actualResults[i],effective:effectiveOpinionPicks(g,i)}))";
  if(!source.includes(marker))throw new Error('Program opinion analytics must resolve smartBaseFor(g), not read oddsData.programPick only');
  console.log('PASS: analytics counts the resolved program opinion even when it is stored outside oddsData.programPick.');
 }
