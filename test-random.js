@@ -1567,20 +1567,17 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const result=box.enforceRandomSupplementCoverage(forms,[game],100,{mode:'combined'});
  if(result.complete!==false||result.report[0].counts.X!==0)throw new Error('Coverage report must flag the missing X triple outcome for a mandatory 1+2 game: '+JSON.stringify(result));
 }
-// An explicitly saved program pick must take precedence over a freshly calculated recommendation.
+// A fresh odds-based recommendation must replace a previously cached calculated pick; explicit bases and confirmed results remain protected.
 {
- const start=source.indexOf('function smartBaseFor(');
- const end=source.indexOf('\nfunction renderSmartGroups(',start);
+ const start=source.indexOf('function smartBaseFor('),end=source.indexOf('\nfunction renderSmartGroups(',start);
  if(start<0||end<0)throw new Error('smartBaseFor boundaries missing');
- const box={OUT:['1','X','2'],oddsData:{0:{programPick:'1'}},smartRecommendation:()=>({pick:'2'})};
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.smartBaseFor=smartBaseFor;',box);
- const picked=box.smartBaseFor({index:0,smartBase:''});
- if(picked!=='1')throw new Error('Saved program pick must not be overwritten by calculated recommendation');
- const personal=box.smartBaseFor({index:0,smartBase:'X'});
- if(personal!=='X')throw new Error('Explicit game base must remain highest priority');
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'1'},1:{programPick:'2',stale:true,programPickSaved:true}},smartRecommendation:(g,i)=>i===0?{pick:'X'}:null,hasCountableActualResult:()=>false};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.smartBaseFor=smartBaseFor;',box);
+ if(box.smartBaseFor({index:0,smartBase:''})!=='X')throw new Error('Fresh odds-based draw recommendation must replace a cached program pick.');
+ if(box.smartBaseFor({index:1,smartBase:''})!=='2')throw new Error('A saved pick for the same stale fixture should remain a fallback when no fresh probability exists.');
+ if(box.smartBaseFor({index:0,smartBase:'2'})!=='2')throw new Error('Explicit program base must remain highest priority.');
 }
-console.log('PASS: explicit saved program picks retain priority over recalculated recommendations.');
+console.log('PASS: fresh odds-based recommendations update cached picks while explicit bases remain protected.');
 
 
 // Regression from the user's real 13-match backup: the three program-picked-away matches
@@ -2892,10 +2889,10 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۶۷') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.67.');
+if (!html.includes('نسخه ۱۱.۶۸') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
+  throw new Error('Visible app header version does not match release 11.68.');
 }
-console.log('PASS: visible app header displays release 11.67 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.68 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2903,8 +2900,8 @@ console.log('PASS: visible app header displays release 11.67 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.67'")) throw new Error('Complementary engine metadata version does not match release 11.67.');
-console.log('PASS: complementary engine metadata reports release 11.67.');
+if (!source.includes("appVersion:'11.68'")) throw new Error('Complementary engine metadata version does not match release 11.68.');
+console.log('PASS: complementary engine metadata reports release 11.68.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2988,7 +2985,7 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
 
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.67'"))throw new Error('Complementary metadata must report release 11.67.');
+ if(!source.includes("appVersion:'11.68'"))throw new Error('Complementary metadata must report release 11.68.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.50 and actual-result rescue diagnostics are visible.');
@@ -3128,19 +3125,24 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
  console.log('PASS: photo fixtures are program-only, remaining configured slots are blank personal-only, and generator respects per-match opinion source.');
 }
 
-// Regression: when the program's sole base opinion is a home/away win,
-// draw must retain a meaningful minimum share in complementary weighting.
+// Complementary weighting must follow the actual market probabilities, without a forced draw minimum.
 {
  const start=source.indexOf('function baseWeightsForGame('),end=source.indexOf('\nfunction rotationCountsForGame(',start);
  if(start<0||end<0)throw new Error('baseWeightsForGame function not found');
- const box={OUT:['1','X','2'],oddsData:{0:{programPick:'1',prob:{'1':75,X:8,'2':17}},1:{programPick:'2',prob:{'1':12,X:7,'2':81}}},requiredPicksForRandom:()=>[]};
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.getWeights=baseWeightsForGame;',box);
- for(const index of [0,1]){
-  const w=box.getWeights({index,allowed:['1','X','2'],opinionMode:'both'}, {'1':70,X:15,'2':15});
-  if(w.X<19.999||Math.abs(w['1']+w.X+w['2']-100)>1e-8)throw new Error('Draw must receive at least 20% complementary weight when program base is a single-side win.');
- }
- const personal=box.getWeights({index:0,allowed:['1','X','2'],opinionMode:'personal'}, {'1':70,X:15,'2':15});
- if(personal.X>=20)throw new Error('Program-only draw boost must not override personal-only matches.');
- console.log('PASS: draw gets a 20% minimum complementary weight for single home/away program picks only.');
+ const box={OUT:['1','X','2'],oddsData:{0:{prob:{'1':75,X:8,'2':17}},1:{prob:{'1':12,X:7,'2':81}}},requiredPicksForRandom:()=>[]};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.getWeights=baseWeightsForGame;',box);
+ const low=box.getWeights({index:0,allowed:['1','X','2'],opinionMode:'both'},{'1':33,X:33,'2':34});
+ if(Math.abs(low.X-8)>1e-8||Math.abs(low['1']-75)>1e-8)throw new Error('Low draw probability must not be artificially increased.');
+ const high=box.getWeights({index:1,allowed:['1','X','2'],opinionMode:'both'},{'1':33,X:33,'2':34});
+ if(Math.abs(high.X-7)>1e-8||Math.abs(high['2']-81)>1e-8)throw new Error('High away probability must remain dominant in complementary weighting.');
 }
+// Draw quota is zero on low-draw nights and becomes eligible only when odds make X genuinely competitive.
+{
+ const start=source.indexOf('function randomSupplementQuotas('),end=source.indexOf('\nfunction baseWeightsForGame(',start);
+ const box={OUT:['1','X','2'],oddsData:{0:{prob:{'1':75,X:8,'2':17}},1:{prob:{'1':34,X:36,'2':30}}}};
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.quotas=randomSupplementQuotas;',box);
+ const low=box.quotas({index:0},300,'1'),high=box.quotas({index:1},300,'1');
+ if(low.X!==0)throw new Error('Low market draw probability must not create mandatory X forms.');
+ if(!(high.X>0))throw new Error('Competitive market draw probability should allow X coverage.');
+}
+console.log('PASS: complementary draw weighting and quotas follow odds; low-draw matches are not forced to include X.');
