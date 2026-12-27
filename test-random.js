@@ -3127,3 +3127,20 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
  if(!source.includes('function setGameOpinionMode(i,mode)'))throw new Error('Manual opinion mode selector is missing.');
  console.log('PASS: photo fixtures are program-only, remaining configured slots are blank personal-only, and generator respects per-match opinion source.');
 }
+
+// Regression: when the program's sole base opinion is a home/away win,
+// draw must retain a meaningful minimum share in complementary weighting.
+{
+ const start=source.indexOf('function baseWeightsForGame('),end=source.indexOf('\nfunction rotationCountsForGame(',start);
+ if(start<0||end<0)throw new Error('baseWeightsForGame function not found');
+ const box={OUT:['1','X','2'],oddsData:{0:{programPick:'1',prob:{'1':75,X:8,'2':17}},1:{programPick:'2',prob:{'1':12,X:7,'2':81}}},requiredPicksForRandom:()=>[]};
+ vm.createContext(box);
+ vm.runInContext(source.slice(start,end)+';this.getWeights=baseWeightsForGame;',box);
+ for(const index of [0,1]){
+  const w=box.getWeights({index,allowed:['1','X','2'],opinionMode:'both'}, {'1':70,X:15,'2':15});
+  if(w.X<19.999||Math.abs(w['1']+w.X+w['2']-100)>1e-8)throw new Error('Draw must receive at least 20% complementary weight when program base is a single-side win.');
+ }
+ const personal=box.getWeights({index:0,allowed:['1','X','2'],opinionMode:'personal'}, {'1':70,X:15,'2':15});
+ if(personal.X>=20)throw new Error('Program-only draw boost must not override personal-only matches.');
+ console.log('PASS: draw gets a 20% minimum complementary weight for single home/away program picks only.');
+}
