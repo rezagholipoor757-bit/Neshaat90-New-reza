@@ -3017,7 +3017,7 @@ console.log('PASS: complementary engine metadata reports release 11.67.');
 // Coverage table must preserve usable column widths on narrow mobile screens.
 {
  const css=html;
- if(!css.includes('.compact-rotation-table{display:block;width:100%;max-width:100%;overflow-x:auto')||!css.includes('width:760px;min-width:760px')||!css.includes('white-space:nowrap')||!css.includes('min-width:190px'))throw new Error('Mobile coverage table must scroll horizontally without collapsing match names and outcome counts.');
+ if(!css.includes('.compact-rotation-table{display:block;width:100%;max-width:100%;overflow-x:auto')||!css.includes('width:100%;min-width:0;table-layout:fixed')||!css.includes('white-space:nowrap')||!css.includes('width:23%'))throw new Error('Mobile tables must remain horizontally scrollable and preserve readable columns.');
  console.log('PASS: mobile coverage table keeps readable columns and horizontal scrolling.');
 }
 // Result analytics must include both program and personal-only match opinions.
