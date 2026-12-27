@@ -3140,10 +3140,11 @@ console.log('PASS: complementary engine metadata reports release 11.68.');
  const box={OUT:['1','X','2'],oddsData:{
   0:{prob:{'1':34,X:36,'2':30}},
   1:{prob:{'1':60,X:15,'2':25}},
-  2:{prob:{'1':50,X:30,'2':20}}
+  2:{prob:{'1':50,X:30,'2':20}},
+  3:{prob:{'1':34,X:30,'2':36}}
  }};
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.recommend=smartRecommendation;',box);
  if(box.recommend({},0)?.pick!=='X')throw new Error('When market odds put X first, the program must choose X.');
- if(box.recommend({},1)?.pick!=='1'||box.recommend({},2)?.pick!=='1')throw new Error('When market odds favor a win, the program must not force a draw.');
+ if(box.recommend({},1)?.pick!=='1'||box.recommend({},2)?.pick!=='1'||box.recommend({},3)?.pick!=='2')throw new Error('When market odds favor a win, the program must not force a draw even when X is close.');
 }
 console.log('PASS: program selects X only when odds make draw the leading or near-leading result.');
