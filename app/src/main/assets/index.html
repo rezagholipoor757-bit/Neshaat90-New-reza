@@ -1551,13 +1551,13 @@ function complementaryAllowed(g){
  return OUT.filter(v=>allowed.includes(v)||must.includes(v));
 }
 function complementaryFormValid(f,ag){
- // انتخاب‌های اجباری برنامه و شخصی در فرم مکمل هم دقیقاً مانند فرم اصلی غیرقابل‌حذف‌اند.
- // relaxedRequiredGames فقط برای ساخت نامزد استفاده می‌شد و نباید اعتبارسنجی را دور بزند.
+ // فرم مکمل فقط در مسابقه(های) هدف اجازه تغییر نظر پایه را دارد؛ بقیه مسابقات باید انتخاب اجباری را حفظ کنند.
+ const relaxed=new Set(Array.isArray(f.complementarySourceGames)?f.complementarySourceGames:[Number(f.complementarySourceGame)]);
  for(const g of ag){
   const p=f.picks?.[g.index]||[],must=requiredPicksForRandom(g),allowed=complementaryAllowed(g);
   if(!p.length||p.some(v=>!valid(v)||!allowed.includes(v)))return false;
   if(complementaryLocked(g)&&!(p.length===1&&p[0]===(OUT.includes(g.fixedPick)?g.fixedPick:'1')))return false;
-  if(!must.every(v=>p.includes(v)))return false;
+  if(!relaxed.has(g.index)&&!must.every(v=>p.includes(v)))return false;
  }
  return true;
 }
@@ -1746,7 +1746,7 @@ function generateComplementaryBatchCore(){
   for(const single of singleChoices){
    // تکِ مکمل می‌تواند نتیجه کم‌پوششی باشد که در فرم مبدأ انتخاب نشده است؛ این همان جبران خطاست.
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
-   if(!must.length||must.includes(single))picks[sourceIndex]=[single];
+   picks[sourceIndex]=[single];
    // حتی اگر فرم مبدأ در همه بازی‌ها تک‌انتخابی باشد، تغییر یک نتیجه کم‌پوشش یک مکمل واقعی و هم‌قیمت می‌سازد.
    push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage');
    // Candidate affordability is enforced by push(): loose price bands may fund a destination from a single source, while production price bands require a double source.
@@ -1788,7 +1788,7 @@ function generateComplementaryBatchCore(){
      const donorChoices=leastCoveredChoices(donor).filter(v=>!donorPicks.includes(v));
      for(const donorSingle of donorChoices){
       const base={};for(const g of ag)base[g.index]=[...(source.picks?.[g.index]||[])];
-      if(!requiredPicksForRandom(sourceGame).length||requiredPicksForRandom(sourceGame).includes(single))base[sourceIndex]=[single];if(!requiredPicksForRandom(donor).length||requiredPicksForRandom(donor).includes(donorSingle))base[donor.index]=[donorSingle];
+      base[sourceIndex]=[single];base[donor.index]=[donorSingle];
       for(const d of destinations){
        if(d===sourceIndex||d===donor.index)continue;
        const destination=ag.find(g=>g.index===d),old=base[d]||[];
