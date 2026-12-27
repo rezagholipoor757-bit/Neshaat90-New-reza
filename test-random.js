@@ -1545,7 +1545,7 @@ console.log('PASS: optional outcomes now obey minimumByOutcome quotas even with 
  const enforceStart=source.indexOf('function enforceRandomSupplementCoverage(');
  if(start<0||end<0||enforceStart<0)throw new Error('Mandatory-double enforcement test boundaries missing');
  const box={
-  OUT:['1','X','2'],
+  OUT:['1','X','2'],oddsData:{0:{prob:{'1':34,X:36,'2':30}}},
   requiredPicksForRandom:g=>g.personalPicks||[],
   isGameVoided:()=>false,
   randomSupplementQuotas:(g,total,primary)=>primary==='1'?{'1':0,X:Math.ceil(total*.27),'2':Math.ceil(total*.17)}:{'1':Math.ceil(total*.17),X:Math.ceil(total*.27),'2':0},
