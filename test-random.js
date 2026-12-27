@@ -1930,8 +1930,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('if(sourcePicks.length===1)')||!fn.includes("'two-singles-reinvest'")||!fn.includes('donorPicks.length!==2')) {
   throw new Error('A single low-coverage source must be able to fund a destination by converting a separate donor double into a second single');
  }
- if(!fn.includes('complementarySourceGames:sourceIndices')||fn.includes('complementaryFormValid(f,ag)')) {
-  throw new Error('Complementary metadata must not allow mandatory program/personal picks to be relaxed');
+ if(!fn.includes('complementarySourceGames:sourceIndices')||!fn.includes('complementaryFormValid(f,ag)')) {
+  throw new Error('Complementary candidates must declare target matches and validate non-target mandatory picks');
  }
  console.log('PASS: complementary selection prioritizes all three patterns, including triple + away single and two-single reinvestment.');
 }
