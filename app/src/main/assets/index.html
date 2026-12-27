@@ -548,8 +548,17 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
  const probability=!market.stale&&market.prob&&typeof market.prob==='object'?market.prob:null;
  const weights={};let sum=0;
  for(const v of OUT){const raw=allowed.includes(v)?Number(probability?.[v]??fallback?.[v]??0):0;weights[v]=Number.isFinite(raw)&&raw>0?raw:0;sum+=weights[v];}
- if(sum<=0){for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;return weights;}
- for(const v of OUT)weights[v]=weights[v]/sum*100;
+ if(sum<=0){for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;sum=100;}
+ else for(const v of OUT)weights[v]=weights[v]/sum*100;
+ // اگر نظر پایه فقط برد یک سمت باشد، مساوی نباید زیر وزن حداقلی پنهان شود.
+ // حداقل ۲۰٪ برای X از وزن دو برد به نسبت احتمالشان تأمین می‌شود؛ انتخاب پایه دست‌نخورده می‌ماند.
+ const configured=smartConfig?.baseByIndex?.[g.index];
+ const programPick=OUT.includes(configured)?configured:(OUT.includes(market.programPick)?market.programPick:(OUT.includes(g.smartBase)?g.smartBase:''));
+ if(g.opinionMode!=='personal'&&(programPick==='1'||programPick==='2')&&allowed.includes('X')&&weights.X<20){
+  const remaining=weights['1']+weights['2'],take=20-weights.X;
+  if(remaining>0){weights['1']-=take*(weights['1']/remaining);weights['2']-=take*(weights['2']/remaining);}
+  weights.X=20;
+ }
  return weights;
 }
 function rotationCountsForGame(index,priorSnapshot=null){
