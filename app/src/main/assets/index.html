@@ -303,7 +303,7 @@ function hasCountableActualResult(index){if(!valid(actualResults[index]))return 
 function setGameVoided(i,on){const g=games[i];if(!g)return;const label=`مسابقه ${i+1} (${g.home||'میزبان'} - ${g.away||'میهمان'})`;if(on&&!confirm(`${label} در تمام فرم‌های رندوم خنثی شود؟ این مسابقه از چرخش و ارزیابی خارج می‌شود و سایر مسابقات تغییر نمی‌کنند.`))return;g.voided=!!on;if(g.voided){delete actualResults[i];delete manualActualResults[i];}save();renderGames();renderAnalytics();renderForms()}
 function active(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled&&!g.voided)}
 function randomGenerationGames(){return games.map((g,index)=>normalizeGame(g,index)).filter(g=>g.enabled).map(g=>{if(!g.voided)return g;const fixedPick=OUT.includes(g.fixedPick)?g.fixedPick:(g.allowed||[]).find(v=>OUT.includes(v))||'1';return {...g,voided:true,locked:true,fixedPick,allowed:[fixedPick],personalPicks:[]};})}
-function smartBaseFor(g){if(g?.opinionMode==='personal')return '';const own=g.smartBase||'';if(OUT.includes(own))return own;const data=oddsData[g.index]||{};if(data.stale)return data.programPickSaved&&OUT.includes(data.programPick)?data.programPick:(OUT.includes(g.smartBase)?g.smartBase:'');const saved=data.programPick;if(OUT.includes(saved))return saved;const recommendation=smartRecommendation(g,g.index);return recommendation&&OUT.includes(recommendation.pick)?recommendation.pick:''}
+function smartBaseFor(g){if(g?.opinionMode==='personal')return '';const own=g.smartBase||'';if(OUT.includes(own))return own;const data=oddsData[g.index]||{};if(!hasCountableActualResult(g.index)){const recommendation=smartRecommendation(g,g.index);if(recommendation&&OUT.includes(recommendation.pick))return recommendation.pick;}if(data.stale)return data.programPickSaved&&OUT.includes(data.programPick)?data.programPick:'';return OUT.includes(data.programPick)?data.programPick:''}
 function renderSmartGroups(){const el=$('smartGroupList');if(!el)return;el.innerHTML=smartGroups.length?smartGroups.map((g,i)=>`<div class="row"><span>مسابقات ${g.indices.map(x=>fa(x+1)).join('، ')} ← پایه ${g.base}</span><button type="button" class="danger" onclick="removeSmartGroup(${i})">حذف</button></div>`).join(''):'هنوز گروهی ثبت نشده است.'}
 function addSmartGroup(){const raw=String($('smartGroupGames')?.value||'').trim();const base=$('smartGroupBase')?.value||'1';const nums=[...new Set(raw.split(/[,،\s]+/).filter(Boolean).map(x=>Number(x.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))))))];if(!nums.length||nums.some(n=>!Number.isInteger(n)||n<1||n>games.length))return alert(`شماره مسابقه‌ها باید بین ۱ تا ${games.length} باشد.`);smartGroups=smartGroups.filter(g=>!g.indices.some(i=>nums.includes(i)));smartGroups.push({indices:nums.map(n=>n-1),base});renderSmartGroups();saveSmartSettings();$('smartGroupGames').value='';}
 function removeSmartGroup(i){smartGroups.splice(i,1);renderSmartGroups();saveSmartSettings()}
@@ -468,7 +468,7 @@ function buildFormsExportPayload(){
   const current=allGames[g.index]||{},market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
   const merged={...current,...g,index:g.index};
   const mode=current.opinionMode||'both';
-  const programPick=mode==='personal'?'':(((!market.stale||market.programPickSaved)?market.programPick:'')||(typeof smartBaseFor==='function'?smartBaseFor(merged):'')||merged.smartBase||'');
+  const programPick=mode==='personal'?'':((typeof smartBaseFor==='function'?smartBaseFor(merged):'')||((!market.stale||market.programPickSaved)?market.programPick:'')||merged.smartBase||'');
   const personalPicks=mode==='program'?[]:(Array.isArray(current.personalPicks)?OUT.filter(v=>current.personalPicks.includes(v)):[]);
   const requiredPicks=OUT.filter(v=>(mode!=='program'&&personalPicks.includes(v))||(mode!=='personal'&&v===programPick));
   return {...merged,programPick:valid(programPick)?programPick:'',programOdds:market.odds&&typeof market.odds==='object'?{...market.odds}:null,programProbabilities:market.prob&&typeof market.prob==='object'?{...market.prob}:null,requiredPicks,personalPicks,actualResult:actualResults?.[g.index]||null,isVoided:!!current.voided,gameLocked:!!current.locked};
@@ -529,16 +529,18 @@ function randomCandidateOutcomesForGame(g,smartConfig=null){
  return OUT.filter(v=>allowed.includes(v)||required.includes(v));
 }
 function randomSupplementQuotas(g,targetCount,programPick=null){
- // سهمیه پوشش فقط از تعداد فرم و انتخاب‌های پایه تعیین می‌شود؛ ضرایب بازار در چرخش نقشی ندارند.
- const total=Math.max(0,Number(targetCount)||0);
- const primary=OUT.includes(programPick)?programPick:'';
- const scale=total/300;
- const xFloor=Math.min(total,Math.ceil(81*scale));
- const otherFloor=Math.min(total,Math.ceil(51*scale));
+ // سهمیه X فقط وقتی فعال می‌شود که احتمال بازار مساوی واقعاً رقابتی باشد؛ هیچ سهمیه اجباری برای شب‌های بدون مساوی نداریم.
+ const total=Math.max(0,Number(targetCount)||0),primary=OUT.includes(programPick)?programPick:'';
+ const scale=total/300,otherFloor=Math.min(total,Math.ceil(51*scale));
+ const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{},p=market.prob||{};
+ const vals={'1':Number(p['1']),X:Number(p.X),'2':Number(p['2'])},sum=OUT.reduce((n,v)=>n+(Number.isFinite(vals[v])&&vals[v]>0?vals[v]:0),0);
+ const probs=sum>0?Object.fromEntries(OUT.map(v=>[v,Math.max(0,Number.isFinite(vals[v])?vals[v]:0)/sum*100])):null;
+ const drawStrong=!!probs&&probs.X>=22&&probs.X>=Math.max(probs['1'],probs['2'])-10;
+ const xFloor=primary==='X'||!drawStrong?0:Math.min(total,Math.ceil(total*Math.min(.18,Math.max(.06,probs.X/100*.55))));
  if(primary==='1')return {'1':0,X:xFloor,'2':otherFloor};
  if(primary==='2')return {'1':otherFloor,X:xFloor,'2':0};
  if(primary==='X')return {'1':otherFloor,X:0,'2':otherFloor};
- return {'1':xFloor,X:xFloor,'2':xFloor};
+ return {'1':otherFloor,X:xFloor,'2':otherFloor};
 }
 function baseWeightsForGame(g,fallback,smartConfig=null){
  // احتمال بازار مبنای وزن گزینه‌های تکمیلی است؛ انتخاب‌های اجباری هرگز حذف نمی‌شوند.
@@ -550,15 +552,7 @@ function baseWeightsForGame(g,fallback,smartConfig=null){
  for(const v of OUT){const raw=allowed.includes(v)?Number(probability?.[v]??fallback?.[v]??0):0;weights[v]=Number.isFinite(raw)&&raw>0?raw:0;sum+=weights[v];}
  if(sum<=0){for(const v of OUT)weights[v]=allowed.includes(v)?100/Math.max(1,allowed.length):0;sum=100;}
  else for(const v of OUT)weights[v]=weights[v]/sum*100;
- // اگر نظر پایه فقط برد یک سمت باشد، مساوی نباید زیر وزن حداقلی پنهان شود.
- // حداقل ۲۰٪ برای X از وزن دو برد به نسبت احتمالشان تأمین می‌شود؛ انتخاب پایه دست‌نخورده می‌ماند.
- const configured=smartConfig?.baseByIndex?.[g.index];
- const programPick=OUT.includes(configured)?configured:(OUT.includes(market.programPick)?market.programPick:(OUT.includes(g.smartBase)?g.smartBase:''));
- if(g.opinionMode!=='personal'&&(programPick==='1'||programPick==='2')&&allowed.includes('X')&&weights.X<20){
-  const remaining=weights['1']+weights['2'],take=20-weights.X;
-  if(remaining>0){weights['1']-=take*(weights['1']/remaining);weights['2']-=take*(weights['2']/remaining);}
-  weights.X=20;
- }
+ // وزن گزینه‌های تکمیلی دقیقاً از احتمال‌های بازار می‌آید؛ هیچ حداقل مصنوعی برای مساوی اعمال نمی‌شود.
  return weights;
 }
 function rotationCountsForGame(index,priorSnapshot=null){
@@ -614,7 +608,7 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   if(g.locked||g.voided)continue;
   const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{};
   const configuredProgram=smartConfig?.baseByIndex?.[g.index];
-  const programPick=OUT.includes(configuredProgram)?configuredProgram:(market.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'');
+  const programPick=OUT.includes(configuredProgram)?configuredProgram:((typeof smartBaseFor==='function'?smartBaseFor(g):'')||market.programPick||g.smartBase||'');
   const required=OUT.filter(v=>(Array.isArray(g.personalPicks)&&g.personalPicks.includes(v))||v===programPick);
   // انتخاب‌های اجباری حتی اگر در فهرست مجاز پایه نباشند، باید در سهمیه چرخش ثبت شوند؛ تست رگرسیون این حالت در test-random.js اجرا می‌شود.
   const baseAllowed=OUT.filter(v=>(g.allowed||OUT).includes(v)||required.includes(v));
@@ -624,7 +618,7 @@ function createRandomBatchRotation(ag,targetCount,smartConfig=null){
   const optional=allowed.filter(v=>!required.includes(v));
   const quotas=randomSupplementQuotas(g,targetCount,programPick);
   const tierFloor={};
-  for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:(optional.includes(v)?(quotas[v]||Math.max(1,Math.ceil(targetCount*.12))):0);
+  for(const v of allowed)tierFloor[v]=required.includes(v)?targetCount:(optional.includes(v)?(quotas[v]||(v==='X'?0:Math.max(1,Math.ceil(targetCount*.12)))):0);
   const tripleOnlyOutcomes={};for(const v of optional)tripleOnlyOutcomes[v]=required.length===2;state[g.index]={counts:{'1':0,X:0,'2':0},coverage:{'1':0,X:0,'2':0},sizeCounts:{2:0,3:0},total:0,minimumCoverage:0,minimumByOutcome:tierFloor,tripleOnlyOutcomes,maximumByOutcome:{}};
  }
  return state;
@@ -917,7 +911,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
   const optional=OUT.filter(v=>!baseRequired.includes(v)&&(target.allowed?.length===1||baseRequired.length===2||target.allowed?.includes(v)));
   const quotas=randomSupplementQuotas(target,targetCount,dominantPrimary(target.index));
   for(const outcome of optional){
-   const floor=quotas[outcome]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12);
+   const floor=quotas[outcome]||(outcome==='X'?0:Math.ceil(Math.max(0,Number(targetCount)||0)*.12));
    let guard=0;
    while(countOutcome(target.index,outcome)<floor&&guard++<forms.length*2&&transfers<maxTransfers){
     let best=null,bestScore=-Infinity;
@@ -932,7 +926,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
       const donorRequired=requiredOf(donor,form);
       if(donorRequired.length>donorSize-1)continue;
       const donorQuotas=randomSupplementQuotas(donor,targetCount,dominantPrimary(donor.index));
-      const removable=donorPicks.filter(v=>!donorRequired.includes(v)&&countOutcome(donor.index,v)>(donorQuotas[v]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12)));
+      const removable=donorPicks.filter(v=>!donorRequired.includes(v)&&countOutcome(donor.index,v)>(donorQuotas[v]||(v==='X'?0:Math.ceil(Math.max(0,Number(targetCount)||0)*.12))));
       for(const remove of removable){
        const nextTarget=OUT.filter(v=>targetPicks.includes(v)||v===outcome);
        const nextDonor=OUT.filter(v=>donorPicks.includes(v)&&v!==remove);
@@ -953,7 +947,7 @@ function enforceRandomSupplementCoverage(forms,ag,targetCount,smartConfig=null){
   }
  }
  const report=eligible.map(g=>{const required=[...new Set([...requiredPicksForRandom(g,smartConfig),dominantPrimary(g.index)].filter(v=>OUT.includes(v)))],quotas=randomSupplementQuotas(g,targetCount,dominantPrimary(g.index));return {index:g.index,required,quotas,counts:{...coverage[g.index]}};});
- return {floor:Math.ceil(Math.max(0,Number(targetCount)||0)*.12),transfers,report,complete:report.every(row=>OUT.filter(v=>!row.required.includes(v)&&(ag.find(g=>g.index===row.index)?.allowed?.length===1||row.required.length===2||ag.find(g=>g.index===row.index)?.allowed?.includes(v))).every(v=>row.counts[v]>=(row.quotas[v]||Math.ceil(Math.max(0,Number(targetCount)||0)*.12))))};
+ return {floor:Math.ceil(Math.max(0,Number(targetCount)||0)*.12),transfers,report,complete:report.every(row=>OUT.filter(v=>!row.required.includes(v)&&(ag.find(g=>g.index===row.index)?.allowed?.length===1||row.required.length===2||ag.find(g=>g.index===row.index)?.allowed?.includes(v))).every(v=>row.counts[v]>=(row.quotas[v]||(v==='X'?0:Math.ceil(Math.max(0,Number(targetCount)||0)*.12)))))};
 }
 async function generateBestRandom(ag,count,min,max,w,budget,existingForms=forms,smartConfig=null){const hint=$('randomHint');const started=Date.now(),plans=randomPlans(ag,min,max,smartConfig);if(!plans.length)return {made:[],reason:'هیچ ترکیب قیمتی در بازه انتخاب‌شده و با قفل‌های فعلی وجود ندارد.'};const level=$('searchLevel')?.value||'precise',objective=$('bestObjective')?.value||'balanced',profile=searchProfile(level),poolSize=Math.min(profile.pool,Math.max(180,count*2)),scenarioCount=profile.scenarios;const scenarios=await simulateRandomScenarios(ag,w,scenarioCount,smartConfig),pool=[],seen=new Set(existingForms.map(formKey)),poolRotation=createRandomBatchRotation(ag,poolSize,smartConfig),poolStructureRotation=createRandomBatchRotation(ag,poolSize,smartConfig),priorRotationSnapshot=Object.fromEntries(ag.map(g=>[g.index,rotationCountsForGame(g.index)]));let attempts=0;const maxAttempts=Math.min(poolSize*6,Math.max(poolSize*4,count*12));for(;attempts<maxAttempts&&pool.length<poolSize;attempts++){if(attempts>0&&attempts%10===0)await yieldToUI();const targetPriceMode=Array.isArray(smartConfig?.targetPrices)&&smartConfig.targetPrices.length>0;const f=makeRandomCandidate(ag,plans,w,attempts%plans.length,smartConfig,poolRotation,poolStructureRotation,priorRotationSnapshot);if(!f)continue;const key=formKey(f);if(seen.has(key))continue;seen.add(key);recordRandomBatchRotation(f,ag,poolRotation);recordRandomBatchRotation(f,ag,poolStructureRotation);f.simCoverage=scenarioCoverage(f,scenarios,ag);f.probabilityLog=f.qualityScore;pool.push(f)}
 // معیارها در یک مقیاس مشترک قرار می‌گیرند؛ احتمال خامِ حاصل‌ضرب معمولاً بسیار کوچک‌تر از پوشش است.
@@ -1457,7 +1451,7 @@ function proposeCoverageRepair(options={}){
   if(typeof baseWeightsForGame==='function'){try{weights=baseWeightsForGame(g,weights)||weights;}catch(e){}}
   const weightSum=permitted.reduce((n,v)=>n+Math.max(0,Number(weights[v])||0),0)||permitted.length;
   const normalized=Object.fromEntries(OUT.map(v=>[v,permitted.includes(v)?(Math.max(0,Number(weights[v])||0)||1)/weightSum:0]));
-  const program=data.programPick||(typeof smartBaseFor==='function'?smartBaseFor(g):'')||g.smartBase||'';
+  const program=(typeof smartBaseFor==='function'?smartBaseFor(g):'')||data.programPick||g.smartBase||'';
   const mainPick=OUT.includes(program)?program:required.find(v=>OUT.includes(v))||OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,permitted[0]);
   const probs=marketSum>0?Object.fromEntries(OUT.map(v=>[v,market[v]/marketSum])):normalized;
   const entropy=-permitted.reduce((n,v)=>{const p=probs[v]||0;return n+(p>0?p*Math.log(p):0)},0)/Math.log(Math.max(2,permitted.length));
@@ -1470,6 +1464,7 @@ function proposeCoverageRepair(options={}){
    if(required.includes(value))continue;
    const quotaTarget=Number(quota[value])||0,probability=probs[value]||normalized[value]||0;
    const riskFactor=.88+.24*risk,probabilityFactor=.9+.2*clamp(probability*permitted.length,0,1.5);
+   if(value==='X'&&quotaTarget<=0)continue;
    const target=Math.min(base.length,Math.max(1,Math.ceil(quotaTarget*riskFactor*probabilityFactor)));
    targets[g.index][value]=target;
    const deficit=Math.max(0,target-(coverage[g.index][value]||0));
@@ -2523,7 +2518,7 @@ function renderOdds(){
   // نمایش نظر برنامه باید دقیقاً از همان منبعی خوانده شود که گزارش تحلیل می‌خواند.
   // قبلاً کارت فقط recommendation تازه را نشان می‌داد، اما آمار smartBaseFor را؛
   // بنابراین نظر ذخیره‌شده/قدیمی می‌توانست در یک صفحه حاضر و در آمار غایب باشد.
-  if(recommendation&&!hasCountableActualResult(i)&&!o?.programPick){oddsData[i]={...(o||{}),programPick:recommendation.pick,programPickAt:new Date().toISOString()};}
+  if(recommendation&&!hasCountableActualResult(i)&&!g.smartBase){oddsData[i]={...(o||{}),programPick:recommendation.pick,programPickAt:new Date().toISOString(),programPickSaved:false};}
   const programPick=smartBaseFor({...g,index:i});
   const matchingRecommendation=recommendation&&recommendation.pick===programPick?recommendation:null;
   const smartView=programPick?`<div class="notice"><b>نظر برنامه:</b> ${programPick}<br><small>${matchingRecommendation?(matchingRecommendation.hasStats?'با استفاده از آمار فرم اخیر و رودررو':'فعلاً فقط بر پایه ضرایب بازار؛ آمار تیمی دریافت نشده است.'):'نظر ثبت‌شده برنامه؛ مبنای همین نظر در گزارش تحلیل هم استفاده می‌شود.'}</small></div>`:'';
@@ -2531,7 +2526,7 @@ function renderOdds(){
   return `<div class="game"><b>${fa(i+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</b>${result}${smartView}${personalView}<div class="grid3"><div><label>ضریب ۱</label><input id="manual_${i}_1" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 2.10" value="${odds['1']||''}"></div><div><label>ضریب X</label><input id="manual_${i}_X" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 3.20" value="${odds.X||''}"></div><div><label>ضریب ۲</label><input id="manual_${i}_2" type="text" inputmode="decimal" dir="ltr" autocomplete="off" placeholder="مثلاً 3.50" value="${odds['2']||''}"></div></div><button class="secondary" onclick="saveManualOdds(${i})">ذخیره ضرایب دستی</button></div>`;
  }).join('');
  renderOpinionAudit();
- if(Object.values(oddsData).some(o=>o?.programPick&&!o?.programPickSaved)){Object.values(oddsData).forEach(o=>{if(o?.programPick)o.programPickSaved=true});save();}
+
 }
 
 
