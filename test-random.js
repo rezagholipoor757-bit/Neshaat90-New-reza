@@ -1933,7 +1933,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 
 // Three-stage complementary selection must actually retain representatives of each pattern.
 {
- const start=source.indexOf('function generateComplementaryBatch(){');
+ const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
  if(start<0||end<0)throw new Error('Complementary generator boundaries missing');
  const fn=source.slice(start,end);
