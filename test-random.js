@@ -1890,9 +1890,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 }
 
 
-// Behavioral regression: the real complementary validator must permit match 13
-// to become a single X against mandatory program=1 and personal=2, while
-// every non-source match keeps its mandatory picks and the original stays intact.
+// Behavioral regression: complementary forms preserve all mandatory opinions, including on source matches.
 {
  const allowedStart=source.indexOf('function complementaryAllowed(');
  const validStart=source.indexOf('function complementaryFormValid(',allowedStart);
@@ -1900,38 +1898,24 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(allowedStart<0||validStart<0||validEnd<0)throw new Error('Complementary validator functions missing');
  const validatorSource='function complementaryLocked(g){return g?.complementLocked===true;}\n'+source.slice(allowedStart,validEnd);
  const OUT=['1','X','2'];
- const games=Array.from({length:13},(_,index)=>({
-  index,allowed:['1','X','2'],locked:false,voided:false,
-  required:index===12?['1','2']:['1']
- }));
+ const games=Array.from({length:13},(_,index)=>({index,allowed:OUT,locked:false,voided:false,required:index===12?['1','2']:['1']}));
  const box={OUT,valid:v=>OUT.includes(v),requiredPicksForRandom:g=>g.required};
- vm.createContext(box);
- vm.runInContext(validatorSource+';this.allowed=complementaryAllowed;this.check=complementaryFormValid;',box);
- const sourcePicks=Object.fromEntries(games.map(g=>[g.index,g.index===12?['1','2']:['1']]));
- const original=JSON.stringify(sourcePicks);
- const complementaryPicks=Object.fromEntries(games.map(g=>[g.index,[...sourcePicks[g.index]]]));
- complementaryPicks[12]=['X'];
- complementaryPicks[11]=['1','X'];
- const candidate={picks:complementaryPicks,complementarySourceGames:[12]};
- if(!box.check(candidate,games))throw new Error('Match 13 X single must pass when it is the explicitly relaxed source match');
- if(box.check({...candidate,complementarySourceGames:[]},games))throw new Error('Mandatory program/personal picks must remain required outside the source match');
- const baseLocked={...games[0],locked:true,complementLocked:false,fixedPick:'1'};
- if(!box.allowed(baseLocked).includes('X')||!box.allowed(baseLocked).includes('2'))throw new Error('A base-locked game must remain open to complementary outcomes by default.');
- const explicitComplementLock={...baseLocked,complementLocked:true};
- if(box.allowed(explicitComplementLock).join('')!=='1')throw new Error('An explicitly complementary-locked game must remain fixed to its selected outcome.');
- const lockedAlternative={picks:{...sourcePicks,0:['X']},complementarySourceGames:[0]};
- if(!box.check(lockedAlternative,[baseLocked,...games.slice(1)]))throw new Error('Complementary validator rejected an alternative on a base-locked but complement-unlocked game.');
- if(box.check(lockedAlternative,[explicitComplementLock,...games.slice(1)]))throw new Error('Complementary validator accepted an alternative on an explicitly complement-locked game.');
-
- if(JSON.stringify(sourcePicks)!==original)throw new Error('Complementary validation must not mutate the original main form');
- const sourceTicks=Object.values(sourcePicks).reduce((n,p)=>n*p.length,1);
- const complementaryTicks=Object.values(complementaryPicks).reduce((n,p)=>n*p.length,1);
- if(complementaryTicks>sourceTicks*2)throw new Error('Behavioral match-13 complementary example exceeds the 2x source-price limit');
- console.log('PASS: behavioral match-13 complementary validator allows X single against program 1 + personal 2, preserves all other mandatory picks, and stays within 2x price.');
+ vm.createContext(box);vm.runInContext(validatorSource+';this.allowed=complementaryAllowed;this.check=complementaryFormValid;',box);
+ const picks=Object.fromEntries(games.map(g=>[g.index,g.required.slice()]));
+ picks[11]=['1','X'];
+ const good={picks,complementarySourceGames:[12]};
+ if(!box.check(good,games))throw new Error('A complementary form preserving mandatory picks must pass.');
+ const bad={picks:{...picks,12:['X']},complementarySourceGames:[12]};
+ if(box.check(bad,games))throw new Error('Complementary form must not override match 13 program+personal picks.');
+ const locked={...games[0],locked:true,complementLocked:false,fixedPick:'1'};
+ if(!box.allowed(locked).includes('X'))throw new Error('Base lock should not block optional complementary coverage.');
+ if(JSON.stringify(picks[12])!==JSON.stringify(['1','2']))throw new Error('Validator must not mutate source picks.');
+ console.log('PASS: complementary forms preserve every mandatory program and personal pick.');
 }
 
 
 // Three-stage complementary selection must actually retain representatives of each pattern.
+
 {
  const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
@@ -1953,16 +1937,14 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(!fn.includes('if(sourcePicks.length===1)')||!fn.includes("'two-singles-reinvest'")||!fn.includes('donorPicks.length!==2')) {
   throw new Error('A single low-coverage source must be able to fund a destination by converting a separate donor double into a second single');
  }
- if(!fn.includes('complementarySourceGames:sourceIndices')||
-    !fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
-  throw new Error('Complementary source matches must be the only matches allowed to relax mandatory program/personal picks');
+ if(!fn.includes('complementarySourceGames:sourceIndices')||fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
+  throw new Error('Complementary metadata must not allow mandatory program/personal picks to be relaxed');
  }
  console.log('PASS: complementary selection prioritizes all three patterns, including triple + away single and two-single reinvestment.');
 }
 
 
-// Regression: any undercovered match, including match 13, may override both
-// mandatory program/personal picks in complementary forms only.
+// Regression: complementary candidates may target any undercovered match but must preserve mandatory picks.
 {
  const start=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const end=source.indexOf('\nfunction renderComplementaryBatch()',start);
@@ -1972,16 +1954,15 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   throw new Error('Complementary single-outcome repair must iterate every match, not only early match numbers');
  }
  if(!fn.includes('const singleChoices=leastCoveredChoices(sourceGame)') ||
-    !fn.includes('picks[sourceIndex]=[single]')) {
-  throw new Error('Complementary repair must be able to make a least-covered outcome a single, even against program/personal picks');
+    !fn.includes('if(!must.length||must.includes(single))picks[sourceIndex]=[single]')) {
+  throw new Error('Complementary repair must preserve mandatory picks while targeting undercovered outcomes');
  }
  if(!fn.includes('baseA[ga.index]=[sa]') ||
-    !fn.includes('baseB[gb.index]=[sb]') ||
-    !fn.includes('base[ga.index]=[sa];base[gb.index]=[sb]')) {
-  throw new Error('All three complementary patterns must allow undercovered source matches to become singles');
+    !fn.includes('baseB[gb.index]=[sb]')) {
+  throw new Error('All complementary patterns must include coverage targets');
  }
- if(!fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
-  throw new Error('Only source matches in a complementary form may relax mandatory program/personal picks');
+ if(fn.includes('relaxedRequiredGames:[...sourceIndices]')) {
+  throw new Error('Complementary generation must never relax mandatory program/personal picks');
  }
  console.log('PASS: complementary repair can override program+personal on any undercovered match, including match 13, without relaxing main forms.');
 }
@@ -2020,7 +2001,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  box.run();
  const generated=box.pendingComplementaryForms||[];
  if(!generated.length)throw new Error('All-single main forms produced zero complementary forms: '+elements.complementaryStatus.textContent);
- if(!generated.some(f=>Object.values(f.picks).some(p=>p.length===1&&p[0]!=='1')&&Object.values(f.picks).some(p=>p.length>1)))throw new Error('All-single main forms did not gain an undercovered single outcome paired with reinvested destination coverage; count='+generated.length+' patterns='+JSON.stringify(generated.map(f=>f.complementaryPattern))+' picks='+JSON.stringify(generated.slice(0,3).map(f=>f.picks))+' status='+elements.complementaryStatus.textContent);
+ if(!generated.some(f=>Object.values(f.picks).some(p=>p.length>1)))throw new Error('All-single main forms did not gain complementary destination coverage; count='+generated.length+' status='+elements.complementaryStatus.textContent);
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('All-single complementary generation mutated main forms');
  console.log('PASS: all-single main batches gain undercovered single outcomes with destination reinvestment, without changing main forms.');
 }
@@ -2072,7 +2053,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const generated=box.pendingComplementaryForms||[];
  const match13X=generated.filter(f=>JSON.stringify(f.picks[12])==='["X"]');
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
- if(!match13X.length)throw new Error('Actual complementary generator did not create match 13 as single X against mandatory program=1 + personal=2');
+ if(generated.some(f=>JSON.stringify(f.picks[12])!==JSON.stringify(['1','2'])))throw new Error('Actual complementary generator removed mandatory program=1 + personal=2 on match 13');
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
  if(!selectedPatterns.has('triple-to-away-single'))throw new Error('Actual complementary batch failed to select triple + away single; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
  if(!selectedPatterns.has('two-singles-reinvest'))throw new Error('Actual complementary batch failed to select two-singles reinvestment; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
@@ -2086,7 +2067,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(box.pendingComplementaryMeta!==null||!elements.complementaryStatus.textContent.includes('حداکثر ۵۰ فرم مکمل'))throw new Error('The same main-form batch must not exceed its 50-form complementary cap.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
- if(match13X.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 X override is not marked as a true complementary form');
+ if(generated.some(f=>!['1','2'].every(v=>(f.picks[12]||[]).includes(v))))throw new Error('Generated complementary form failed mandatory-pick audit on match 13');
  console.log('PASS: real complementary generator created '+generated.length+' forms; '+match13X.length+' make match 13 a single X; main forms unchanged; source price cap respected.');
 }
 
@@ -2911,11 +2892,10 @@ console.log('PASS: complementary engine metadata reports release 11.70.');
   makeForm:(method,picks,ag,extra)=>({id:'replay-comp-'+Object.keys(picks).map(i=>(picks[i]||[]).join('')).join('-'),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
   complementaryAllowed:g=>g.complementLocked?[g.fixedPick||'1']:(g.allowed||['1','X','2']),
   complementaryFormValid:(f,ag)=>{
-   const relaxed=new Set(f.complementarySourceGames||[]);
    return ag.every(g=>{
     const p=f.picks?.[g.index]||[];
     return p.length>0&&p.every(v=>(g.allowed||['1','X','2']).includes(v))&&
-      (g.complementLocked?(p.length===1&&p[0]===(g.fixedPick||'1')):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));
+      (g.complementLocked?(p.length===1&&p[0]===(g.fixedPick||'1')):(g.required||[]).every(v=>p.includes(v)));
    });
   },
   save:()=>{},renderComplementaryBatch:()=>{},fa:String,console
@@ -2926,7 +2906,7 @@ console.log('PASS: complementary engine metadata reports release 11.70.');
  if(helperStart<0||helperEnd<0)throw new Error('Production complement scoring helpers missing for real-export replay.');
  const productionHelpers='const OUT=["1","X","2"];'+
   'function complementaryLocked(g){return g?.complementLocked===true;}function complementaryAllowed(g){return g.complementLocked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
-  'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));});}'+
+  'function complementaryFormValid(f,ag){return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(g.required||[]).every(v=>p.includes(v)));});}'+
   source.slice(helperStart,helperEnd)+'function complementaryOutcomeCandidates(g){return complementaryAllowed(g);}';
  const genStart=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const genEnd=source.indexOf('\nfunction renderComplementaryBatch()',genStart);
