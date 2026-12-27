@@ -739,7 +739,7 @@ function smartRecommendation(g,index){
  const floor=Math.min(...OUT.map(v=>score[v]));if(floor<0)for(const v of OUT)score[v]-=floor;
  const sum=OUT.reduce((n,v)=>n+score[v],0);if(!(sum>0))return null;
  const normalized=Object.fromEntries(OUT.map(v=>[v,score[v]/sum*100]));
- const marketPick=OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');const drawSupported=market.X>=22&&market.X>=market['1']&&market.X>=market['2'];const pick=drawSupported?'X':marketPick;
+ const marketPick=OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');const drawSupported=market.X>=22&&market.X>=market['1']&&market.X>=market['2'];const winPick=normalized['1']>=normalized['2']?'1':'2';const pick=drawSupported?'X':(marketPick==='X'?winPick:marketPick);
  const probsText=`۱=${normalized['1'].toFixed(1)}٪، X=${normalized.X.toFixed(1)}٪، ۲=${normalized['2'].toFixed(1)}٪`;
  const drawNote=pick==='X'?'احتمال مساوی قابل‌توجه و به نتیجه برتر نزدیک است؛ با درنظرگرفتن احتمال بازار و شواهد آماری، X انتخاب شده است.':`با ارزیابی هم‌زمان احتمال مساوی و دو نتیجه برد، ${pick==='1'?'برد میزبان':'برد مهمان'} برتری کافی دارد؛ مساوی همچنان در احتمال‌ها لحاظ شده است.`;
  const reason=detail?`${detail} احتمال ترکیبی: ${probsText}. ${drawNote}`:`فعلاً فقط ضرایب بازار موجود است؛ احتمال‌ها: ${probsText}. ${drawNote}`;
