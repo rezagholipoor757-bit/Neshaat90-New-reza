@@ -2721,6 +2721,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   price:f=>(f.activeIndices||games.map(g=>g.index)).reduce((n,i)=>n*(f.picks?.[i]?.length||1),1),
   makeForm:(method,picks,ag,extra)=>({id:'budget-comp-'+(++made),method,picks,activeIndices:ag.map(g=>g.index),...extra}),
   complementaryAllowed:g=>g.allowed,
+  complementaryOutcomeCandidates:g=>g.allowed,
   complementaryFormValid:(f,ag)=>{
    const relaxed=new Set(f.complementarySourceGames||[]);
    return ag.every(g=>{
@@ -2794,6 +2795,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   const productionHelpers=source.slice(helperStart,helperEnd);
   const helpers='const OUT=["1","X","2"];'+
    'function complementaryAllowed(g){return g.allowed;}'+
+   'function complementaryOutcomeCandidates(g){return complementaryAllowed(g);}'+
    'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks[g.index]||[];return p.length>0&&p.every(v=>g.allowed.includes(v))&&(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v)));});}'+
    productionHelpers+generator+';this.run=generateComplementaryBatch;';
   vm.runInContext(helpers,box);
@@ -2925,7 +2927,7 @@ console.log('PASS: complementary engine metadata reports release 11.69.');
  const productionHelpers='const OUT=["1","X","2"];'+
   'function complementaryLocked(g){return g?.complementLocked===true;}function complementaryAllowed(g){return g.complementLocked?[g.fixedPick||"1"]:(g.allowed||OUT);}'+
   'function complementaryFormValid(f,ag){const relaxed=new Set(f.complementarySourceGames||[]);return ag.every(g=>{const p=f.picks?.[g.index]||[];return p.length>0&&p.every(v=>(g.allowed||OUT).includes(v))&&(g.locked?(p.length===1&&p[0]===(g.fixedPick||"1")):(relaxed.has(g.index)||(g.required||[]).every(v=>p.includes(v))));});}'+
-  source.slice(helperStart,helperEnd);
+  source.slice(helperStart,helperEnd)+'function complementaryOutcomeCandidates(g){return complementaryAllowed(g);}';
  const genStart=source.indexOf('function generateComplementaryBatch(autoSave=false){');
  const genEnd=source.indexOf('\nfunction renderComplementaryBatch()',genStart);
  vm.runInContext(productionHelpers+source.slice(genStart,genEnd)+';this.run=generateComplementaryBatch;',box);
