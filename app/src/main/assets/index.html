@@ -1746,7 +1746,7 @@ function generateComplementaryBatchCore(){
   for(const single of singleChoices){
    // تکِ مکمل می‌تواند نتیجه کم‌پوششی باشد که در فرم مبدأ انتخاب نشده است؛ این همان جبران خطاست.
    const picks={};for(const g of ag)picks[g.index]=[...(source.picks?.[g.index]||[])];
-   picks[sourceIndex]=[single];
+   if(!must.length||must.includes(single))picks[sourceIndex]=[single];
    // حتی اگر فرم مبدأ در همه بازی‌ها تک‌انتخابی باشد، تغییر یک نتیجه کم‌پوشش یک مکمل واقعی و هم‌قیمت می‌سازد.
    push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage');
    // Candidate affordability is enforced by push(): loose price bands may fund a destination from a single source, while production price bands require a double source.
@@ -1788,7 +1788,7 @@ function generateComplementaryBatchCore(){
      const donorChoices=leastCoveredChoices(donor).filter(v=>!donorPicks.includes(v));
      for(const donorSingle of donorChoices){
       const base={};for(const g of ag)base[g.index]=[...(source.picks?.[g.index]||[])];
-      base[sourceIndex]=[single];base[donor.index]=[donorSingle];
+      if(!requiredPicksForRandom(sourceGame).length||requiredPicksForRandom(sourceGame).includes(single))base[sourceIndex]=[single];if(!requiredPicksForRandom(donor).length||requiredPicksForRandom(donor).includes(donorSingle))base[donor.index]=[donorSingle];
       for(const d of destinations){
        if(d===sourceIndex||d===donor.index)continue;
        const destination=ag.find(g=>g.index===d),old=base[d]||[];
@@ -1811,7 +1811,7 @@ function generateComplementaryBatchCore(){
   const reject=reason=>{if(isRescue)rescueAudit.rejected[reason]=(rescueAudit.rejected[reason]||0)+1;return false;};
   if(pool.length>=poolLimit||candidateAttempts>=50000)return reject('candidate-cap');
   candidateAttempts++;
-  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:(source.id||('main-'+main.indexOf(source))),complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,relaxedRequiredGames:[...sourceIndices],complementaryDestinationGames:destinations});}catch(e){return reject('make-form-exception');}
+  let f;try{f=makeForm('Random مکمل',picks,ag,{complementary:true,complementaryPattern:pattern,complementarySourceId:(source.id||('main-'+main.indexOf(source))),complementarySourceGame:sourceIndex,complementarySourceGames:sourceIndices,complementaryDestinationGames:destinations});}catch(e){return reject('make-form-exception');}
   f.complementarySourceSnapshot={id:source.id||null,picks:Object.fromEntries(Object.entries(source.picks||{}).map(([k,v])=>[k,[...(v||[])]])),gameSnapshot:Array.isArray(source.gameSnapshot)?source.gameSnapshot.map(g=>({...g})):[],activeIndices:Array.isArray(source.activeIndices)?[...source.activeIndices]:[]};
   const cost=price(f),key=formKey(f),sourceCost=price(source);
   const independentSingle=pattern==='single-outcome-coverage'||isRescue;
