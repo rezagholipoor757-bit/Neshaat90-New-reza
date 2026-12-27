@@ -2289,35 +2289,30 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: unique fixture matches are automatic; ambiguous fixtures remain for review.');
 }
 
-// Draw calibration regression: market-supported draws must not be suppressed by an overly tight
-// 24% / 8-point gate, while clear favorites must remain the program pick.
+// The program's final X pick must be supported by odds ranking X first; form evidence cannot force a draw against the market.
 {
- const start=source.indexOf('function smartRecommendation(');
- const end=source.indexOf('\nfunction setPersonalOpinion',start);
+ const start=source.indexOf('function smartRecommendation('),end=source.indexOf('\nfunction setPersonalOpinion',start);
  if(start<0||end<0)throw new Error('smartRecommendation boundaries missing for draw calibration test');
  const box={OUT:['1','X','2'],oddsData:{
   0:{prob:{'1':33,X:29,'2':38}},
   1:{prob:{'1':61,X:22,'2':17}},
-  2:{prob:{'1':35,X:28,'2':37}}
+  2:{prob:{'1':35,X:28,'2':37}},
+  3:{prob:{'1':34,X:36,'2':30}}
  }};
- vm.createContext(box);
- vm.runInContext(source.slice(start,end)+';this.pick=(i)=>smartRecommendation({},i)?.pick;',box);
- if(box.pick(0)!=='X')throw new Error('A draw at 29% within 9 points of the strongest outcome must be selectable.');
- if(box.pick(1)!=='1')throw new Error('A clear home favorite must not be replaced by a weak draw probability.');
- if(box.pick(2)!=='X')throw new Error('A draw at 28% within 9 points of the strongest outcome must be selectable.');
- console.log('PASS: draw selection uses a 22% probability floor and 10-point gap; clear favorites remain unchanged.');
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.pick=(i)=>smartRecommendation({},i)?.pick;',box);
+ if(box.pick(0)!=='2'||box.pick(1)!=='1'||box.pick(2)!=='2'||box.pick(3)!=='X')throw new Error('The program must select X only when its market probability ranks first.');
+ console.log('PASS: program draw opinion follows the market's highest probability and never forces X.');
  const evidence={home:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},
   away:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},h2h:{count:5,drawRate:.8}};
  const statsBox={OUT:['1','X','2'],oddsData:{
   0:{prob:{'1':45,X:24,'2':31},smartStats:evidence},
   1:{prob:{'1':60,X:22,'2':18},smartStats:evidence}
  }};
- vm.createContext(statsBox);
- vm.runInContext(source.slice(start,end)+';this.recommend=(i)=>smartRecommendation({},i);',statsBox);
- if(statsBox.recommend(0)?.pick!=='X')throw new Error('Recent form, low-goal and H2H draw evidence must be able to lift a market-near draw.');
- if(statsBox.recommend(1)?.pick!=='1')throw new Error('Even strong draw evidence must not override a clear market favorite.');
+ vm.createContext(statsBox);vm.runInContext(source.slice(start,end)+';this.recommend=(i)=>smartRecommendation({},i);',statsBox);
+ if(statsBox.recommend(0)?.pick==='X')throw new Error('Form and H2H evidence must not force X when market odds rank another outcome first.');
+ if(statsBox.recommend(1)?.pick!=='1')throw new Error('Strong draw evidence must not override a clear market favorite.');
  if(!statsBox.recommend(0)?.hasStats)throw new Error('Prediction must disclose that recent form/H2H evidence was used.');
- console.log('PASS: recent form, goals and H2H can lift a supported draw without overriding a clear favorite.');
+ console.log('PASS: form and H2H refine the win pick but cannot force a draw against market odds.');
 }
 
 // Manual odds changes must invalidate only an unscored cached program pick.
