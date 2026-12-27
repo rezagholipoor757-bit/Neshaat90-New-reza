@@ -2083,7 +2083,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  box.complementaryForms=[...generated];box.complementaryMeta=box.pendingComplementaryMeta;
  box.pendingComplementaryForms=[];box.pendingComplementaryMeta=null;
  box.run();
- if(!box.pendingComplementaryMeta.feedbackUsed||box.pendingComplementaryMeta.mainFingerprint!==firstFingerprint)throw new Error('The next complementary stage must consume prior feedback only when the main-form fingerprint matches.');
+ if(box.pendingComplementaryMeta!==null||!elements.complementaryStatus.textContent.includes('حداکثر ۵۰ فرم مکمل'))throw new Error('The same main-form batch must not exceed its 50-form complementary cap.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
  if(match13X.some(f=>!f.complementary||!f.complementarySourceGames?.includes(12)))throw new Error('Generated match-13 X override is not marked as a true complementary form');
