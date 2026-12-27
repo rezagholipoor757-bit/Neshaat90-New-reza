@@ -2918,7 +2918,7 @@ console.log('PASS: complementary engine metadata reports release 11.72.');
  const before=JSON.stringify(forms.map(f=>f.picks));
  box.run();
  const generated=box.pendingComplementaryForms||[],patterns=box.pendingComplementaryMeta?.patternCounts||{};
- const destination=generated.filter(f=>['single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
+ const destination=generated.filter(f=>['single-outcome-coverage','single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
  const addedByGame=games.map(g=>({index:g.index,added:generated.reduce((n,f)=>n+(f.picks?.[g.index]||[]).filter(v=>!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[g.index]||[]).includes(v)).length,0)}));
  if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.pendingComplementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
  if(destination.length===0)throw new Error('REAL EXPORT: no destination pattern selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta?.patternAvailability));
