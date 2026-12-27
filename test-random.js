@@ -2733,7 +2733,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
 
  const pricedDestinationForms=generated.filter(f=>f.complementaryPattern!=='single-outcome-coverage');
  if(pricedDestinationForms.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('A destination complement escaped the requested 4099–4608 price band: '+pricedDestinationForms.filter(f=>box.price(f)<4099||box.price(f)>4608).slice(0,8).map(f=>f.complementaryPattern+':'+box.price(f)).join(','));
- if(!(patterns['single-plus-destination']>0))throw new Error('No single-plus-destination forms were selected under the real price band.');
+ if(!(patterns['single-outcome-coverage']>0))throw new Error('No independent single-outcome coverage forms were selected under the real price band.');
  if(!(patterns['two-singles-reinvest']>0))throw new Error('No two-singles-reinvestment forms were selected under the real price band.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('A complementary form exceeded its parent 2x cap.');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Complementary generation mutated the 200 main forms.');
