@@ -356,7 +356,7 @@ if (manualSandbox.actualResults[1] !== '2') {
  if(start<0||end<0)throw new Error('smartBaseFor helper not found');
  const box={
   OUT:['1','X','2'],oddsData:{0:{programPick:'X',programPickSaved:true},1:{programPick:'2',stale:true,programPickSaved:true},2:{prob:{'1':70,X:20,'2':10}}},
-  smartRecommendation:(g,i)=>i===2?{pick:'1'}:null
+  smartRecommendation:(g,i)=>i===2?{pick:'1'}:null,hasCountableActualResult:()=>false
  };
  vm.createContext(box);
  vm.runInContext(source.slice(start,end)+';this.resolve=smartBaseFor;',box);
@@ -812,7 +812,7 @@ if (combinedReport.completed !== 2 || combinedReport.counts[2] !== 1 ||
    ['program result analytics', 'filter(x=>!x.g.voided&&hasCountableActualResult(x.i))'],
    ['manual odds refresh', 'if(!hasCountableActualResult(i)){delete next.programPick'],
    ['result dropdown', 'hasCountableActualResult(i)&&actualResults[i]==='],
-   ['automatic program refresh', 'if(recommendation&&!hasCountableActualResult(i)&&!o?.programPick)']
+   ['automatic program refresh', 'if(recommendation&&!hasCountableActualResult(i)&&!g.smartBase)']
   ];
   for(const [label,needle] of consumers)if(!source.includes(needle))throw new Error('Stale result bypasses the authoritative result gate in '+label);
   if(!source.includes('function pickTitle(f,g,v)')||!source.includes('hasCountableActualResult(current.index)'))throw new Error('Form result tooltip and visual state must resolve the fixture before checking result status.');
@@ -2382,7 +2382,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const baseSource=source.slice(source.indexOf('function smartBaseFor('),source.indexOf('function renderSmartGroups('));
  const requiredSource=source.slice(source.indexOf('function requiredPicksForRandom('),source.indexOf('function randomCandidateOutcomesForGame('));
  const weightSource=source.slice(source.indexOf('function baseWeightsForGame('),source.indexOf('function rotationCountsForGame('));
- if(!recommendationSource.includes('if(!p||data.stale)return null')||!baseSource.includes('if(data.stale)return')||!requiredSource.includes('!market.stale||market.programPickSaved?market.programPick')||!weightSource.includes('!market.stale&&market.prob')) throw new Error('Stale predictions must be excluded from all program and rotation inputs.');
+ if(!recommendationSource.includes('if(!p||data.stale)return null')||!baseSource.includes('if(data.stale)return')||!requiredSource.includes("smartBaseFor(g):'')||((!market.stale||market.programPickSaved)?market.programPick")||!weightSource.includes('!market.stale&&market.prob')) throw new Error('Stale predictions must be excluded from all program and rotation inputs.');
  if(!fn.includes('marketUsable=!!old.prob&&!old.stale')||!fn.includes('if(old.stale){delete cleanOld.prob;delete cleanOld.odds;if(!old.programPickSaved)delete cleanOld.programPick;}')) {
   throw new Error('Stale market data must not be used for a fresh program recommendation.');
  }
