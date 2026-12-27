@@ -535,7 +535,7 @@ function randomSupplementQuotas(g,targetCount,programPick=null){
  const market=(typeof oddsData!=='undefined'?oddsData[g.index]:null)||{},p=market.prob||{};
  const vals={'1':Number(p['1']),X:Number(p.X),'2':Number(p['2'])},sum=OUT.reduce((n,v)=>n+(Number.isFinite(vals[v])&&vals[v]>0?vals[v]:0),0);
  const probs=sum>0?Object.fromEntries(OUT.map(v=>[v,Math.max(0,Number.isFinite(vals[v])?vals[v]:0)/sum*100])):null;
- const drawStrong=!!probs&&probs.X>=22&&probs.X>=Math.max(probs['1'],probs['2'])-10;
+ const drawStrong=!!probs&&probs.X>=22&&probs.X>=probs['1']&&probs.X>=probs['2'];
  const xFloor=primary==='X'||!drawStrong?0:Math.min(total,Math.ceil(total*Math.min(.18,Math.max(.06,probs.X/100*.55))));
  if(primary==='1')return {'1':0,X:xFloor,'2':otherFloor};
  if(primary==='2')return {'1':otherFloor,X:xFloor,'2':0};
@@ -739,7 +739,7 @@ function smartRecommendation(g,index){
  const floor=Math.min(...OUT.map(v=>score[v]));if(floor<0)for(const v of OUT)score[v]-=floor;
  const sum=OUT.reduce((n,v)=>n+score[v],0);if(!(sum>0))return null;
  const normalized=Object.fromEntries(OUT.map(v=>[v,score[v]/sum*100]));
- const marketPick=OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');const drawSupported=normalized.X>=22&&normalized.X>=normalized[marketPick]-10;const pick=drawSupported?'X':marketPick;
+ const marketPick=OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');const drawSupported=market.X>=22&&market.X>=market['1']&&market.X>=market['2'];const pick=drawSupported?'X':marketPick;
  const probsText=`۱=${normalized['1'].toFixed(1)}٪، X=${normalized.X.toFixed(1)}٪، ۲=${normalized['2'].toFixed(1)}٪`;
  const drawNote=pick==='X'?'احتمال مساوی قابل‌توجه و به نتیجه برتر نزدیک است؛ با درنظرگرفتن احتمال بازار و شواهد آماری، X انتخاب شده است.':`با ارزیابی هم‌زمان احتمال مساوی و دو نتیجه برد، ${pick==='1'?'برد میزبان':'برد مهمان'} برتری کافی دارد؛ مساوی همچنان در احتمال‌ها لحاظ شده است.`;
  const reason=detail?`${detail} احتمال ترکیبی: ${probsText}. ${drawNote}`:`فعلاً فقط ضرایب بازار موجود است؛ احتمال‌ها: ${probsText}. ${drawNote}`;
