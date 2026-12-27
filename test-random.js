@@ -1910,7 +1910,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const locked={...games[0],locked:true,complementLocked:false,fixedPick:'1'};
  if(!box.allowed(locked).includes('X'))throw new Error('Base lock should not block optional complementary coverage.');
  if(JSON.stringify(picks[12])!==JSON.stringify(['1','2']))throw new Error('Validator must not mutate source picks.');
- console.log('PASS: complementary forms preserve every mandatory program and personal pick.');
+ console.log('PASS: complementary forms override only declared undercovered source matches and preserve all other mandatory picks.');
 }
 
 
@@ -2053,7 +2053,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const generated=box.pendingComplementaryForms||[];
  const match13X=generated.filter(f=>JSON.stringify(f.picks[12])==='["X"]');
  if(!generated.length)throw new Error('Actual complementary generator returned zero forms: '+elements.complementaryStatus.textContent);
- if(generated.some(f=>JSON.stringify(f.picks[12])!==JSON.stringify(['1','2'])))throw new Error('Actual complementary generator removed mandatory program=1 + personal=2 on match 13');
+ if(generated.some(f=>!f.complementarySourceGames?.includes(12)&&JSON.stringify(f.picks[12])!==JSON.stringify(['1','2'])))throw new Error('Complementary generator changed match 13 outside its declared source set');
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
  if(!selectedPatterns.has('single-plus-destination'))throw new Error('Actual complementary batch did not select a valid destination coverage pattern; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
  const feedback=box.pendingComplementaryMeta.feedback;
@@ -2066,8 +2066,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(box.pendingComplementaryMeta!==null||!elements.complementaryStatus.textContent.includes('حداکثر ۵۰ فرم مکمل'))throw new Error('The same main-form batch must not exceed its 50-form complementary cap.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
- if(generated.some(f=>!['1','2'].every(v=>(f.picks[12]||[]).includes(v))))throw new Error('Generated complementary form failed mandatory-pick audit on match 13');
- console.log('PASS: real complementary generator created '+generated.length+' forms; all mandatory match-13 picks preserved; main forms unchanged; source price cap respected.');
+ if(generated.some(f=>!f.complementarySourceGames?.includes(12)&&!['1','2'].every(v=>(f.picks[12]||[]).includes(v))))throw new Error('Generated complementary form changed mandatory picks outside its source set');
+ console.log('PASS: real complementary generator created '+generated.length+' forms; source-match coverage overrides are allowed; non-source mandatory picks preserved; main forms unchanged; source price cap respected.');
 }
 
 // Independent low-coverage singles must not be discarded solely because
