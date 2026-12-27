@@ -2080,7 +2080,10 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const fn=source.slice(start,end);
  if(!fn.includes("const independentSingle=pattern==='single-outcome-coverage'"))throw new Error('Independent single coverage must be exempt from the minimum price floor');
  if(!fn.includes('cost>sourceCost*2')||!fn.includes('cost>max'))throw new Error('Independent single exemption must retain source 2x and configured maximum price caps');
- if(!fn.includes('const singleTarget=singleDestinationGames.size;')||!fn.includes('cumulative-staged-coverage-gap-optimization')||!fn.includes('singleDestinationGames.add(g.index)'))throw new Error('Targeted single-plus-destination coverage must be selected dynamically per undercovered match, without a fixed global quota');
+ if(!fn.includes('const singleTarget=new Set([...singleDestinationGames,...chosen.filter(f=>f.complementaryPattern===\'single-outcome-coverage\')')||!fn.includes('cumulative-staged-coverage-gap-optimization')||!fn.includes('singleDestinationGames.add(g.index)'))throw new Error('Targeted single coverage must be selected dynamically per undercovered match, without a fixed global quota');
+ if(fn.includes("push(picks,source,sourceIndex,[],[sourceIndex],'single-outcome-coverage')"))throw new Error('A single-only one-match mutation must never be treated as a real complementary form.');
+ if(!fn.includes("for(const pattern of ['actual-result-rescue','single-outcome-coverage'"))throw new Error('Independent single coverage must be reserved before general candidate selection.');
+ if(!fn.includes("push(trial,source,sourceIndex,[u.index],[sourceIndex],'single-outcome-coverage')"))throw new Error('Independent single coverage must reinvest its freed tick into a destination match.');
  if(!fn.includes('before.length>1&&after.length===1'))throw new Error('Changed-to-single report must count only source doubles/triples that actually became singles.');
 }
 
@@ -2857,9 +2860,9 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 
 // Visible release version must match the packaged release version.
 if (!html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.71.');
+  throw new Error('Visible app header version does not match release 11.72.');
 }
-console.log('PASS: visible app header displays release 11.71 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.72 and contains no stale 11.37 label.');
 {
  const manual=source.slice(source.indexOf('function saveManualOdds'),source.indexOf('function openSofaScoreApp'));
  const recommendation=source.slice(source.indexOf('function smartRecommendation'),source.indexOf('function setPersonalOpinion'));
@@ -2867,8 +2870,8 @@ console.log('PASS: visible app header displays release 11.71 and contains no sta
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.71'")) throw new Error('Complementary engine metadata version does not match release 11.71.');
-console.log('PASS: complementary engine metadata reports release 11.71.');
+if (!source.includes("appVersion:'11.72'")) throw new Error('Complementary engine metadata version does not match release 11.72.');
+console.log('PASS: complementary engine metadata reports release 11.72.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2986,10 +2989,10 @@ console.log('PASS: complementary engine metadata reports release 11.71.');
 }
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.71'"))throw new Error('Complementary metadata must report release 11.71.');
+ if(!source.includes("appVersion:'11.72'"))throw new Error('Complementary metadata must report release 11.72.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
- console.log('PASS: complementary metadata version matches 11.71 and actual-result rescue diagnostics are visible.');
+ console.log('PASS: complementary metadata version matches 11.72 and actual-result rescue diagnostics are visible.');
 }
 
 // Actual-result rescue must expose auditable counters and every silent rejection reason.
