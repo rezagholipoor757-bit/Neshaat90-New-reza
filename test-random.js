@@ -2057,7 +2057,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const selectedPatterns=new Set(generated.map(f=>f.complementaryPattern));
  if(!selectedPatterns.has('single-plus-destination'))throw new Error('Actual complementary batch did not select a valid destination coverage pattern; availability='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+' selected='+JSON.stringify(box.pendingComplementaryMeta.patternCounts));
  const feedback=box.pendingComplementaryMeta.feedback;
- if(!feedback||feedback.mainFingerprint!==box.pendingComplementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['triple-to-away-single'])throw new Error('Complementary preview did not calculate its coverage gaps, added ticks and per-pattern effectiveness.');
+ if(!feedback||feedback.mainFingerprint!==box.pendingComplementaryMeta.mainFingerprint||!Array.isArray(feedback.remainingGapIndices)||!feedback.perGameAdded||!feedback.patternEffectiveness?.['single-plus-destination'])throw new Error('Complementary preview did not calculate its coverage gaps, added ticks and per-pattern effectiveness.');
  const firstFingerprint=feedback.mainFingerprint;
  // Simulate user approval so the next run sees the saved stage and its feedback.
  box.complementaryForms=[...generated];box.complementaryMeta=box.pendingComplementaryMeta;
