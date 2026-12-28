@@ -2660,7 +2660,7 @@ console.log('PASS: partial results immediately classify forms as zero-error, one
  const start=source.indexOf('function renderAnalytics(){');
  const end=source.indexOf('function saveOddsSettings()',start);
  const fn=source.slice(start,end);
- for(const token of ['analytics-compact','mainRandomForms=forms.filter','formErrorReport([...mainRandomForms,...(Array.isArray(complementaryForms)?complementaryForms:[])])','formNumbers(report.healthy)','formNumbers(report.one)','بدون خطا تا اینجا','تک‌خطا تا اینجا','نتایج ثبت‌شده']) {
+ for(const token of ['analytics-compact','mainRandomForms=forms.filter','formErrorReport([...mainRandomForms,...(Array.isArray(complementaryForms)?complementaryForms:[])])','formNumbers(report.healthy)','formNumbers(report.one)','بدون خطا تا اینجا','تک‌خطا تا اینجا','نتایج معتبر']) {
   if(!fn.includes(token)) throw new Error('Missing compact analytics feature: '+token);
  }
  if(!html.includes('.analytics-compact-counts')) throw new Error('Compact analytics styling is missing.');
