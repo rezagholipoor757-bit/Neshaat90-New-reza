@@ -215,7 +215,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 .analytics-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important;margin:0!important;border-radius:12px;font-size:.76rem;line-height:1.35;text-align:center}.analytics-mini-grid .stat b{display:block;font-size:1.08rem;margin-top:3px}.analytics-mini-grid .stat:nth-child(4),.analytics-mini-grid .stat:nth-child(5){grid-column:span 1}@media(max-width:380px){.analytics-mini-grid{gap:4px}.analytics-mini-grid .stat{font-size:.68rem;padding:6px 2px!important}.analytics-mini-grid .stat b{font-size:.98rem}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۷۷ | پیش‌بینی مساوی و ساخت خودکار مکمل‌های کم‌پوشش</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۷۸ | پیش‌بینی مساوی و ساخت خودکار مکمل‌های کم‌پوشش</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -495,7 +495,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:3,
-  appVersion:'11.77',
+  appVersion:'11.78',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,complementaryFormCount:Array.isArray(complementaryForms)?complementaryForms.length:0,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
   fixtures:fixtureRows,
@@ -740,7 +740,7 @@ function smartRecommendation(g,index){
  const sum=OUT.reduce((n,v)=>n+score[v],0);if(!(sum>0))return null;
  const normalized=Object.fromEntries(OUT.map(v=>[v,score[v]/sum*100]));
  const strongestSide=Math.max(normalized['1'],normalized['2']),weakestSide=Math.min(normalized['1'],normalized['2']);
- const nearCompetitiveDraw=!st&&normalized.X>=29&&normalized.X>weakestSide&&normalized.X>=strongestSide-13;
+ const nearCompetitiveDraw=!st&&normalized.X>=26&&normalized.X>=weakestSide-4&&normalized.X>=strongestSide-16;
  const pick=nearCompetitiveDraw?'X':OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');
  const probsText=`۱=${normalized['1'].toFixed(1)}٪، X=${normalized.X.toFixed(1)}٪، ۲=${normalized['2'].toFixed(1)}٪`;
  const drawNote=pick==='X'?'احتمال مساوی قابل‌توجه و به نتیجه برتر نزدیک است؛ با درنظرگرفتن احتمال بازار و شواهد آماری، X انتخاب شده است.':`با ارزیابی هم‌زمان احتمال مساوی و دو نتیجه برد، ${pick==='1'?'برد میزبان':'برد مهمان'} برتری کافی دارد؛ مساوی همچنان در احتمال‌ها لحاظ شده است.`;
