@@ -1163,16 +1163,19 @@ function currentGameForFormSnapshot(f,snapshotIndex){
  })||null;
 }
 function formVisualStatus(f){
- let errors=0,missing=false;
+ let errors=0,scored=0,eligible=0;
  for(const g of snapGames(f)){
   const current=currentGameForFormSnapshot(f,g.index);
-  if(!current){missing=true;continue;}
+  if(!current)continue;
   const index=current.index;if(isGameVoided(index))continue;
-  if(!hasCountableActualResult(index)){missing=true;continue;}
+  eligible++;
+  if(!hasCountableActualResult(index))continue;
+  scored++;
   if(!(f.picks?.[g.index]||[]).includes(actualResults[index]))errors++;
  }
- if(errors>0)return `<div class="form-result wrong">${fa(errors)} خطا</div>`;
- if(missing)return '<div class="form-result">در انتظار ثبت نتیجه همه مسابقات</div>';
+ if(!scored)return '<div class="form-result">در انتظار ثبت نتیجه</div>';
+ if(errors>0)return `<div class="form-result wrong">${fa(errors)} خطا از ${fa(scored)} نتیجه ثبت‌شده${scored<eligible?' · موقت':''}</div>`;
+ if(scored<eligible)return `<div class="form-result one">بدون خطا تا اینجا · ${fa(scored)} از ${fa(eligible)} نتیجه</div>`;
  return '<div class="form-result healthy">فرم سالم · بدون خطا</div>';
 }
 function pickVisualClass(f,g,v){
@@ -1404,26 +1407,31 @@ async function syncFinishedResults(showAlert=false){
 }
 function saveFootballApiKeyPreference(){const keep=$('rememberFootballApiKey')?.checked,key=$('footballApiKey')?.value.trim()||'';try{if(keep&&key)localStorage.setItem('neshaat90_saved_api_key',key);else localStorage.removeItem('neshaat90_saved_api_key');}catch(e){} }
 function formErrorReport(sourceForms=null){
- const report={healthy:[],one:[],pending:[],counts:{},max:0,completed:0,total:0};
- // هر فرم کامل دقیقاً یک‌بار در یک سطل خطا قرار می‌گیرد؛ اصلی و مکمل در گزارش کنار هم‌اند.
+ const report={healthy:[],one:[],pending:[],counts:{},max:0,completed:0,partial:0,total:0,scoredGames:0,totalGames:0};
+ // فرم با نتایج ناقص هم بر اساس نتایج واردشده ارزیابی می‌شود؛ وضعیت آن موقت است، نه نتیجه نهایی.
  const evaluatedForms=Array.isArray(sourceForms)?sourceForms:[...forms,...(Array.isArray(complementaryForms)?complementaryForms:[])];
  report.total=evaluatedForms.length;
- const completedErrorCounts=[];
+ report.scoredGames=games.filter((g,i)=>!g.voided&&hasCountableActualResult(i)).length;
+ report.totalGames=games.filter(g=>g.enabled&&!g.voided).length;
+ const errorCounts=[];
  evaluatedForms.forEach((f,index)=>{
-  let errors=0,missing=false;
+  let errors=0,scored=0,eligible=0;
   for(const g of snapGames(f)){
    const current=currentGameForFormSnapshot(f,g.index);
-   if(!current){missing=true;continue;}
+   if(!current)continue;
    const gameIndex=current.index;if(isGameVoided(gameIndex))continue;
-   if(!hasCountableActualResult(gameIndex)){missing=true;continue;}
+   eligible++;
+   if(!hasCountableActualResult(gameIndex))continue;
+   scored++;
    if(!(f.picks?.[g.index]||[]).includes(actualResults[gameIndex]))errors++;
   }
-  if(missing){report.pending.push(index);return}
-  completedErrorCounts.push(errors);report.max=Math.max(report.max,errors);
+  if(!scored){report.pending.push(index);return}
+  errorCounts.push(errors);report.max=Math.max(report.max,errors);
+  if(scored<eligible)report.partial++;
+  else report.completed++;
   if(errors===0)report.healthy.push(index);else if(errors===1)report.one.push(index);
  });
- for(const errors of completedErrorCounts)report.counts[errors]=(report.counts[errors]||0)+1;
- report.completed=completedErrorCounts.length;
+ for(const errors of errorCounts)report.counts[errors]=(report.counts[errors]||0)+1;
  report.countTotal=Object.values(report.counts).reduce((sum,count)=>sum+count,0);
  return report;
 }
@@ -2393,7 +2401,7 @@ function renderAnalytics(){
  const rotationContainer=$('rotationStats');
  const rotationHelpWasOpen=!!rotationContainer?.querySelector('details.help-tip')?.open;
  const mainRandomForms=forms.filter(f=>String(f.method||'').startsWith('Random')&&!f.repair);
- const report=formErrorReport(mainRandomForms);
+ const report=formErrorReport([...mainRandomForms,...(Array.isArray(complementaryForms)?complementaryForms:[])]);
  const rows=games.map((g,i)=>{
   const {counts,total}=analyticsRandomCountsForGame(i),target=baseWeightsForGame(g,{'1':45,X:30,'2':25});
   const pct=v=>total?Math.round(counts[v]/total*100):0;
@@ -2402,7 +2410,7 @@ function renderAnalytics(){
   const resultCount=forms.reduce((n,f)=>n+((f.picks?.[i]||[]).length?1:0),0);
   return `<div class="game"><b>${fa(i+1)}. ${esc(g.home||'میزبان')} - ${esc(g.away||'مهمان')}</b><label>نتیجه نهایی مسابقه</label><select ${g.voided?'disabled':''} onchange="setActualResult(${i},this.value)"><option value="">${g.voided?'خنثی‌شده':'هنوز ثبت نشده'}</option><option value="1" ${hasCountableActualResult(i)&&actualResults[i]==='1'?'selected':''}>برد میزبان (۱)</option><option value="X" ${hasCountableActualResult(i)&&actualResults[i]==='X'?'selected':''}>مساوی (X)</option><option value="2" ${hasCountableActualResult(i)&&actualResults[i]==='2'?'selected':''}>برد مهمان (۲)</option></select><div class="grid3"><div class="stat">پوشش ۱<b>${fa(counts['1'])}</b><small>${fa(pct('1'))}٪ | هدف ${fa(Math.round(target['1']))}٪</small></div><div class="stat">پوشش X<b>${fa(counts.X)}</b><small>${fa(pct('X'))}٪ | هدف ${fa(Math.round(target.X))}٪</small></div><div class="stat">پوشش ۲<b>${fa(counts['2'])}</b><small>${fa(pct('2'))}٪ | هدف ${fa(Math.round(target['2']))}٪</small></div></div><small>فرم‌های Random دارای این بازی: ${fa(total)} | کل فرم‌های دارای بازی: ${fa(resultCount)}</small><p class="${flags.length?'bad':'good'}">${esc(status)}</p></div>`;
  }).join('');
- const completed=report.completed,healthy=report.healthy.length,one=report.one.length;
+ const completed=report.completed,partial=report.partial,healthy=report.healthy.length,one=report.one.length;
  const countAt=n=>report.counts[n]||0,three=countAt(3),four=countAt(4),fivePlus=Object.entries(report.counts).reduce((n,[k,v])=>n+(Number(k)>=5?v:0),0);
  const listForms=(items)=>items.length?items.map(i=>`<span class="tag">فرم ${fa(i+1)}</span>`).join(' '):'<small>موردی وجود ندارد.</small>';
  const formNumbers=(items)=>items.length?items.map(i=>fa(i+1)).join('، '):'—';
@@ -2412,7 +2420,7 @@ function renderAnalytics(){
  const personalRows=resultGames.filter(x=>x.g.opinionMode!=='program'&&personalPicksForGame(x.g).length);
  const personalCorrect=personalRows.filter(x=>personalPicksForGame(x.g).includes(x.r)).length,personalWrong=personalRows.length-personalCorrect;
  const effectiveScored=resultGames.filter(x=>x.effective.length),effectiveCorrect=effectiveScored.filter(x=>x.effective.includes(x.r)).length,effectiveWrong=effectiveScored.length-effectiveCorrect,effectiveMissing=resultGames.length-effectiveScored.length;
- rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(healthy)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط / ${fa(appMissing)} بدون نظر</b> <small>از ${fa(scored.length)} مسابقه دارای نظر برنامه</small></span><span>نظر شخصی <b>${fa(personalCorrect)} درست / ${fa(personalWrong)} غلط</b> <small>از ${fa(personalRows.length)} مسابقه دارای نظر شخصی</small></span><span>جمع مسابقات <b>${fa(effectiveCorrect)} درست / ${fa(effectiveWrong)} غلط / ${fa(effectiveMissing)} بدون نظر</b> <small>از ${fa(resultGames.length)} مسابقه دارای نتیجه؛ هر مسابقه فقط یک‌بار شمرده می‌شود</small></span></div><div class="analytics-number-lists"><div><b>شماره فرم‌های بدون خطا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>شماره فرم‌های تک‌خطا (${fa(one)}):</b> ${formNumbers(report.one)}</div></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
+ rotationContainer.innerHTML=`${randomStructureReport()}<div class="analytics-compact"><div class="analytics-compact-counts"><span>بدون خطا تا اینجا <b>${fa(healthy)}</b></span><span>تک‌خطا تا اینجا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(countAt(2)+three+four+fivePlus)}</b></span><span>نتایج ثبت‌شده <b>${fa(report.scoredGames)} از ${fa(report.totalGames)}</b></span><span>فرم‌های موقت <b>${fa(partial)}</b> · کامل <b>${fa(completed)}</b></span><span>نظر برنامه <b>${fa(appCorrect)} درست / ${fa(appWrong)} غلط / ${fa(appMissing)} بدون نظر</b> <small>از ${fa(scored.length)} مسابقه دارای نظر برنامه</small></span><span>نظر شخصی <b>${fa(personalCorrect)} درست / ${fa(personalWrong)} غلط</b> <small>از ${fa(personalRows.length)} مسابقه دارای نظر شخصی</small></span><span>جمع مسابقات <b>${fa(effectiveCorrect)} درست / ${fa(effectiveWrong)} غلط / ${fa(effectiveMissing)} بدون نظر</b> <small>از ${fa(resultGames.length)} مسابقه دارای نتیجه؛ هر مسابقه فقط یک‌بار شمرده می‌شود</small></span></div><div class="analytics-number-lists"><div><b>شماره فرم‌های بدون خطا تا اینجا (${fa(healthy)}):</b> ${formNumbers(report.healthy)}</div><div><b>شماره فرم‌های تک‌خطا تا اینجا (${fa(one)}):</b> ${formNumbers(report.one)}</div></div></div><h3>ثبت نتایج و بررسی گردش مسابقات</h3>${rows||'<p class="muted">هنوز مسابقه‌ای تعریف نشده است.</p>'}`;
  const refreshedRotationHelp=rotationContainer.querySelector('details.help-tip');
  if(refreshedRotationHelp)refreshedRotationHelp.open=rotationHelpWasOpen;
 }
