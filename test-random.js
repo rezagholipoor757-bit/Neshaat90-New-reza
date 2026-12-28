@@ -3211,3 +3211,20 @@ console.log('PASS: complementary engine metadata reports release 11.80.');
  if(box.recommend({},5)?.pick!=='X')throw new Error('The real 42.5/27.9/29.6 market profile must make X the program first pick.');
 }
 console.log('PASS: program selects X when it leads or is a credible near-leading draw, without forcing X against a clearly stronger win.');
+
+
+// Complementary result statistics must classify exact error counts even with partial results.
+{
+ const start=source.indexOf(" const resultSummary=(()=>{",source.indexOf("function renderComplementaryBatch"));
+ const end=source.indexOf("})();",start);
+ if(start<0||end<0)throw new Error("Complementary result statistics block not found");
+ const block=source.slice(start,end);
+ for(const label of ["دقیقاً ۱ خطا","دقیقاً ۲ خطا","دقیقاً ۳ خطا","دقیقاً ۴ خطا","۵ خطا یا بیشتر"]) {
+  if(!block.includes(label))throw new Error("Missing exact complementary error bucket: "+label);
+ }
+ if(!block.includes("if(!scored){pending++;continue;}")||!block.includes("if(scored<eligible)partial++")||!block.includes("buckets[Math.min(errors,5)].push(formIndex+1)")) {
+  throw new Error("Complementary statistics must evaluate partial results and bucket each form by exact current errors.");
+ }
+ if(!block.includes("isGameVoided(currentIndex)")||!block.includes("hasCountableActualResult(currentIndex)"))throw new Error("Cancelled and unentered matches must be excluded from complementary error counts.");
+ console.log("PASS: complementary statistics show exact 0/1/2/3/4/5+ errors, list form numbers, and evaluate partial results excluding cancelled/unentered matches.");
+}
