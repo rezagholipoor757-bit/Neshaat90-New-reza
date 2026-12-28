@@ -2891,7 +2891,7 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۷۷') || html.includes('نسخه ۱۱.۷۲') || html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
+if (!html.includes('نسخه ۱۱.۷۸') || html.includes('نسخه ۱۱.۷۷') || html.includes('نسخه ۱۱.۷۲') || html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
   throw new Error('Visible app header version does not match release 11.77.');
 }
 console.log('PASS: visible app header displays release 11.77 and contains no stale 11.37 label.');
@@ -3201,12 +3201,13 @@ console.log('PASS: complementary engine metadata reports release 11.77.');
   1:{prob:{'1':60,X:15,'2':25}},
   2:{prob:{'1':50,X:30,'2':20}},
   3:{prob:{'1':34,X:30,'2':36}},
-  4:{prob:{'1':41.7,X:29.6,'2':28.7}}
+  4:{prob:{'1':41.7,X:29.6,'2':28.7}},
+  5:{prob:{'1':42.5,X:27.9,'2':29.6}}
  }};
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.recommend=smartRecommendation;',box);
  if(box.recommend({},0)?.pick!=='X')throw new Error('When market odds put X first, the program must choose X.');
  if(box.recommend({},1)?.pick!=='1'||box.recommend({},2)?.pick!=='1'||box.recommend({},3)?.pick!=='2')throw new Error('When market odds favor a win, the program must not force a draw even when X is close.');
  if(box.recommend({},4)?.pick!=='X')throw new Error('A draw stronger than the weaker side and within 16 points of the strongest side must be considered a credible first pick.');
- if(box.recommend({},1)?.pick!=='X')throw new Error('The real 42.5/27.9/29.6 market profile must make X the program first pick.');
+ if(box.recommend({},5)?.pick!=='X')throw new Error('The real 42.5/27.9/29.6 market profile must make X the program first pick.');
 }
 console.log('PASS: program selects X when it leads or is a credible near-leading draw, without forcing X against a clearly stronger win.');
