@@ -2637,16 +2637,31 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  console.log('PASS: saved Random forms follow stable fixture IDs or exact ordered teams+date; different-date rematches cannot inherit coverage; generator, coverage report and result evaluation all map by fixture identity.');
 }
 
+
+// Partial result entry must classify forms using only currently entered final results.
+{
+ const start=source.indexOf('function formErrorReport('),end=source.indexOf('function toggleErrorStats()',start);
+ if(start<0||end<0)throw new Error('Partial form error report boundaries missing.');
+ const box={games:Array.from({length:13},(_,i)=>({enabled:true,voided:false})),actualResults:Array(9).fill('1'),
+  valid:v=>['1','X','2'].includes(v),snapGames:f=>f.games,currentGameForFormSnapshot:(f,i)=>({index:i}),isGameVoided:()=>false,
+  hasCountableActualResult:i=>i<9};
+ const forms=[0,1,2].map((n)=>({games:Array.from({length:13},(_,i)=>({index:i})),picks:Object.fromEntries(Array.from({length:13},(_,i)=>[i,[i===8&&n===1?'2':(i<9&&n===2&&i>=7?'2':'1')]]))}));
+ vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.report=formErrorReport;',box);
+ const report=box.report(forms);
+ if(report.healthy.length!==1||report.one.length!==1||report.counts[0]!==1||report.counts[1]!==1||report.scoredGames!==9||report.partial!==3||report.completed!==0)throw new Error('Nine entered results must classify zero-error and one-error forms without requiring all 13 results.');
+}
+console.log('PASS: partial results immediately classify forms as zero-error, one-error, and multi-error on the entered matches.');
+
 // Analytics UI regression: compact counters and explicit form numbers for zero/one errors.
 {
  const start=source.indexOf('function renderAnalytics(){');
  const end=source.indexOf('function saveOddsSettings()',start);
  const fn=source.slice(start,end);
- for(const token of ['analytics-compact','mainRandomForms=forms.filter','formErrorReport(mainRandomForms)','formNumbers(report.healthy)','formNumbers(report.one)','شماره فرم‌های بدون خطا (','شماره فرم‌های تک‌خطا (']) {
+ for(const token of ['analytics-compact','mainRandomForms=forms.filter','formErrorReport([...mainRandomForms,...(Array.isArray(complementaryForms)?complementaryForms:[])])','formNumbers(report.healthy)','formNumbers(report.one)','بدون خطا تا اینجا','تک‌خطا تا اینجا','نتایج ثبت‌شده']) {
   if(!fn.includes(token)) throw new Error('Missing compact analytics feature: '+token);
  }
  if(!html.includes('.analytics-compact-counts')) throw new Error('Compact analytics styling is missing.');
- console.log('PASS: analytics uses compact counters and lists the exact zero-error and one-error form numbers.');
+ console.log('PASS: analytics uses compact counters, includes main and complementary forms, and lists provisional zero/one-error counts from partial results.');
 }
 {
  if(!source.includes('zeroFormNumbers')||!source.includes('شماره مکمل‌های بدون خطا')) throw new Error('Complementary zero-error form numbers are missing.');
