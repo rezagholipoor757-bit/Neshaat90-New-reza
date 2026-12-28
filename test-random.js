@@ -2636,7 +2636,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  const renderStart=source.indexOf('function renderComplementaryBatch(){');
  const renderEnd=source.indexOf('function ',renderStart+10);
  const renderFn=source.slice(renderStart,renderEnd);
- if(!renderFn.includes('currentGame=games.find')||!renderFn.includes('actualResults[currentIndex]'))throw new Error('Complementary historical error evaluation must use the current fixture matched by identity, not stale array positions.');
+ if(!renderFn.includes('currentGameForFormSnapshot(f,snap.index)')||!renderFn.includes('actualResults[currentIndex]'))throw new Error('Complementary historical error evaluation must use the current fixture matched by identity, not stale array positions.');
  console.log('PASS: saved Random forms follow stable fixture IDs or exact ordered teams+date; different-date rematches cannot inherit coverage; generator, coverage report and result evaluation all map by fixture identity.');
 }
 
