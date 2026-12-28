@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 98
-        versionName '11.73' // draw-aware supplemental weighting for single-side picks // import partial fixture lists and OCR 1X2 odds
+        versionCode 99
+        versionName '11.74' // gap-focused complementary targeting and draw-aware primary picks // import partial fixture lists and OCR 1X2 odds
     }
 
     signingConfigs {
