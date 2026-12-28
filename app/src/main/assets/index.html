@@ -1716,7 +1716,7 @@ function generateComplementaryBatchCore(){
  const regenerateStaleComplements=storedComplementaryForms.length>0&&String(complementaryMeta?.appVersion||'')!=='11.80';
  const priorComplementaryForms=regenerateStaleComplements?[]:storedComplementaryForms;
  const stagePlan=[50],alreadySaved=priorComplementaryForms.length;
- if(alreadySaved>=50){status.textContent='حداکثر ۵۰ فرم مکمل برای این مجموعه فرم اصلی ساخته شده است؛ برای مجموعه فرم اصلی جدید، مکمل‌ها از نو ساخته می‌شوند.';return;}
+ if(alreadySaved>=50){status.textContent='حداکثر ۵۰ فرم مکمل ساخته شده است؛ فرم مکمل یکتایی برای این مجموعه فرم اصلی باقی نمانده است. با ساخت مجموعه فرم اصلی جدید، مکمل‌ها از نو محاسبه می‌شوند.';return;}
  const stageIndex=stagePlan.findIndex((n,i)=>stagePlan.slice(0,i+1).reduce((a,b)=>a+b,0)>alreadySaved);
  const stageTarget=stagePlan.slice(0,Math.max(0,stageIndex)+1).reduce((a,b)=>a+b,0);
  // تعداد مرحله از برنامه ثابت تعیین می‌شود؛ مقدار قدیمی ۳۰/۵۰ در کنترل رابط نباید سقف تولید شود.
