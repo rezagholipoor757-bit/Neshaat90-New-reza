@@ -1713,7 +1713,7 @@ function generateComplementaryBatchCore(){
  const configuredCount=games.length;
  // حداکثر ۵۰ فرم مکمل برای هر مجموعهٔ ۳۰۰ فرم اصلی.
  const storedComplementaryForms=Array.isArray(complementaryForms)?complementaryForms:[];
- const regenerateStaleComplements=storedComplementaryForms.length>0&&String(complementaryMeta?.appVersion||'')!=='11.80';
+ const regenerateStaleComplements=storedComplementaryForms.length>0&&!['11.80','11.81'].includes(String(complementaryMeta?.appVersion||''));
  const priorComplementaryForms=regenerateStaleComplements?[]:storedComplementaryForms;
  const stagePlan=[50],alreadySaved=priorComplementaryForms.length;
  if(alreadySaved>=50){status.textContent='حداکثر ۵۰ فرم مکمل ساخته شده است؛ فرم مکمل یکتایی برای این مجموعه فرم اصلی باقی نمانده است. با ساخت مجموعه فرم اصلی جدید، مکمل‌ها از نو محاسبه می‌شوند.';return;}
