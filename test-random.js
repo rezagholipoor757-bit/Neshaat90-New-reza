@@ -2064,7 +2064,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  box.complementaryForms=[...generated];box.complementaryMeta=box.pendingComplementaryMeta;
  box.pendingComplementaryForms=[];box.pendingComplementaryMeta=null;
  box.run();
- if(box.pendingComplementaryMeta!==null||!elements.complementaryStatus.textContent.includes('حداکثر ۵۰ فرم مکمل'))throw new Error('The same main-form batch must not exceed its 50-form complementary cap; generated='+generated.length+', saved='+box.complementaryForms.length+', metaVersion='+String(box.complementaryMeta?.appVersion)+', status='+elements.complementaryStatus.textContent);
+ if(box.pendingComplementaryMeta!==null||(generated.length>=50?!elements.complementaryStatus.textContent.includes('حداکثر ۵۰ فرم مکمل'):!elements.complementaryStatus.textContent.includes('فرم مکمل یکتایی')))throw new Error('The same main-form batch must not exceed its 50-form cap or create duplicates after exhausting valid 2–3 match candidates; generated='+generated.length+', saved='+box.complementaryForms.length+', status='+elements.complementaryStatus.textContent);
+ if(generated.some(f=>games.filter(g=>JSON.stringify(f.picks?.[g.index]||[])!==JSON.stringify(f.complementarySourceSnapshot?.picks?.[g.index]||[])).length>3))throw new Error('A complementary form changed more than three matches.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
  if(generated.some(f=>!f.complementarySourceGames?.includes(12)&&!['1','2'].every(v=>(f.picks[12]||[]).includes(v))))throw new Error('Generated complementary form changed mandatory picks outside its source set');
