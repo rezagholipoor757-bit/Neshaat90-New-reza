@@ -215,7 +215,7 @@ button:not(.secondary):not(.danger){background:linear-gradient(135deg,#176b45,#2
 .analytics-mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 12px}.analytics-mini-grid .stat{min-width:0;padding:7px 4px!important;margin:0!important;border-radius:12px;font-size:.76rem;line-height:1.35;text-align:center}.analytics-mini-grid .stat b{display:block;font-size:1.08rem;margin-top:3px}.analytics-mini-grid .stat:nth-child(4),.analytics-mini-grid .stat:nth-child(5){grid-column:span 1}@media(max-width:380px){.analytics-mini-grid{gap:4px}.analytics-mini-grid .stat{font-size:.68rem;padding:6px 2px!important}.analytics-mini-grid .stat b{font-size:.98rem}}
 </style></head>
 <body>
-<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۸۰ | پیش‌بینی مساوی و ساخت خودکار مکمل‌های کم‌پوشش</p></header>
+<header><h1>نشاط ۹۰</h1><p>مدیریت مسابقات و تولید فرم</p><p style="margin-top:6px;font-size:10px">نسخه ۱۱.۸۱ | پیش‌بینی مساوی و ساخت خودکار مکمل‌های کم‌پوشش</p></header>
 <nav><button class="active" data-tab="matches">مسابقات</button><button data-tab="generator">ساخت فرم</button><button data-tab="formsTab">فرم‌های من</button><button data-tab="prices">قیمت‌گذاری</button><button data-tab="analytics">تحلیل و مقایسه</button><button data-tab="odds">ضرایب آنلاین</button></nav>
 <main>
 <section id="matches" class="active"><div class="card"><h2>مدیریت مسابقات</h2><div class="row">
@@ -495,7 +495,7 @@ function buildFormsExportPayload(){
  return {
   schema:'neshaat90.forms-export',
   schemaVersion:3,
-  appVersion:'11.80',
+  appVersion:'11.81',
   exportedAt:new Date().toISOString(),
   summary:{fixtureCount:allGames.length,formCount:allForms.length,complementaryFormCount:Array.isArray(complementaryForms)?complementaryForms.length:0,archivedFormCount:Array.isArray(archivedForms)?archivedForms.length:0,mandatoryPickAudit:{checkedFormMatchPairs:totalChecks,failedFormMatchPairs:totalFailures,passed:totalFailures===0}},
   fixtures:fixtureRows,
@@ -2216,7 +2216,7 @@ function generateComplementaryBatchCore(){
  const singleActual=stageCounts['single-outcome-coverage']||0;
  const singleAvailable=stageAvailable['single-outcome-coverage']||0;
  const sourceActual=new Set(chosen.map(f=>f.complementarySourceId||'no-source')).size;
- pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,replaceExisting:regenerateStaleComplements,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.80'};
+ pendingComplementaryMeta={generatedAt:new Date().toISOString(),requested,stageIndex:stageIndex+1,stageAdded:appended.length,totalComplements:previousBatch.length+appended.length,replaceExisting:regenerateStaleComplements,stagePlan:[...stagePlan],minPrice:min,maxPrice:max,sourceCount:main.length,candidateCount:pool.length,candidateAttempts,actualCount:appended.length,singleTarget,singleActual,singleAvailable,sourceActual,patternCounts:{...stageCounts},patternAvailability:{...stageAvailable},bestErrorBefore,bestErrorAfter,zeroErrorAlreadyExists:hasVerifiedZero,bestErrorImproved:bestErrorBefore.bestErrors!==null&&bestErrorAfter.bestErrors!==null&&bestErrorAfter.bestErrors<bestErrorBefore.bestErrors,rescueAudit:{...rescueAudit,rejected:{...rescueAudit.rejected}},feedbackUsed:!!previousFeedback,mainFingerprint,method:'cumulative-staged-coverage-gap-optimization',appVersion:'11.81'};
  pendingComplementaryMeta=pendingComplementaryMeta||{};
  const total=chosen.reduce((n,f)=>n+price(f),0);
  const finalCoverage={};for(const g of ag)finalCoverage[g.index]={'1':0,X:0,'2':0};
@@ -2295,26 +2295,33 @@ function renderComplementaryBatch(){
  const rescueRejected=Object.entries(rescue.rejected||{}).filter(([,count])=>Number(count)>0).map(([reason,count])=>reason+': '+fa(count)).join('، ');
  const rescueSummary=Number(rescue.confirmedGames)>0?'<div class="condition"><b>گزارش نجات با نتیجه واقعی</b><div class="analytics-compact-counts"><span>نتیجه قطعی <b>'+fa(rescue.confirmedGames)+'</b></span><span>منبع واجدشرایط <b>'+fa(rescue.eligibleSources||0)+'</b></span><span>تلاش <b>'+fa(rescue.attempted||0)+'</b></span><span>پذیرفته <b>'+fa(rescue.accepted||0)+'</b></span><span>مسدود <b>'+fa(rescue.blockedResult||0)+'</b></span></div><small>رد نامزدها: '+(rescueRejected||'—')+'</small></div>':'';
  const resultSummary=(()=>{
-  let completed=0,waiting=0,zero=0,one=0,multi=0,best=null;const zeroFormNumbers=[];
-  for(const f of batch){
-   let errors=0,known=0;
-   const snapshots=snapGames(f);
-   for(const g of snapshots){
-    const currentGame=games.find(candidate=>{
+  const buckets={0:[],1:[],2:[],3:[],4:[],5:[]};
+  let evaluated=0,partial=0,pending=0,best=null,totalScored=0;
+  for(let formIndex=0;formIndex<batch.length;formIndex++){
+   const f=batch[formIndex];let errors=0,scored=0,eligible=0;
+   for(const snap of snapGames(f)){
+    const current=typeof currentGameForFormSnapshot==='function'?currentGameForFormSnapshot(f,snap.index):games.find(candidate=>{
      const mapped=typeof formGamePickIndex==='function'?formGamePickIndex(f,candidate):candidate.index;
-     return mapped===Number(g.index);
+     return mapped===Number(snap.index);
     });
-    const currentIndex=currentGame?.index;
-    if(!currentGame||!hasCountableActualResult(currentIndex)){waiting++;continue;}
-    known++;if(!(f.picks?.[g.index]||[]).includes(actualResults[currentIndex]))errors++;
+    if(!current)continue;
+    const currentIndex=current.index;
+    if(isGameVoided(currentIndex))continue;
+    eligible++;
+    if(!hasCountableActualResult(currentIndex))continue;
+    scored++;if(!(f.picks?.[snap.index]||[]).includes(actualResults[currentIndex]))errors++;
    }
-   if(known===snapshots.length&&known>0){
-    completed++;if(errors===0){zero++;zeroFormNumbers.push(batch.indexOf(f)+1)}else if(errors===1)one++;else multi++;
-    if(best===null||errors<best)best=errors;
-   }
+   if(!scored){pending++;continue;}
+   evaluated++;totalScored+=scored;
+   if(scored<eligible)partial++;
+   buckets[Math.min(errors,5)].push(formIndex+1);
+   if(best===null||errors<best)best=errors;
   }
-  const fullyKnown=completed===batch.length&&batch.length>0;
-  return `<div class="condition"><b>ارزیابی نتیجه فرم‌های مکمل</b><div class="analytics-compact-counts"><span>بدون خطا <b>${fa(zero)}</b></span><span>تک‌خطا <b>${fa(one)}</b></span><span>دوخطا+ <b>${fa(multi)}</b></span></div><div class="complement-number-list"><b>شماره مکمل‌های بدون خطا:</b> ${zeroFormNumbers.length?zeroFormNumbers.map(fa).join("، "):"—"}</div><p class="muted">${completed? `فرم ارزیابی‌شده: ${fa(completed)} از ${fa(batch.length)}؛ کمترین خطا: ${best===0?'بدون خطا':fa(best)+' خطا'}.`:'هنوز نتیجه کافی برای ارزیابی کامل ثبت نشده است.'} ${fullyKnown?'نتیجه همه مسابقات برای همه فرم‌ها ثبت شده است.':'تا ثبت نتیجه همه مسابقات، آمار نهایی قطعی نیست.'}</p></div>`;
+  const labels=['بدون خطا','دقیقاً ۱ خطا','دقیقاً ۲ خطا','دقیقاً ۳ خطا','دقیقاً ۴ خطا','۵ خطا یا بیشتر'];
+  const bucketHtml=labels.map((label,i)=>`<span>${label} <b>${fa(buckets[i].length)}</b></span>`).join('');
+  const numberHtml=labels.map((label,i)=>`<div><b>${label} (${fa(buckets[i].length)}):</b> ${buckets[i].length?buckets[i].map(fa).join('، '):'—'}</div>`).join('');
+  const allComplete=pending===0&&partial===0&&evaluated===batch.length&&batch.length>0;
+  return `<div class="condition"><b>آمار دقیق خطای فرم‌های مکمل (فقط مکمل‌ها)</b><div class="analytics-compact-counts">${bucketHtml}</div><div class="complement-number-list">${numberHtml}</div><p class="muted">ارزیابی‌شده بر اساس نتایج ثبت‌شده: ${fa(evaluated)} از ${fa(batch.length)} فرم؛ ناقص و موقت: ${fa(partial)}؛ بدون هیچ نتیجه: ${fa(pending)}؛ تعداد نتایج مسابقه‌ای شمرده‌شده: ${fa(totalScored)}. ${allComplete?'نتیجه همه مسابقات فعال برای همه مکمل‌ها ثبت شده است.':'این آمار با هر نتیجه جدید به‌روزرسانی می‌شود؛ مسابقات لغوشده و نتایج ثبت‌نشده در تعداد خطا محاسبه نمی‌شوند.'} ${best===null?'':'کمترین خطای فعلی: '+(best===0?'بدون خطا':fa(best)+' خطا')+'.'}</p></div>`;
  })();
  stats.innerHTML=rescueSummary+`<div class="grid3"><div class="stat">فرم مکمل<b>${fa(batch.length)}</b></div><div class="stat">هزینه کل<b>${fa(total)} تومان</b></div><div class="stat">نامزد بررسی‌شده<b>${fa(shownMeta.candidateCount||0)}</b></div></div>`+resultSummary+
  `<div class="condition"><b>پوشش هر مسابقه: قبل / افزوده / بعد</b><div class="compact-rotation-table"><table><thead><tr><th>مسابقه</th><th>قبل (۱ / X / ۲)</th><th>افزوده (۱ / X / ۲)</th><th>بعد (۱ / X / ۲)</th><th>وضعیت</th></tr></thead><tbody>${rows.map((r,i)=>{const allowed=complementaryOutcomeCandidates(ag[i]),peak=Math.max(1,...allowed.map(x=>combinedRows[i].counts[x]||0)),low=allowed.filter(v=>(combinedRows[i].counts[v]||0)<peak*.9),status=low.length?'کم‌پوشش: '+low.map(v=>v==='1'?'۱':v==='X'?'X':'۲').join('/'):'مناسب';const vals=obj=>['1','X','2'].map(v=>fa(obj.counts[v]||0)).join(' / ');return `<tr><td>${r.index+1}. ${esc(r.home||'')} - ${esc(r.away||'')}</td><td>${vals(mainRows[i])}</td><td>${vals(r)}</td><td>${vals(combinedRows[i])}</td><td>${status}</td></tr>`}).join('')}</tbody></table></div><small>در هر خانه، تعداد پوشش به ترتیب برد میزبان / مساوی / برد مهمان آمده است.</small></div>`;
@@ -2628,7 +2635,7 @@ function opinionAuditData(){
   randomForms.forEach(f=>{const pickIndex=typeof formGamePickIndex==='function'?formGamePickIndex(f,g):g.index;if(pickIndex===null)return;const picks=Array.isArray(f.picks?.[pickIndex])?f.picks[pickIndex]:[];OUT.forEach(v=>{if(picks.includes(v))counts[v]++;});});
   return {matchNumber:i+1,home:g.home||'میزبان',away:g.away||'مهمان',programPick:program||'',personalPicks:personal,requiredPicks:required,supplementalCandidates:supplemental,allowedPicks:g.allowed||[...OUT],locked:!!g.locked,voided:!!g.voided,randomFormCount:randomForms.length,distribution:counts,percentages:Object.fromEntries(OUT.map(v=>[v,randomForms.length?Number((counts[v]/randomForms.length*100).toFixed(1)):0]))};
  });
- return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.80',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
+ return {schema:'neshaat90.opinion-audit',schemaVersion:1,appVersion:'11.81',createdAt:new Date().toISOString(),opinionMode:$('randomOpinionMode')?.value||'combined',randomFormsCount:randomForms.length,description:'Counts show in how many saved Random forms each outcome appears; multiple outcomes may appear in one form.',matches:rows};
 }
 function opinionLabel(v){return v==='1'?'برد میزبان (۱)':v==='X'?'مساوی (X)':'برد مهمان (۲)';}
 function opinionChips(values){return values.length?values.map(v=>'<span class="tag" style="background:'+(v==='1'?'#e1f4e7':v==='X'?'#fff1c8':'#ffe5e2')+'">'+opinionLabel(v)+'</span>').join(''):'<span class="muted">—</span>';}
