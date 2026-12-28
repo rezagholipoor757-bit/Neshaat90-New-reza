@@ -1705,7 +1705,7 @@ function generateComplementaryBatchCore(){
   return {index:g.index,gap:(peak-low)/peak,peak,low};
  }).filter(x=>x&&x.gap>.08).sort((a,b)=>b.gap-a.gap||a.low-b.low);
  const topGap=gapPriority[0]?.gap||0;
- const targetGameCount=Math.min(gapPriority.length,topGap>=.42?3:2);
+ const targetGameCount=Math.min(gapPriority.length,3);
  const targetGapGames=gapPriority.slice(0,targetGameCount);
  const targetGapSet=new Set(targetGapGames.map(x=>x.index));
  if(!rawMain.length){status.textContent='ابتدا فرم‌های اصلی Random را بساز.';return;}
