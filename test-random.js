@@ -2028,7 +2028,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  };
  const box={
   OUT,forms,games,oddsData:{12:{prob:{'1':34,X:30,'2':36}}},complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,
-  complementaryMeta:{},$:(id)=>elements[id]||{value:''},
+  complementaryMeta:{appVersion:'11.80'},$:(id)=>elements[id]||{value:''},
   randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
   valid:v=>OUT.includes(v),readNum:()=>NaN,randomMaxPrice:()=>100000000,
   formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
