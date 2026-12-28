@@ -2667,9 +2667,9 @@ console.log('PASS: partial results immediately classify forms as zero-error, one
  console.log('PASS: analytics uses compact counters, includes main and complementary forms, and lists provisional zero/one-error counts from partial results.');
 }
 {
- if(!source.includes('zeroFormNumbers')||!source.includes('شماره مکمل‌های بدون خطا')) throw new Error('Complementary zero-error form numbers are missing.');
+ if(!source.includes('buckets[Math.min(errors,5)].push(formIndex+1)')||!source.includes("const labels=['بدون خطا','دقیقاً ۱ خطا','دقیقاً ۲ خطا','دقیقاً ۳ خطا','دقیقاً ۴ خطا','۵ خطا یا بیشتر']")||!source.includes('numberHtml')) throw new Error('Exact complementary error buckets and their form numbers are missing.');
  if(!source.includes('function onFixtureImageOcrResult')||!source.includes('confirmFixtureOcrImport')||!source.includes('openFixtureImagePicker')) throw new Error('Fixture photo OCR import flow is incomplete.');
- console.log('PASS: complementary zero-error numbers and photo fixture import review flow are present.');
+ console.log('PASS: exact complementary error buckets with form numbers and photo fixture import review flow are present.');
 
  const ocrStart=source.indexOf('function onFixtureImageOcrResult(raw){');
  const ocrEnd=source.indexOf('function initHelpTips()',ocrStart);
