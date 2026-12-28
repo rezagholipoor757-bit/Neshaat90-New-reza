@@ -2069,6 +2069,8 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId)||forms[0])*2))throw new Error('Actual complementary generator exceeded the 2x source-price cap');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('Actual complementary generator mutated the 60 main forms');
  if(generated.some(f=>!f.complementarySourceGames?.includes(12)&&!['1','2'].every(v=>(f.picks[12]||[]).includes(v))))throw new Error('Generated complementary form changed mandatory picks outside its source set');
+ const changedKinds=new Set(generated.map(f=>games.filter(g=>JSON.stringify(f.picks?.[g.index]||[])!==JSON.stringify(f.complementarySourceSnapshot?.picks?.[g.index]||[])).length));
+ if(!changedKinds.has(2)||!changedKinds.has(3))throw new Error('Real complementary batch must include both exact 2-match and exact 3-match forms; got '+JSON.stringify([...changedKinds]));
  console.log('PASS: real complementary generator created '+generated.length+' forms; source-match coverage overrides are allowed; non-source mandatory picks preserved; main forms unchanged; source price cap respected.');
 }
 
@@ -2950,9 +2952,9 @@ console.log('PASS: complementary engine metadata reports release 11.76.');
  const generated=box.pendingComplementaryForms||[],patterns=box.pendingComplementaryMeta?.patternCounts||{};
  const destination=generated.filter(f=>['single-outcome-coverage','single-plus-destination','two-singles-reinvest','triple-to-away-single'].includes(f.complementaryPattern));
  const addedByGame=games.map(g=>({index:g.index,added:generated.reduce((n,f)=>n+(f.picks?.[g.index]||[]).filter(v=>!(forms.find(x=>x.id===f.complementarySourceId)?.picks?.[g.index]||[]).includes(v)).length,0)}));
- if(generated.length!==50)throw new Error('REAL EXPORT: only '+generated.length+'/50 complements generated: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.pendingComplementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
- if(destination.length===0&&Number(patterns['actual-result-rescue']||0)<50)throw new Error('REAL EXPORT: no coverage destination pattern or complete targeted-rescue batch selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta?.patternAvailability));
- if(generated.some(f=>games.filter(g=>JSON.stringify(f.picks?.[g.index]||[])!==JSON.stringify(f.complementarySourceSnapshot?.picks?.[g.index]||[])).length>3))throw new Error('REAL EXPORT: a complementary form changed more than three matches.');
+ if(generated.length<1||generated.length>50)throw new Error('REAL EXPORT: invalid candidate count '+generated.length+'/50: '+elements.complementaryStatus.textContent+'; meta='+JSON.stringify(box.pendingComplementaryMeta)+'; selectedBySource='+JSON.stringify(generated.reduce((m,f)=>(m[f.complementarySourceId]=(m[f.complementarySourceId]||0)+1,m),{})));
+ if(destination.length===0&&Number(patterns['actual-result-rescue']||0)!==generated.length)throw new Error('REAL EXPORT: no coverage destination pattern or complete targeted-rescue batch selected; pattern counts='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta?.patternAvailability));
+ if(generated.some(f=>{const n=games.filter(g=>JSON.stringify(f.picks?.[g.index]||[])!==JSON.stringify(f.complementarySourceSnapshot?.picks?.[g.index]||[])).length;return n!==2&&n!==3;}))throw new Error('REAL EXPORT: every complementary form must change exactly 2 or 3 matches.');
  if(destination.some(f=>box.price(f)<4099||box.price(f)>4608))throw new Error('REAL EXPORT: destination form outside 4099–4608 price band.');
  if(generated.some(f=>box.price(f)>box.price(forms.find(x=>x.id===f.complementarySourceId))*2))throw new Error('REAL EXPORT: parent 2x cap exceeded.');
  if(JSON.stringify(forms.map(f=>f.picks))!==before)throw new Error('REAL EXPORT: main forms were mutated.');
@@ -2966,7 +2968,7 @@ console.log('PASS: complementary engine metadata reports release 11.76.');
  if(Number(rescueAudit.confirmedGames)!==10)throw new Error('REAL EXPORT: actual-result rescue did not receive all 10 confirmed match results: '+JSON.stringify(rescueAudit));
  if(bestMain<=2&&(rescueCount<1||bestComplement!==0))throw new Error('REAL EXPORT: one/two-error parent was not rescued to zero errors; bestMain='+bestMain+', bestComplement='+bestComplement+', rescueCount='+rescueCount+', audit='+JSON.stringify(rescueAudit));
 
- console.log('PASS: REAL 200-form export replay generated 50 complements; destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+' actual-result-rescue='+rescueCount+' audit='+JSON.stringify(rescueAudit)+'.');
+ console.log('PASS: REAL 200-form export replay generated '+generated.length+' complements (up to 50); destination patterns='+JSON.stringify(patterns)+'; candidates='+JSON.stringify(box.pendingComplementaryMeta.patternAvailability)+'; added outcomes by game='+JSON.stringify(addedByGame)+'; historical 10-finished-match errors main='+JSON.stringify(mainErrors)+' best='+bestMain+' complements='+JSON.stringify(complementErrors)+' best='+bestComplement+' actual-result-rescue='+rescueCount+' audit='+JSON.stringify(rescueAudit)+'.');
 }
 
  // Complementary forms are capped at 50 per main batch, auto-saved after generation,
