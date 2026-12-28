@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 100
-        versionName '11.75' // 2–3 match complementary cap and draw-aware primary picks // import partial fixture lists and OCR 1X2 odds
+        versionCode 101
+        versionName '11.76' // 2–3 match complementary cap and draw-aware primary picks // import partial fixture lists and OCR 1X2 odds
     }
 
     signingConfigs {
