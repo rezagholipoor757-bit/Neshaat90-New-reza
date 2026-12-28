@@ -2907,7 +2907,7 @@ console.log('PASS: cancelled matches can be marked/restored from results, exclud
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.77'")) throw new Error('Complementary engine metadata version does not match release 11.77.');
+if (!source.includes("appVersion:'11.78'")) throw new Error('Complementary engine metadata version does not match release 11.78.');
 console.log('PASS: complementary engine metadata reports release 11.77.');
 
 
@@ -3206,6 +3206,7 @@ console.log('PASS: complementary engine metadata reports release 11.77.');
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.recommend=smartRecommendation;',box);
  if(box.recommend({},0)?.pick!=='X')throw new Error('When market odds put X first, the program must choose X.');
  if(box.recommend({},1)?.pick!=='1'||box.recommend({},2)?.pick!=='1'||box.recommend({},3)?.pick!=='2')throw new Error('When market odds favor a win, the program must not force a draw even when X is close.');
- if(box.recommend({},4)?.pick!=='X')throw new Error('A draw stronger than the weaker side and within 13 points of the strongest side must be considered a credible first pick.');
+ if(box.recommend({},4)?.pick!=='X')throw new Error('A draw stronger than the weaker side and within 16 points of the strongest side must be considered a credible first pick.');
+ if(box.recommend({},1)?.pick!=='X')throw new Error('The real 42.5/27.9/29.6 market profile must make X the program first pick.');
 }
 console.log('PASS: program selects X when it leads or is a credible near-leading draw, without forcing X against a clearly stronger win.');
