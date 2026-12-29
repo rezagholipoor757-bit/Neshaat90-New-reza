@@ -740,7 +740,7 @@ function smartRecommendation(g,index){
  const sum=OUT.reduce((n,v)=>n+score[v],0);if(!(sum>0))return null;
  const normalized=Object.fromEntries(OUT.map(v=>[v,score[v]/sum*100]));
  const strongestSide=Math.max(normalized['1'],normalized['2']),weakestSide=Math.min(normalized['1'],normalized['2']);
- const nearCompetitiveDraw=!st&&normalized.X>=26&&normalized.X>=weakestSide-4&&normalized.X>=strongestSide-16;
+ const nearCompetitiveDraw=!st&&normalized.X>=24&&normalized.X>=weakestSide-8&&normalized.X>=strongestSide-20;
  const pick=nearCompetitiveDraw?'X':OUT.reduce((best,v)=>normalized[v]>normalized[best]?v:best,'1');
  const probsText=`۱=${normalized['1'].toFixed(1)}٪، X=${normalized.X.toFixed(1)}٪، ۲=${normalized['2'].toFixed(1)}٪`;
  const drawNote=pick==='X'?'احتمال مساوی قابل‌توجه و به نتیجه برتر نزدیک است؛ با درنظرگرفتن احتمال بازار و شواهد آماری، X انتخاب شده است.':`با ارزیابی هم‌زمان احتمال مساوی و دو نتیجه برد، ${pick==='1'?'برد میزبان':'برد مهمان'} برتری کافی دارد؛ مساوی همچنان در احتمال‌ها لحاظ شده است.`;
