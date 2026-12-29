@@ -2893,10 +2893,10 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۸۲') || html.includes('نسخه ۱۱.۸۱') || html.includes('نسخه ۱۱.۷۷') || html.includes('نسخه ۱۱.۷۲') || html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
+if (!html.includes('نسخه ۱۱.۸۳') || html.includes('نسخه ۱۱.۸۱') || html.includes('نسخه ۱۱.۷۷') || html.includes('نسخه ۱۱.۷۲') || html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
   throw new Error('Visible app header version does not match release 11.83.');
 }
-console.log('PASS: visible app header displays release 11.83 and contains no stale 11.37 label.');
+console.log('PASS: visible app header displays release 11.83 and contains no stale 11.82 label.');
 // Cancellation must be directly available from the results screen and show valid/voided counts separately.
 if(!html.includes('علامت‌گذاری لغو مسابقه') || !html.includes('بازگردانی مسابقه') || !html.includes('لغوشده')) throw new Error('Results screen must expose per-match cancellation and restoration controls plus a voided-match count.');
 if(!source.includes('function setGameVoided(i,on)') || !source.includes('if(g.voided){delete actualResults[i];delete manualActualResults[i];}')) throw new Error('Voiding a match must clear stale results before evaluating remaining matches.');
