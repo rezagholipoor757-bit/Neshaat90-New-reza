@@ -2987,7 +2987,7 @@ console.log('PASS: complementary engine metadata reports release 11.82.');
  if(!core.includes('const targetGapGames=gapPriority;')||core.includes('Math.min(gapPriority.length,3)'))throw new Error('All undercovered matches must remain eligible across the complementary batch; no fixed top-three match whitelist.');
  if(!core.includes("if(changedMatches<2)return reject('too-few-changed-matches')")||!core.includes("if(changedMatches>3)return reject('too-many-changed-matches')"))throw new Error('Every complementary form must change exactly 2 or 3 matches.');
  if(!source.includes('if(made.length)generateComplementaryBatch(true)'))throw new Error('New main forms must automatically trigger complementary generation.');
- if(!source.includes("(!complementaryForms.length||!['11.80','11.81'].includes(String(complementaryMeta?.appVersion||'')))"))throw new Error('Existing saved main forms with missing or stale complementary batches must be checked automatically on startup.');
+ if(!source.includes("(!complementaryForms.length||!['11.80','11.81','11.82'].includes(String(complementaryMeta?.appVersion||'')))"))throw new Error('Existing saved main forms with missing or stale complementary batches must be checked automatically on startup.');
  console.log('PASS: up to 50 genuine coverage-gap complements are auto-generated and saved without waiting for match results.');
 }
 
@@ -3228,9 +3228,9 @@ console.log('PASS: program selects X when it leads or is a credible near-leading
  for(const label of ["دقیقاً ۱ خطا","دقیقاً ۲ خطا"]) {
   if(!block.includes(label))throw new Error("Missing exact complementary error bucket: "+label);
  }
- if(!block.includes("if(!scored){pending++;continue;}")||!block.includes("if(scored<eligible)partial++")||!block.includes("buckets[Math.min(errors,5)].push(formIndex+1)")) {
+ if(!block.includes("if(!scored){pending++;continue;}")||!block.includes("if(scored<eligible)partial++")||!block.includes("if(errors<=2)buckets[errors].push(formIndex+1)")) {
   throw new Error("Complementary statistics must evaluate partial results and bucket each form by exact current errors.");
  }
  if(!block.includes("isGameVoided(currentIndex)")||!block.includes("hasCountableActualResult(currentIndex)"))throw new Error("Cancelled and unentered matches must be excluded from complementary error counts.");
- console.log("PASS: complementary statistics show exact 0/1/2/3/4/5+ errors, list form numbers, and evaluate partial results excluding cancelled/unentered matches.");
+ console.log("PASS: complementary statistics show only 0/1/2 errors, list form numbers, and evaluate partial results excluding cancelled/unentered matches.");
 }
