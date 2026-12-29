@@ -767,6 +767,9 @@ if (voidReport.completed !== 1 || voidReport.healthy.length !== 1 ||
     voidReport.one.length !== 0 || voidReport.counts[0] !== 1) {
   throw new Error('Voided match must not create an error or affect form evaluation');
 }
+if (!voidReport.two || !voidReport.two.every(Number.isInteger)) {
+  throw new Error('Form error report must expose exact two-error form IDs separately');
+}
 
 const combinedReportSandbox = {
   forms: [{ method: 'Random', activeIndices: [0, 1, 2, 3], picks: { 0: ['1'], 1: ['1'], 2: ['2'], 3: ['2'] } }],
