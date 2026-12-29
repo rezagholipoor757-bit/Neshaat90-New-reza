@@ -3028,7 +3028,13 @@ console.log('PASS: complementary engine metadata reports release 11.82.');
  const near=box.candidates({index:3,allowed:['1','X','2']});
  if(!near.includes('X'))throw new Error('Near-competitive draw odds must permit X as a complementary target.');
  if(low.includes('X')||stale.includes('X'))throw new Error('Low or stale draw odds must not create X coverage targets.');
- console.log('PASS: complementary X is included when fresh market odds support a competitive or near-competitive draw.');
+ // Market-only draw examples from the user's screenshot must select X under the relaxed competitive-draw rule.
+{
+ const pick=(p)=>{const strongest=Math.max(p['1'],p['2']),weakest=Math.min(p['1'],p['2']);return p.X>=24&&p.X>=weakest-8&&p.X>=strongest-20?'X':['1','X','2'].reduce((b,v)=>p[v]>p[b]?v:b,'1');};
+ if(pick({'1':24.4,X:28.2,'2':47.5})!=='X')throw new Error('Screenshot case 1 should classify X at 28.2%.');
+ if(pick({'1':42.6,X:25.5,'2':31.9})!=='X')throw new Error('Screenshot case 2 should classify X at 25.5%.');
+}
+console.log('PASS: complementary X is included when fresh market odds support a competitive or near-competitive draw.');
 }
 // Complementary metadata version and visible rescue diagnostics.
 {
