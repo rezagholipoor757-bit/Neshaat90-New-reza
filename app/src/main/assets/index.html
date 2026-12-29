@@ -2295,7 +2295,7 @@ function renderComplementaryBatch(){
  const rescueRejected=Object.entries(rescue.rejected||{}).filter(([,count])=>Number(count)>0).map(([reason,count])=>reason+': '+fa(count)).join('، ');
  const rescueSummary=Number(rescue.confirmedGames)>0?'<div class="condition"><b>گزارش نجات با نتیجه واقعی</b><div class="analytics-compact-counts"><span>نتیجه قطعی <b>'+fa(rescue.confirmedGames)+'</b></span><span>منبع واجدشرایط <b>'+fa(rescue.eligibleSources||0)+'</b></span><span>تلاش <b>'+fa(rescue.attempted||0)+'</b></span><span>پذیرفته <b>'+fa(rescue.accepted||0)+'</b></span><span>مسدود <b>'+fa(rescue.blockedResult||0)+'</b></span></div><small>رد نامزدها: '+(rescueRejected||'—')+'</small></div>':'';
  const resultSummary=(()=>{
-  const buckets={0:[],1:[],2:[],3:[],4:[],5:[]};
+  const buckets={0:[],1:[],2:[]};
   let evaluated=0,partial=0,pending=0,best=null,totalScored=0;
   for(let formIndex=0;formIndex<batch.length;formIndex++){
    const f=batch[formIndex];let errors=0,scored=0,eligible=0;
@@ -2314,7 +2314,7 @@ function renderComplementaryBatch(){
    if(!scored){pending++;continue;}
    evaluated++;totalScored+=scored;
    if(scored<eligible)partial++;
-   buckets[Math.min(errors,5)].push(formIndex+1);
+   if(errors<=2)buckets[errors].push(formIndex+1);
    if(best===null||errors<best)best=errors;
   }
   const labels=['بدون خطا','دقیقاً ۱ خطا','دقیقاً ۲ خطا'];
