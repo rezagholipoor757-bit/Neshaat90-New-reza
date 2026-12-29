@@ -2303,7 +2303,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
   3:{prob:{'1':34,X:36,'2':30}}
  }};
  vm.createContext(box);vm.runInContext(source.slice(start,end)+';this.pick=(i)=>smartRecommendation({},i)?.pick;',box);
- if(box.pick(0)!=='2'||box.pick(1)!=='1'||box.pick(2)!=='2'||box.pick(3)!=='X')throw new Error('The program must select the highest market probability, including X.');
+ if(box.pick(0)!=='X'||box.pick(1)!=='1'||box.pick(2)!=='X'||box.pick(3)!=='X')throw new Error('Competitive draw probabilities must be selected by the calibrated X rule; clear favorites remain unchanged.');
  const evidence={home:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},
   away:{count:5,pointsRate:.4,goalDiffRate:0,drawRate:.6,avgGoalsFor:.8,avgGoalsAgainst:.7},h2h:{count:5,drawRate:.8}};
  const statsBox={OUT:['1','X','2'],oddsData:{
