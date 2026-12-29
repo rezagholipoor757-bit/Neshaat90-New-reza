@@ -2033,7 +2033,7 @@ if(!source.includes('</table></div></div><b>جایگاه دابل و تریپل 
  };
  const box={
   OUT,forms,games,oddsData:{12:{prob:{'1':34,X:30,'2':36}}},complementaryForms:[],pendingComplementaryForms:[],pendingComplementaryMeta:null,
-  complementaryMeta:{appVersion:'11.83'},$:(id)=>elements[id]||{value:''},
+  complementaryMeta:{appVersion:'11.84'},$:(id)=>elements[id]||{value:''},
   randomGenerationGames:()=>games,requiredPicksForRandom:g=>g.required,
   valid:v=>OUT.includes(v),readNum:()=>NaN,randomMaxPrice:()=>100000000,
   formKey:f=>Object.keys(f.picks||{}).sort((a,b)=>Number(a)-Number(b)).map(i=>i+':'+(f.picks[i]||[]).join('')).join('|'),
@@ -2896,10 +2896,10 @@ console.log('PASS: confirmed one/two-error forms receive a targeted actual-resul
 }
 
 // Visible release version must match the packaged release version.
-if (!html.includes('نسخه ۱۱.۸۳') || html.includes('نسخه ۱۱.۸۱') || html.includes('نسخه ۱۱.۷۷') || html.includes('نسخه ۱۱.۷۲') || html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
-  throw new Error('Visible app header version does not match release 11.83.');
+if (!html.includes('نسخه ۱۱.۸۴') || html.includes('نسخه ۱۱.۸۱') || html.includes('نسخه ۱۱.۷۷') || html.includes('نسخه ۱۱.۷۲') || html.includes('نسخه ۱۱.۷۰') || html.includes('نسخه ۱۱.۶۹') || html.includes('نسخه ۱۱.۶۶') || html.includes('نسخه ۱۱.۶۱') || html.includes('نسخه ۱۱.۵۸') || html.includes('نسخه ۱۱.۵۳') || html.includes('نسخه ۱۱.۳۷') || html.includes('نسخه ۱۱.۵۷')) {
+  throw new Error('Visible app header version does not match release 11.84.');
 }
-console.log('PASS: visible app header displays release 11.83 and contains no stale 11.82 label.');
+console.log('PASS: visible app header displays release 11.84 and contains no stale 11.82 label.');
 // Cancellation must be directly available from the results screen and show valid/voided counts separately.
 if(!html.includes('علامت‌گذاری لغو مسابقه') || !html.includes('بازگردانی مسابقه') || !html.includes('لغوشده')) throw new Error('Results screen must expose per-match cancellation and restoration controls plus a voided-match count.');
 if(!source.includes('function setGameVoided(i,on)') || !source.includes('if(g.voided){delete actualResults[i];delete manualActualResults[i];}')) throw new Error('Voiding a match must clear stale results before evaluating remaining matches.');
@@ -2912,8 +2912,8 @@ console.log('PASS: cancelled matches can be marked/restored from results, exclud
  if(!recommendation.includes('if(!p||data.stale)return null')) throw new Error('Stale odds must be excluded while fresh manual odds remain eligible.');
  console.log('PASS: manual odds clear stale API state and enable program recommendation.');
 }
-if (!source.includes("appVersion:'11.83'")) throw new Error('Complementary engine metadata version does not match release 11.83.');
-console.log('PASS: complementary engine metadata reports release 11.83.');
+if (!source.includes("appVersion:'11.84'")) throw new Error('Complementary engine metadata version does not match release 11.84.');
+console.log('PASS: complementary engine metadata reports release 11.84.');
 
 
 // Replay the complementary engine against the exact 200-form export (compressed picks + fixture metadata).
@@ -2992,7 +2992,7 @@ console.log('PASS: complementary engine metadata reports release 11.83.');
  if(!core.includes('const targetGapGames=gapPriority;')||core.includes('Math.min(gapPriority.length,3)'))throw new Error('All undercovered matches must remain eligible across the complementary batch; no fixed top-three match whitelist.');
  if(!core.includes("if(changedMatches<2)return reject('too-few-changed-matches')")||!core.includes("if(changedMatches>3)return reject('too-many-changed-matches')"))throw new Error('Every complementary form must change exactly 2 or 3 matches.');
  if(!source.includes('if(made.length)generateComplementaryBatch(true)'))throw new Error('New main forms must automatically trigger complementary generation.');
- if(!source.includes("(!complementaryForms.length||!['11.80','11.81','11.83'].includes(String(complementaryMeta?.appVersion||'')))"))throw new Error('Existing saved main forms with missing or stale complementary batches must be checked automatically on startup.');
+ if(!source.includes("(!complementaryForms.length||!['11.80','11.81','11.83','11.84'].includes(String(complementaryMeta?.appVersion||'')))"))throw new Error('Existing saved main forms with missing or stale complementary batches must be checked automatically on startup.');
  console.log('PASS: up to 50 genuine coverage-gap complements are auto-generated and saved without waiting for match results.');
 }
 
@@ -3043,7 +3043,7 @@ console.log('PASS: complementary X is included when fresh market odds support a 
 }
 // Complementary metadata version and visible rescue diagnostics.
 {
- if(!source.includes("appVersion:'11.83'"))throw new Error('Complementary metadata must report release 11.83.');
+ if(!source.includes("appVersion:'11.84'"))throw new Error('Complementary metadata must report release 11.84.');
  if(source.includes("appVersion:'11.44'"))throw new Error('Stale metadata version remains.');
  if(!source.includes('const rescue=shownMeta.rescueAudit||{}')||!source.includes('گزارش نجات با نتیجه واقعی')||!source.includes('رد نامزدها:'))throw new Error('Actual-result rescue audit is not visible in the complementary report.');
  console.log('PASS: complementary metadata version matches 11.81 and actual-result rescue diagnostics are visible.');
