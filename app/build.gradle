@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 109
-        versionName '11.84' // exact 0/1/2 error counts with voided games excluded // exact partial-result error buckets for complementary forms // import partial fixture lists and OCR 1X2 odds
+        versionCode 110
+        versionName '11.85' // exclude fixture number from OCR odds and map 1X2 between team columns
     }
 
     signingConfigs {
