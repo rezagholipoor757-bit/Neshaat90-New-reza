@@ -48,3 +48,5 @@ dependencies {
 }
 
 // v11.85 OCR fixture-number regression test compatibility verified.
+
+// v11.85 OCR test assertion corrected.
