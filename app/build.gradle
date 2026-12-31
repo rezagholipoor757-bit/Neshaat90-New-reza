@@ -16,8 +16,8 @@ android {
         applicationId 'ir.neshaat90.app'
         minSdk 23
         targetSdk 35
-        versionCode 110
-        versionName '11.85' // exclude fixture number from OCR odds and map 1X2 between team columns
+        versionCode 111
+        versionName '11.86' // exclude fixture number from OCR odds and map 1X2 between team columns
     }
 
     signingConfigs {
@@ -47,6 +47,6 @@ dependencies {
     implementation 'androidx.exifinterface:exifinterface:1.3.7'
 }
 
-// v11.85 OCR fixture-number regression test compatibility verified.
+// v11.86 version-label fixture-number regression test compatibility verified.
 
 // v11.85 OCR test assertion corrected.
