@@ -2703,7 +2703,7 @@ console.log('PASS: partial results immediately classify forms as zero-error, one
  const clearFn=source.slice(clearStart,clearEnd);
  if(!ocrFn.includes('.filter(x=>x.home||x.away)')) throw new Error('OCR must retain rows when one team name is missing.');
  if(!previewFn.includes('placeholder="Home team"')||!previewFn.includes('placeholder="Away team"')) throw new Error('OCR preview must expose editable home and away team fields.');
- if(!html.includes('.compact-rotation-table table{font-size:11px;width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;direction:ltr}')||!html.includes('overflow-x:auto')||!html.includes('width:23%')||!html.includes('width:11%')) throw new Error('Mobile OCR preview must keep the fixed left-to-right team and odds columns usable on phones.');
+ if(!html.includes('.compact-rotation-table table{font-size:11px;width:100%;min-width:720px;table-layout:auto;border-collapse:collapse;direction:rtl}')||!html.includes('overflow-x:auto')||!html.includes('width:250px')||!html.includes('min-width:105px')) throw new Error('Mobile coverage table must keep match names readable with horizontal scrolling and separated coverage columns.');
  if(!clearFn.includes('pendingOcrFixtures=[]')||!clearFn.includes('نام میزبان و میهمان از همه مسابقات پاک شد')) throw new Error('Clear names action must clear fields and report completion.');
  if(!ocrFn.includes('!valid.length')||ocrFn.includes('valid.length<13')) throw new Error('OCR import must accept any nonzero number of complete fixtures.');
  console.log('PASS: OCR keeps incomplete rows for manual completion, fits mobile columns, and clear-names action confirms its result.');
