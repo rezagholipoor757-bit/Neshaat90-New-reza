@@ -3072,7 +3072,7 @@ console.log('PASS: complementary X is included when fresh market odds support a 
 // Coverage table must preserve usable column widths on narrow mobile screens.
 {
  const css=html;
- if(!css.includes('.compact-rotation-table{display:block;width:100%;max-width:100%;overflow-x:auto')||!css.includes('width:100%;min-width:0;table-layout:fixed')||!css.includes('white-space:nowrap')||!css.includes('width:23%'))throw new Error('Mobile tables must remain horizontally scrollable and preserve readable columns.');
+ if(!css.includes('.compact-rotation-table{display:block;width:100%;max-width:100%;overflow-x:auto')||!css.includes('width:100%;min-width:720px;table-layout:auto')||!css.includes('width:250px')||!css.includes('min-width:105px'))throw new Error('Mobile coverage table must keep match names readable with horizontal scrolling and separated coverage columns.');
  console.log('PASS: mobile coverage table keeps readable columns and horizontal scrolling.');
 }
 // Result analytics must include both program and personal-only match opinions.
